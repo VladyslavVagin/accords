@@ -1,0 +1,373 @@
+# Accords: architecture
+
+How the app is built and why. Product goals and steps are in [PLAN.md](PLAN.md),
+tests and CI in [QUALITY.md](QUALITY.md), the one-time song file repair in [SONGS-MIGRATION.md](SONGS-MIGRATION.md).
+
+---
+
+## 1. Goals and limits
+
+| Goal | What it means for the design |
+|---|---|
+| **Works on stage without internet** | Offline-first: every song and every edit is kept on the phone first; the server is only for syncing. |
+| **Fast** | Search and filters run on the phone (no request per keystroke). Opening a song is instant (already on the phone). |
+| **Safe for the songs** | GitHub is the single source of truth with full history. No edit is lost or silently overwritten. |
+| **Secret stays secret** | The GitHub token lives only on the server (Vercel). The phone has only a login cookie. |
+| **Free** | Vercel Hobby + GitHub Free + GitHub Actions (public repo). No database, no paid services. |
+| **Simple to maintain** | Few dependencies, one language for the app (TypeScript), strict layers, everything tested in CI. |
+| **iPhone and desktop** | One responsive app: phone layout (one screen at a time) and desktop layout (two panes) from the same code. |
+
+**Size:** about 400 songs, ~1.8 MB of text, one user, an iPhone and a desktop browser (+ the PC files through GitHub).
+
+**Layouts**
+
+| Width | Layout | Input |
+|---|---|---|
+| < 768 px (phone) | One screen at a time, bottom toolbar | Touch, pinch to zoom |
+| 768–1023 px (tablet, small window) | One screen at a time, wider sheet | Touch or mouse |
+| ≥ 1024 px (desktop) | **Two panes**: library left (~360 px), song or editor right | Mouse, keyboard shortcuts, Ctrl + wheel for text size |
+
+Same components and state; only CSS (media queries) and a `useLayout()` hook decide one or two panes.
+Keyboard shortcuts live in one hook (`useShortcuts`) and are ignored while typing in a text field.
+
+**iPhone (Safari) limits that shape the design**
+
+- Installed home-screen apps have their own storage and cookies → log in once inside the installed app.
+- No edge-swipe "back" in a home-screen app → every screen has its own Back button.
+- Inputs with text smaller than 16 px make Safari zoom in → all inputs use 16 px or more.
+- Screen Wake Lock: Safari 16.4+, reliable in home-screen apps only on recent iOS → test on the real iPhone; if it fails, auto-scroll still works but the screen may dim.
+- Storage can be cleared by iOS in rare cases → not a problem: GitHub has everything; the app downloads it again.
+
+**Desktop browsers**: Chrome, Edge, Firefox, Safari (current versions). Offline works the same way;
+Chrome and Edge can install it as an app window. Each browser keeps its own local copy and login.
+
+---
+
+## 2. System overview
+
+```
+                 ┌─────────────────────────────── iPhone ────────────────────────────────┐
+                 │  Accords PWA (React, one page)                                        │
+                 │   UI ──► Client data layer ──► IndexedDB (songs + outbox)             │
+                 │              │         └────► Search index (MiniSearch, in memory)    │
+                 │              │ fetch /api/* (cookie)                                  │
+                 │   Service worker: app files cached for offline                        │
+                 └──────────────┼────────────────────────────────────────────────────────┘
+                                ▼ HTTPS
+   ┌──────────────────── Vercel (Hobby, free) ─────────────────────┐
+   │  Next.js                                                       │
+   │   proxy.ts ── checks login cookie on every request             │
+   │   /api/login, /api/songs/* ── Route Handlers (Node runtime)    │
+   │   Songs service ──► GitHub client (token from env)             │
+   └───────────────────────────────┬────────────────────────────────┘
+                                   ▼ GitHub REST API
+   ┌──────────────────── GitHub (free) ─────────────────────────────┐        ┌──── PC ────┐
+   │  accords-songs (private): Artist - Title.txt …  ◄───────────────┼──git──►│ VS Code    │
+   │  accords (public): app code ──► GitHub Actions CI ──► Vercel    │        └────────────┘
+   └─────────────────────────────────────────────────────────────────┘
+```
+
+Server role: a thin **backend-for-frontend**. It holds the secret, checks the password,
+validates input and translates the app's small API into GitHub API calls. It stores nothing.
+
+---
+
+## 3. Code structure and layers
+
+```
+accords/
+├── src/
+│   ├── app/                     Next.js routes only (thin)
+│   │   ├── layout.tsx           html shell, theme, manifest link
+│   │   ├── page.tsx             renders <AccordsApp/> (the whole client app)
+│   │   ├── login/page.tsx       password form
+│   │   ├── manifest.ts          PWA manifest
+│   │   ├── sw.ts                service worker (Serwist)
+│   │   └── api/
+│   │       ├── login/route.ts   POST   → check password, set cookie
+│   │       ├── logout/route.ts  POST   → clear cookie
+│   │       └── songs/
+│   │           ├── route.ts         GET    → list {path, sha}
+│   │           ├── batch/route.ts   POST   → texts for up to 100 shas
+│   │           └── file/route.ts    PUT / DELETE → save, create, delete
+│   ├── proxy.ts                 login check for every request
+│   │
+│   ├── domain/                  PURE TypeScript: no React, no Next, no browser, no network
+│   │   ├── chords.ts            chord recognition, transpose (from the draft docs/chords.js)
+│   │   ├── sheet-layout.ts      lines → display blocks, wrap chord+lyric pairs
+│   │   ├── chord-edit.ts        put / move / delete a chord above a letter (chord mode)
+│   │   ├── meta.ts              Key / Capo / Tags info lines: read and write
+│   │   ├── song-name.ts         path ↔ artist + title, safe file names
+│   │   ├── language.ts          ukrainian / russian / english detection
+│   │   └── search-text.ts       text normalisation for search (case, accents, ё=е)
+│   │
+│   ├── shared/                  used by server AND client
+│   │   └── api.ts               API request/response types + zod schemas
+│   │
+│   ├── server/                  server only (`import 'server-only'`)
+│   │   ├── config.ts            reads and validates env variables at start
+│   │   ├── session.ts           sign / verify login cookie (HMAC, Web Crypto)
+│   │   ├── github-client.ts     GitHub REST calls, retries, timeouts, decoding
+│   │   ├── songs-service.ts     list / batch read / save / delete, conflict detection
+│   │   └── errors.ts            error codes → HTTP responses
+│   │
+│   ├── client/                  browser only (`import 'client-only'`)
+│   │   ├── db.ts                IndexedDB schema + migrations (idb library)
+│   │   ├── repository.ts        local songs: read, write, outbox
+│   │   ├── sync-engine.ts       pull / push / conflicts, one sync at a time
+│   │   ├── api-client.ts        typed fetch to /api/*
+│   │   ├── search-index.ts      MiniSearch index + filters
+│   │   ├── prefs.ts             favorites, recent, per-song key/speed, theme (localStorage)
+│   │   └── platform.ts          wake lock, persistent storage, online/offline events
+│   │
+│   └── ui/                      React
+│       ├── AccordsApp.tsx       client router (screens) + providers
+│       ├── screens/             Library, Song, Editor, NewSong, Settings
+│       ├── components/          SearchBox, FilterChips, FilterSheet, SongList, SheetView,
+│       │                        Toolbar, ChordPicker, ConflictBanner, Toast…
+│       ├── hooks/               useSongs, useSearch, useAutoScroll, usePinchZoom, useLayout, useShortcuts…
+│       └── styles/              CSS Modules + theme variables
+│
+├── scripts/songs_prep/          Python: one-time repair + rename of the song files
+├── tests/
+│   ├── fixtures/                shared test data (chord lines JSON, public-domain songs)
+│   └── e2e/                     Playwright tests + fake GitHub server
+└── docs/
+```
+
+### Dependency rules (checked by dependency-cruiser: `make arch`, and in CI)
+
+```
+   ui ───────► client ───────► shared ───► domain
+    │                             ▲           ▲
+    └──────────────► domain       │           │
+   app/api, proxy ──► server ─────┴───────────┘
+```
+
+| Layer | May import | Must NOT import |
+|---|---|---|
+| `domain` | nothing (plain TypeScript) | react, next, `server`, `client`, `ui`, browser or Node APIs |
+| `shared` | `domain`, zod | `server`, `client`, `ui` |
+| `server` | `domain`, `shared` | `client`, `ui`, react |
+| `client` | `domain`, `shared` | `server` |
+| `ui` | `client`, `domain`, `shared` | `server` |
+
+Why: the important logic (`domain`) can be tested in milliseconds without a browser,
+and the GitHub token can never end up in the phone's code (`server-only` makes the build fail if it is imported by client code).
+
+---
+
+## 4. Data model
+
+### 4.1 Song file (in GitHub, the source of truth)
+
+- Path = id: `Artist - Title.txt` (optionally inside folders).
+- UTF-8, LF line endings, no BOM.
+- Optional info lines at the top: `Tags: russian, old` / `Key: Am` / `Capo: 2`.
+- Version = GitHub blob **sha** (changes whenever the content changes).
+
+### 4.2 On the phone (IndexedDB, database `accords`, schema version 1)
+
+Store `songs`, key = `path`:
+
+| Field | Meaning |
+|---|---|
+| `path` | id, e.g. `Океан Ельзи - Обійми.txt` |
+| `baseSha` | last version known from GitHub (`null` for a new song) |
+| `text` | current text on the phone |
+| `state` | `synced` · `modified` · `new` · `deleted` · `conflict` |
+| `remote` | only in conflict: GitHub's `{sha, text}` (or `null` if deleted there) |
+| `updatedAt` | time of the last local change |
+
+`modified`, `new`, `deleted` together form the **outbox**: changes waiting for upload.
+Schema changes later are done with IndexedDB version upgrades (migrations in `db.ts`).
+
+### 4.3 Derived in memory (rebuilt from the store)
+
+`SongSummary { path, title, artist, folder, tags[], key, capo, language, searchText }`
++ MiniSearch index over title, artist, tags, lyrics (chord lines removed).
+
+### 4.4 Preferences (localStorage, this phone only)
+
+favorites, recently opened, per-song `{ transpose, scrollSpeed, fitWidth }`,
+theme, text size, last filters and sort.
+
+---
+
+## 5. Server API
+
+All requests except `/api/login` need the login cookie. Bodies are JSON, checked with zod.
+Errors: `{ "error": "<code>", "message": "<text for humans>" }`.
+
+| Method and path | Request | Success | Errors |
+|---|---|---|---|
+| `POST /api/login` | `{ password }` | 204 + cookie | 401 `wrong_password` (after 1 s delay) |
+| `POST /api/logout` | – | 204, cookie removed | |
+| `GET /api/songs` | – | `{ songs: [{ path, sha }] }` | 502 `github_unavailable` |
+| `POST /api/songs/batch` | `{ shas: [...] }` (max 100) | `{ songs: [{ sha, text }] }` | 400 `invalid_request` |
+| `PUT /api/songs/file` | `{ path, text, baseSha \| null }` | `{ sha }` | **409 `conflict`** + `{ remote: { sha, text } \| null }` |
+| `DELETE /api/songs/file` | `{ path, baseSha }` | 204 | 409 `conflict` |
+
+Server-side checks on every write:
+- `path`: ends with `.txt`, inside `SONGS_FOLDER`, no `..`, no `\`, no control characters, max 200 characters, Unicode NFC.
+- `text`: max 256 KB.
+- Mutating requests must have `Content-Type: application/json` and an `Origin` equal to the app's own address (CSRF protection on top of the SameSite cookie).
+
+GitHub calls used by the server:
+
+| Purpose | GitHub REST call |
+|---|---|
+| List | `GET /repos/{o}/{r}/git/trees/{branch}?recursive=1` (1 call for all files) |
+| Read | `GET /repos/{o}/{r}/git/blobs/{sha}` (8 in parallel for a batch) |
+| Save / create | `PUT /repos/{o}/{r}/contents/{path}` with `sha` → GitHub refuses if the file changed (409) |
+| Delete | `DELETE /repos/{o}/{r}/contents/{path}` with `sha` |
+| Conflict details | `GET /repos/{o}/{r}/contents/{path}` |
+
+Retries: 2 retries with back-off for 5xx and rate-limit answers; 10 s timeout per call.
+Text decoding on read: UTF-8, else UTF-16 (BOM), else Windows-1251, so even a file added later from an old PC shows correctly.
+
+---
+
+## 6. Main flows
+
+### 6.1 Sync (app start, back online, Refresh button)
+
+```
+Phone (sync-engine)                     Server                      GitHub
+  │ lock "accords-sync" (Web Locks: one sync at a time, also across tabs)
+  │── push outbox: PUT/DELETE each ────►│── contents API + sha ─────►│
+  │◄── ok {sha}  or  409 + remote ──────│◄───────────────────────────│
+  │   ok → state=synced, baseSha=sha;  409 → state=conflict, remote saved
+  │── GET /api/songs ──────────────────►│── git/trees ──────────────►│
+  │◄── [{path, sha}] ───────────────────│◄───────────────────────────│
+  │   compare with local: new or changed sha (and local state=synced)
+  │── POST /api/songs/batch (≤100) ────►│── git/blobs ×N ───────────►│
+  │◄── texts ───────────────────────────│◄───────────────────────────│
+  │   write to IndexedDB, remove songs deleted on GitHub (if not changed locally)
+  │   update search index, UI refreshes
+```
+
+First start downloads ~400 songs in 4 batch requests.
+Later syncs usually = 1 list request and nothing else.
+
+### 6.2 Save an edit
+
+1. Write to IndexedDB with `state=modified` (or `new`) → the UI updates at once. **Nothing can be lost from here on.**
+2. If online: upload right away (same as the push step above). If offline: stays in the outbox, badge "not uploaded".
+3. Answers: `ok` → `synced`; `409` → `conflict` → banner in the song: **Keep mine** (upload again with GitHub's sha) / **Use GitHub version**.
+
+### 6.3 Login expired
+
+API answers 401 → the app shows the login screen **without** clearing local songs or the outbox.
+After login the sync continues where it stopped.
+
+### 6.4 Search keystroke
+
+`SearchBox` → `search-index.query(text, filters)` → MiniSearch (prefix + fuzzy, boosts: title ×3, artist ×2, tags ×2, lyrics ×1)
+→ filters applied on the result → list re-renders. No network, no IndexedDB read.
+
+### 6.5 Chord mode (create / edit)
+
+Lyrics are shown with every letter tappable. Tap → `ChordPicker` → `domain/chord-edit.ts`
+inserts the chord into the chord line above (creates the line if missing, keeps other chords in their columns)
+→ the text is still plain `.txt`, so text mode and the PC see exactly the same thing.
+
+---
+
+## 7. Offline and caching
+
+| What | How it is cached | Strategy |
+|---|---|---|
+| App code `/_next/static/*` (hashed files) | Service worker precache | Cache first |
+| App page `/` | Service worker | Network first, 3 s timeout, then cache |
+| Icons, manifest, sample song | Service worker precache | Cache first |
+| Songs | **IndexedDB** (by the app, not the service worker) | Always local, synced in background |
+| `/api/*` | Not cached by the service worker | Network only |
+
+New version of the app: the new service worker waits; the app shows "New version – Reload".
+`navigator.storage.persist()` is requested so the browser keeps the data.
+
+---
+
+## 8. Security
+
+| Threat | Protection |
+|---|---|
+| Stranger opens the app address | `proxy.ts`: no valid cookie → `/login` (pages) or 401 (API) |
+| Password guessing | 1 s delay per wrong attempt; long password; HTTPS only |
+| Stolen cookie | HttpOnly (no JavaScript access), Secure, SameSite=Lax; 180-day expiry; change `SESSION_SECRET` to log out all devices |
+| Cross-site requests (CSRF) | SameSite cookie + JSON content type + `Origin` check on writes |
+| GitHub token leak | Only in Vercel env vars; `server-only` modules; never logged; token limited to `accords-songs`, Contents read/write |
+| Bad input (path tricks, huge text) | zod schemas + path rules + size limits (section 5) |
+| Malicious text in a song | Rendered as text by React (no HTML injection); strict Content-Security-Policy |
+| Secrets committed by mistake | `.gitignore`, gitleaks in CI, GitHub secret scanning (public repo) |
+| Vulnerable packages | Dependabot updates, `npm audit` and CodeQL in CI |
+
+Security headers (`next.config.ts`): Content-Security-Policy (`default-src 'self'`), `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: same-origin`, `frame-ancestors 'none'`, `Permissions-Policy` (no camera, mic, location).
+
+---
+
+## 9. Performance budgets (checked in tests where possible)
+
+| Metric | Budget |
+|---|---|
+| JavaScript for the first load (gzip) | ≤ 200 KB |
+| Search result after a keystroke, 1,000 songs | ≤ 50 ms (Vitest benchmark) |
+| Open a song (from IndexedDB, rendered) | ≤ 100 ms |
+| First full download of 400 songs on 4G | ≤ 10 s |
+| Building the search index for 1,000 songs | ≤ 300 ms, else move it into a Web Worker |
+
+---
+
+## 10. Configuration
+
+Environment variables, validated by `server/config.ts` at start (the app refuses to start with a clear message if one is missing):
+
+| Name | Example | What |
+|---|---|---|
+| `GITHUB_TOKEN` | `github_pat_…` | Fine-grained token, only `accords-songs`, Contents: Read and write |
+| `GITHUB_REPO` | `<github-user>/accords-songs` | Songs repository |
+| `GITHUB_BRANCH` | `main` | Branch |
+| `SONGS_FOLDER` | *(empty)* | Optional sub-folder |
+| `GITHUB_API_URL` | `https://api.github.com` | Default; tests point it to the fake GitHub server |
+| `APP_PASSWORD` | long phrase | Login password |
+| `SESSION_SECRET` | 32+ random characters | Signs the cookie |
+
+`.env.example` in the repo lists them without values; `.env.local` (ignored by git) has real values for local runs.
+
+---
+
+## 11. Logging and errors
+
+- Server: one JSON line per error (`code`, `status`, `route`, GitHub status); **never** the token, password, or song text. Visible in Vercel → Logs.
+- Client: user-facing messages as toasts ("Saved", "Saved on phone – will upload when online", "Changed on GitHub too").
+- No third-party analytics or trackers.
+
+---
+
+## 12. Decisions (short records)
+
+| # | Decision | Why | Alternatives rejected |
+|---|---|---|---|
+| D1 | Next.js on Vercel Hobby | Server for the secret + login, free hosting, auto deploys | Plain PWA on GitHub Pages (token on phone), native app (cost) |
+| D2 | Songs as `.txt` in a private GitHub repo | Plain text keeps chord columns; full history; PC editing | Notion (alignment, 7-day history, no browser API), database |
+| D3 | Offline-first with IndexedDB + outbox | Stage without internet; instant UI | Online-only (fails on stage) |
+| D4 | One page, client-side screens | Works offline (server routes would need the network) | Next.js routes per screen |
+| D5 | Optimistic concurrency with GitHub sha | No lost updates between phone and PC, no locking server | Last write wins (silent data loss) |
+| D6 | Search on the phone (MiniSearch) | Instant, offline, free | Server search (slow, needs network) |
+| D7 | One password + signed cookie | One user; nothing to set up | Auth.js / GitHub OAuth (more setup) |
+| D8 | `accords` repo **public**, songs repo private | Free unlimited CI minutes, branch protection, CodeQL, secret scanning on GitHub Free; code has no secrets | Private app repo (2,000 CI min/month, no branch protection on Free) |
+| D9 | Python for the one-time song repair | Best text-encoding tools in the standard library; runs once | TypeScript (no Windows-1251 encoder built in) |
+
+---
+
+## 13. Risks
+
+| Risk | Plan |
+|---|---|
+| Serwist may not support the newest Next.js build tool (Turbopack) | Check in step 1; fall back to a small hand-written service worker |
+| Wake Lock unreliable in iOS home-screen apps | Test on the iPhone; keep auto-scroll working without it |
+| GitHub token expires | Clear error in the app ("ask the owner to renew the token"); renew steps in README |
+| Vercel Hobby limits change | Usage is tiny; the app can move to any Node host (no Vercel-only APIs used) |
+| Big chord sheets with very long lines | Wrap + fit-to-width; tested with real-world-like fixtures |

@@ -1,0 +1,9 @@
+# Private song files: they go to the private repo `accords-songs`, never into this repo
+/accords/
+
+# Work files of the song migration script (contain song names)
+/.work/
+
+# Secrets
+.env*
+!.env.example
