@@ -3,52 +3,52 @@
 A free app for the **iPhone and the desktop** to **view, search, create and edit my guitar songs** (lyrics with chords above).
 Each song is a `.txt` file.
 
-| Document | What is in it |
-|---|---|
-| **PLAN.md** (this file) | What the app does, decisions, tools, steps, setup, costs |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | How it is built: layers, data model, API, sync, offline, security, decisions |
-| [QUALITY.md](QUALITY.md) | Unit / integration / e2e tests, linters (incl. Ruff), editor rules, CI/CD pipeline |
-| [SONGS-MIGRATION.md](SONGS-MIGRATION.md) | Repairing broken encodings, renaming and tagging the existing song files |
+| Document                                 | What is in it                                                                      |
+| ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| **PLAN.md** (this file)                  | What the app does, decisions, tools, steps, setup, costs                           |
+| [ARCHITECTURE.md](ARCHITECTURE.md)       | How it is built: layers, data model, API, sync, offline, security, decisions       |
+| [QUALITY.md](QUALITY.md)                 | Unit / integration / e2e tests, linters (incl. Ruff), editor rules, CI/CD pipeline |
+| [SONGS-MIGRATION.md](SONGS-MIGRATION.md) | Repairing broken encodings, renaming and tagging the existing song files           |
 
 **Decisions made**
 
-| Question | Decision |
-|---|---|
-| Devices | **iPhone** (home-screen app from Safari) **and desktop** (any modern browser; installable from Chrome/Edge) |
-| App technology | **Next.js** (React + TypeScript), installable PWA |
-| Hosting | **Vercel, free Hobby plan** |
-| Where the songs live | **Private GitHub repo `accords-songs`**, one `.txt` per song, named `Artist - Title.txt` |
-| App code | **Public GitHub repo `accords`** (no secrets in it): free unlimited CI, branch rules, security scans |
-| Login | **One password**, the phone stays logged in |
-| Song format | Chords on the line **above** the lyrics |
-| Search | **Instant, on the phone**, works offline, plus **filters** |
-| Creating songs | **In the app**: type or paste lyrics, tap a letter to put a chord above it |
-| Tags | `english`, `russian`, `ukrainian`, `christmas`, `old`, `new` |
-| Quality | **Unit + e2e tests, linters (ESLint, Prettier, Ruff, mypy), EditorConfig, all in GitHub Actions CI** |
-| Price | **0** |
+| Question             | Decision                                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Devices              | **iPhone** (home-screen app from Safari) **and desktop** (any modern browser; installable from Chrome/Edge) |
+| App technology       | **Next.js** (React + TypeScript), installable PWA                                                           |
+| Hosting              | **Vercel, free Hobby plan**                                                                                 |
+| Where the songs live | **Private GitHub repo `accords-songs`**, one `.txt` per song, named `Artist - Title.txt`                    |
+| App code             | **Public GitHub repo `accords`** (no secrets in it): free unlimited CI, branch rules, security scans        |
+| Login                | **One password**, the phone stays logged in                                                                 |
+| Song format          | Chords on the line **above** the lyrics                                                                     |
+| Search               | **Instant, on the phone**, works offline, plus **filters**                                                  |
+| Creating songs       | **In the app**: type or paste lyrics, tap a letter to put a chord above it                                  |
+| Tags                 | `english`, `russian`, `ukrainian`, `christmas`, `old`, `new`                                                |
+| Quality              | **Unit + e2e tests, linters (ESLint, Prettier, Ruff, mypy), EditorConfig, all in GitHub Actions CI**        |
+| Price                | **0**                                                                                                       |
 
 ---
 
 ## 1. What the app must do
 
-| Need | Must have | Later (nice to have) |
-|---|---|---|
-| **Fast search** while typing: title, artist, lyrics; works offline | ✅ | Typing in Latin finds Cyrillic (`kino` → `Кино`) |
-| **Filters**: favorites, recently opened, artist, key, tags, not uploaded | ✅ | "Only songs with chords I can play" |
-| Open a song: chords highlighted above the lyrics, easy to read on a small screen | ✅ | Tap a chord → finger diagram |
-| Change the key (transpose up / down) | ✅ | Show the capo position |
-| Bigger or smaller text (buttons and pinch) | ✅ | |
-| Auto-scroll while playing, screen stays on | ✅ | |
-| **Create a new song in the app**: type or paste lyrics, add chords by tapping a letter | ✅ | |
-| Import a `.txt` file from the phone, duplicate a song | ✅ | |
-| Edit the text and chords on the phone and save | ✅ | Rename a song |
-| Delete a song | ✅ | |
-| Works without internet (open, search, edit; uploads later) | ✅ | |
-| **Works well on desktop**: list and song side by side, keyboard shortcuts, mouse | ✅ | |
-| Edit the same files from the PC | ✅ | |
-| Only I can open and edit it (password) | ✅ | |
-| Set lists for a concert | | ✅ |
-| **Costs nothing** | ✅ | |
+| Need                                                                                   | Must have | Later (nice to have)                             |
+| -------------------------------------------------------------------------------------- | --------- | ------------------------------------------------ |
+| **Fast search** while typing: title, artist, lyrics; works offline                     | ✅        | Typing in Latin finds Cyrillic (`kino` → `Кино`) |
+| **Filters**: favorites, recently opened, artist, key, tags, not uploaded               | ✅        | "Only songs with chords I can play"              |
+| Open a song: chords highlighted above the lyrics, easy to read on a small screen       | ✅        | Tap a chord → finger diagram                     |
+| Change the key (transpose up / down)                                                   | ✅        | Show the capo position                           |
+| Bigger or smaller text (buttons and pinch)                                             | ✅        |                                                  |
+| Auto-scroll while playing, screen stays on                                             | ✅        |                                                  |
+| **Create a new song in the app**: type or paste lyrics, add chords by tapping a letter | ✅        |                                                  |
+| Import a `.txt` file from the phone, duplicate a song                                  | ✅        |                                                  |
+| Edit the text and chords on the phone and save                                         | ✅        | Rename a song                                    |
+| Delete a song                                                                          | ✅        |                                                  |
+| Works without internet (open, search, edit; uploads later)                             | ✅        |                                                  |
+| **Works well on desktop**: list and song side by side, keyboard shortcuts, mouse       | ✅        |                                                  |
+| Edit the same files from the PC                                                        | ✅        |                                                  |
+| Only I can open and edit it (password)                                                 | ✅        |                                                  |
+| Set lists for a concert                                                                |           | ✅                                               |
+| **Costs nothing**                                                                      | ✅        |                                                  |
 
 ---
 
@@ -56,54 +56,54 @@ Each song is a `.txt` file.
 
 ### 2.1 The app
 
-| Tool | What for |
-|---|---|
+| Tool                                                           | What for                                                                |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | **Next.js** (App Router) + **React** + **TypeScript** (strict) | Screens on the phone and the small server API on Vercel, in one project |
-| **Plain CSS** (CSS Modules) | Look of the app, dark and light theme |
-| **MiniSearch** | Instant search on the phone (unfinished words, small typos) |
-| **zod** | Checks every request the server receives |
-| **idb** (tiny IndexedDB helper) | Songs and unsent edits stored on the phone |
-| **Serwist** (service worker) | App opens without internet |
-| **GitHub REST API** | Where songs are read from and saved to (called only by the server) |
+| **Plain CSS** (CSS Modules)                                    | Look of the app, dark and light theme                                   |
+| **MiniSearch**                                                 | Instant search on the phone (unfinished words, small typos)             |
+| **zod**                                                        | Checks every request the server receives                                |
+| **idb** (tiny IndexedDB helper)                                | Songs and unsent edits stored on the phone                              |
+| **Serwist** (service worker)                                   | App opens without internet                                              |
+| **GitHub REST API**                                            | Where songs are read from and saved to (called only by the server)      |
 
 ### 2.2 Online services (all free)
 
-| Service | What for |
-|---|---|
-| **Vercel Hobby** | Hosting with HTTPS, preview address for every branch, production from `main` |
-| **GitHub `accords`** (public) | App code, GitHub Actions CI, Dependabot, CodeQL |
-| **GitHub `accords-songs`** (private) | The songs, with the history of every change |
-| **GitHub fine-grained token** | Lets the server read and write **only** `accords-songs` |
+| Service                              | What for                                                                     |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| **Vercel Hobby**                     | Hosting with HTTPS, preview address for every branch, production from `main` |
+| **GitHub `accords`** (public)        | App code, GitHub Actions CI, Dependabot, CodeQL                              |
+| **GitHub `accords-songs`** (private) | The songs, with the history of every change                                  |
+| **GitHub fine-grained token**        | Lets the server read and write **only** `accords-songs`                      |
 
 ### 2.3 Quality and development (details in [QUALITY.md](QUALITY.md))
 
-| Tool | What for |
-|---|---|
-| **Vitest** (+ Testing Library, MSW, fake-indexeddb) | Unit, integration and component tests |
-| **Playwright** (WebKit = iPhone engine, Chromium) + **axe** | End-to-end tests on iPhone and desktop screen sizes, accessibility checks |
-| **Fake GitHub server** | Tests save and delete songs without touching the real repo |
-| **Make** (`make test`, `make e2e`, `make arch`, `make check`…) | One short command per task, same on the PC and in CI |
-| **dependency-cruiser** | Architecture import rules: layers, no circular imports, server code never in the phone app |
-| **ESLint**, **Prettier**, **TypeScript** | Lint, formatting, types |
-| **Ruff**, **mypy**, **pytest** | Lint/format, types and tests for the Python repair script |
-| **EditorConfig** (+ checker), `.vscode` settings | Same formatting in every editor: UTF-8, LF, indentation |
-| **markdownlint**, **actionlint**, **gitleaks**, `npm audit`, **CodeQL**, **Dependabot** | Docs, CI files, secrets, vulnerable packages, code security, updates |
-| **husky + lint-staged** | Quick checks before each commit and push |
-| **GitHub Actions** | Runs all of the above on every push and pull request |
-| **GitHub Issues** + milestones | One issue per piece of work; each pull request closes its issue |
-| **Superpowers** (Claude Code plugin) | Development discipline: planning, test-first, debugging, code review before every push, verification |
-| **Python 3.13** (standard library only) | One-time repair and renaming of the song files |
-| **Microsoft Word** (on this PC) | One-time export of `Songs.doc` / `.docx` to text |
+| Tool                                                                                    | What for                                                                                             |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Vitest** (+ Testing Library, MSW, fake-indexeddb)                                     | Unit, integration and component tests                                                                |
+| **Playwright** (WebKit = iPhone engine, Chromium) + **axe**                             | End-to-end tests on iPhone and desktop screen sizes, accessibility checks                            |
+| **Fake GitHub server**                                                                  | Tests save and delete songs without touching the real repo                                           |
+| **Make** (`make test`, `make e2e`, `make arch`, `make check`…)                          | One short command per task, same on the PC and in CI                                                 |
+| **dependency-cruiser**                                                                  | Architecture import rules: layers, no circular imports, server code never in the phone app           |
+| **ESLint**, **Prettier**, **TypeScript**                                                | Lint, formatting, types                                                                              |
+| **Ruff**, **mypy**, **pytest**                                                          | Lint/format, types and tests for the Python repair script                                            |
+| **EditorConfig** (+ checker), `.vscode` settings                                        | Same formatting in every editor: UTF-8, LF, indentation                                              |
+| **markdownlint**, **actionlint**, **gitleaks**, `npm audit`, **CodeQL**, **Dependabot** | Docs, CI files, secrets, vulnerable packages, code security, updates                                 |
+| **husky + lint-staged**                                                                 | Quick checks before each commit and push                                                             |
+| **GitHub Actions**                                                                      | Runs all of the above on every push and pull request                                                 |
+| **GitHub Issues** + milestones                                                          | One issue per piece of work; each pull request closes its issue                                      |
+| **Superpowers** (Claude Code plugin)                                                    | Development discipline: planning, test-first, debugging, code review before every push, verification |
+| **Python 3.13** (standard library only)                                                 | One-time repair and renaming of the song files                                                       |
+| **Microsoft Word** (on this PC)                                                         | One-time export of `Songs.doc` / `.docx` to text                                                     |
 
 ### 2.4 Not used
 
-| Not used | Why |
-|---|---|
-| Notion as storage | Chord columns break, only 7 days of history on the free plan, no API access from the browser |
-| A database or search server | GitHub stores the files and history; search runs on the phone |
-| Login libraries (Auth.js, Clerk…) | One password and a signed cookie are enough for one person |
-| UI kits, Tailwind | A handful of screens; plain CSS has nothing to update |
-| App Store, Xcode | Cost money; a PWA installs from Safari for free |
+| Not used                          | Why                                                                                          |
+| --------------------------------- | -------------------------------------------------------------------------------------------- |
+| Notion as storage                 | Chord columns break, only 7 days of history on the free plan, no API access from the browser |
+| A database or search server       | GitHub stores the files and history; search runs on the phone                                |
+| Login libraries (Auth.js, Clerk…) | One password and a signed cookie are enough for one person                                   |
+| UI kits, Tailwind                 | A handful of screens; plain CSS has nothing to update                                        |
+| App Store, Xcode                  | Cost money; a PWA installs from Safari for free                                              |
 
 ---
 
@@ -136,6 +136,7 @@ Comparison with Notion, Google Drive etc.: [ARCHITECTURE.md § 12](ARCHITECTURE.
 ## 5. Search and filters
 
 **Fast search**
+
 - Runs on the phone over the songs already saved there: results change **with every letter**, works offline (≤ 50 ms for 1,000 songs).
 - Searches title, artist, tags and lyrics (chord lines skipped, so `Am` does not match every song).
 - Words in any order, unfinished words (`sweet gra`), small typos (`amazng`), ignores capitals and accents (`ё` = `е`).
@@ -143,14 +144,14 @@ Comparison with Notion, Google Drive etc.: [ARCHITECTURE.md § 12](ARCHITECTURE.
 
 **Filters** (chips under the search box; combine with each other and with search)
 
-| Filter | Data from |
-|---|---|
-| ★ Favorites | Star button on a song (this phone) |
-| Recently opened | This phone |
-| Artist | File name or folder |
-| Key | `Key:` line, or the first chord of the song |
+| Filter                                                                          | Data from                                     |
+| ------------------------------------------------------------------------------- | --------------------------------------------- |
+| ★ Favorites                                                                     | Star button on a song (this phone)            |
+| Recently opened                                                                 | This phone                                    |
+| Artist                                                                          | File name or folder                           |
+| Key                                                                             | `Key:` line, or the first chord of the song   |
 | Tags (`english`, `russian`, `ukrainian`, `christmas`, `old`, `new`, + your own) | `Tags:` line in the file; editable in the app |
-| Not uploaded / conflicts | Sync state |
+| Not uploaded / conflicts                                                        | Sync state                                    |
 
 Sort: A–Z by title, by artist, recently opened. Counter `12 of 128 songs`, **Clear filters**. Last filters remembered.
 
@@ -189,16 +190,16 @@ The open screen is part of the address (e.g. `/#/song/…`), so Back, Refresh an
 on the left, the open song (or the editor) on the right. Text size with Ctrl + mouse wheel or the buttons.
 Chord mode works with mouse clicks. Keyboard shortcuts:
 
-| Key | Action |
-|---|---|
-| `/` or `Ctrl+K` | Search |
+| Key             | Action                      |
+| --------------- | --------------------------- |
+| `/` or `Ctrl+K` | Search                      |
 | `↑` `↓` `Enter` | Move in the list, open song |
-| `[` `]` | Transpose down / up |
-| `-` `=` | Text smaller / bigger |
-| `Space` | Auto-scroll start / stop |
-| `E` | Edit |
-| `Ctrl+S` | Save (in the editor) |
-| `Esc` | Close editor / menu, back |
+| `[` `]`         | Transpose down / up         |
+| `-` `=`         | Text smaller / bigger       |
+| `Space`         | Auto-scroll start / stop    |
+| `E`             | Edit                        |
+| `Ctrl+S`        | Save (in the editor)        |
+| `Esc`           | Close editor / menu, back   |
 
 ---
 
@@ -206,20 +207,20 @@ Chord mode works with mouse clicks. Keyboard shortcuts:
 
 Quality comes first: the checks and CI exist **before** the features, so every step is tested from the start.
 
-| # | Step | Checks added | Result |
-|---|---|---|---|
-| 1 | **Repo setup**: Next.js + TypeScript strict, folder layers, ESLint, Prettier, EditorConfig, `.vscode`, husky, Vitest, Playwright, dependency-cruiser, **Makefile**, **CI workflow**, CodeQL, Dependabot, ruleset on `main`, **Vercel connected** | CI jobs `lint` (format, editorconfig, ESLint, typecheck, arch), `unit`, `security`, `e2e` | Empty app, `make ci` and all CI jobs green, preview address per pull request |
-| 2 | **Song repair script** (Python) + run it: scan → CSV → your review → apply | Ruff, mypy, pytest (in CI jobs `lint` and `unit`) | Clean UTF-8 files `Artist - Title.txt` with tags, report |
-| 3 | You create `accords-songs` (private) and the clean files are pushed there; GitHub variables added in Vercel | – | Songs on GitHub |
-| 4 | **Domain logic**: chords, transpose, wrapping, chord mode editing, info lines, names, language | Unit tests, shared fixtures with Python, coverage ≥ 95 % | Logic done and proven |
-| 5 | **Server**: config, login (checked in every API route), GitHub client, songs API | Integration tests with mocked GitHub | Secure API |
-| 6 | **Phone data**: IndexedDB, outbox, sync engine, conflicts | Integration tests with fake IndexedDB | Offline-first sync |
-| 7 | **Library + Song screens**, settings, **desktop two-pane layout + keyboard shortcuts** | Component tests, first e2e scenarios (phone + desktop) | Usable app on iPhone and desktop |
-| 8 | **Search + filters** | Unit tests + speed benchmark | Instant search |
-| 9 | **Create / edit**: text mode, chord mode, chord picker, import, duplicate | Component + e2e tests | Songs made on the phone |
-| 10 | **PWA**: manifest, service worker, icons, offline start | e2e offline scenarios | Home-screen app |
-| 11 | **Hardening**: security headers, accessibility checks | Full e2e suite on iPhone (WebKit) + Desktop (Chromium) | Ready for daily use |
-| 12 | README; final check of the production app with the real songs; **you**: install on the iPhone and the desktop | – | App on the home screen and the desktop |
+| #   | Step                                                                                                                                                                                                                                             | Checks added                                                                              | Result                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 1   | **Repo setup**: Next.js + TypeScript strict, folder layers, ESLint, Prettier, EditorConfig, `.vscode`, husky, Vitest, Playwright, dependency-cruiser, **Makefile**, **CI workflow**, CodeQL, Dependabot, ruleset on `main`, **Vercel connected** | CI jobs `lint` (format, editorconfig, ESLint, typecheck, arch), `unit`, `security`, `e2e` | Empty app, `make ci` and all CI jobs green, preview address per pull request |
+| 2   | **Song repair script** (Python) + run it: scan → CSV → your review → apply                                                                                                                                                                       | Ruff, mypy, pytest (in CI jobs `lint` and `unit`)                                         | Clean UTF-8 files `Artist - Title.txt` with tags, report                     |
+| 3   | You create `accords-songs` (private) and the clean files are pushed there; GitHub variables added in Vercel                                                                                                                                      | –                                                                                         | Songs on GitHub                                                              |
+| 4   | **Domain logic**: chords, transpose, wrapping, chord mode editing, info lines, names, language                                                                                                                                                   | Unit tests, shared fixtures with Python, coverage ≥ 95 %                                  | Logic done and proven                                                        |
+| 5   | **Server**: config, login (checked in every API route), GitHub client, songs API                                                                                                                                                                 | Integration tests with mocked GitHub                                                      | Secure API                                                                   |
+| 6   | **Phone data**: IndexedDB, outbox, sync engine, conflicts                                                                                                                                                                                        | Integration tests with fake IndexedDB                                                     | Offline-first sync                                                           |
+| 7   | **Library + Song screens**, settings, **desktop two-pane layout + keyboard shortcuts**                                                                                                                                                           | Component tests, first e2e scenarios (phone + desktop)                                    | Usable app on iPhone and desktop                                             |
+| 8   | **Search + filters**                                                                                                                                                                                                                             | Unit tests + speed benchmark                                                              | Instant search                                                               |
+| 9   | **Create / edit**: text mode, chord mode, chord picker, import, duplicate                                                                                                                                                                        | Component + e2e tests                                                                     | Songs made on the phone                                                      |
+| 10  | **PWA**: manifest, service worker, icons, offline start                                                                                                                                                                                          | e2e offline scenarios                                                                     | Home-screen app                                                              |
+| 11  | **Hardening**: security headers, accessibility checks                                                                                                                                                                                            | Full e2e suite on iPhone (WebKit) + Desktop (Chromium)                                    | Ready for daily use                                                          |
+| 12  | README; final check of the production app with the real songs; **you**: install on the iPhone and the desktop                                                                                                                                    | –                                                                                         | App on the home screen and the desktop                                       |
 
 ---
 
@@ -252,13 +253,13 @@ At the end (step 12):
 
 ## 10. Costs
 
-| Item | Price |
-|---|---|
-| GitHub (public app repo, private songs repo, Actions CI, CodeQL, Dependabot) | Free |
-| Vercel Hobby (hosting, HTTPS, preview + production deploys) | Free, no credit card |
-| All development and test tools | Free, open source |
-| App Store | Not used |
-| **Total** | **0** |
+| Item                                                                         | Price                |
+| ---------------------------------------------------------------------------- | -------------------- |
+| GitHub (public app repo, private songs repo, Actions CI, CodeQL, Dependabot) | Free                 |
+| Vercel Hobby (hosting, HTTPS, preview + production deploys)                  | Free, no credit card |
+| All development and test tools                                               | Free, open source    |
+| App Store                                                                    | Not used             |
+| **Total**                                                                    | **0**                |
 
 ---
 
@@ -271,5 +272,5 @@ At the end (step 12):
 
 ## 12. Open points
 
-1. The **2 empty songs** (*Ничего не говори*, *Сплин – Новые люди*) need to be added again: later in the app, or as files now.
+1. The **2 empty songs** (_Ничего не говори_, _Сплин – Новые люди_) need to be added again: later in the app, or as files now.
 2. After the scan you get the **CSV with new names and tags** to review before anything is written.

@@ -10,20 +10,20 @@ The original folder is **only read, never changed**.
 
 The folder `accords/` has **381 files**: 377 `.txt`, 1 `.doc`, 1 `.docx`, 1 `.htm`, 1 `.gif` (1.8 MB).
 
-| Finding | Files | Can it be repaired? |
-|---|---|---|
-| Old Windows encoding **Windows-1251**: shows as unreadable symbols on iPhone, Mac and in VS Code | **320** | **Yes, 100 %**: the bytes are intact, only the encoding is old |
-| Already UTF-8 (fine), incl. 2 with Spanish / Italian accents | 55 | Nothing to repair |
-| **Latin letters hidden inside Russian/Ukrainian words** (`пpoшy`, `Hа`, `своi`): look the same but search cannot find them | 41 | Yes |
-| ↳ and the reverse: **Cyrillic letters inside chords** (`Еm`, `Вb`, `Аm`): the app could not recognise them as chords | (part of the 41) | Yes |
-| Ukrainian letters stored in an old KOI8-U position: `Oч¦ ц¦`, `твo§`, `нaгaдy¤` (`Ми будемо разом.txt`) | 1 | Yes: `¦→і`, `§→ї`, `¤→є`, `¶→І` |
-| A word garbled by a wrong code page: `Ñìàéë` (`Смайл-Сети.txt`) | 1 | Yes → `Смайл` |
-| Tabs used for spacing (chords move when tab width differs) | 40 | Yes: tabs → spaces (8 columns, like Notepad) |
-| Windows line endings, trailing spaces | most | Yes: LF, trimmed |
-| **Empty files (0 bytes)**: `ni4ego-ne-govori-rock-ostrova.txt`, `splin-novie-lyidi.txt` | 2 | **No**: there is nothing inside to recover. These 2 songs must be added again. |
-| `Songs.doc` (Word 97, 2001) with **12 songs** inside | 1 | Yes: exported with Word, split into 12 files |
-| `ДЗЫН ДЗЫ.docx` with *9-й вал* (also has Latin letters inside words) | 1 | Yes |
-| `url.htm` (a Google redirect to a greeting-card site), greeting-card `.gif` | 2 | Not songs → skipped |
+| Finding                                                                                                                    | Files            | Can it be repaired?                                                            |
+| -------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------ |
+| Old Windows encoding **Windows-1251**: shows as unreadable symbols on iPhone, Mac and in VS Code                           | **320**          | **Yes, 100 %**: the bytes are intact, only the encoding is old                 |
+| Already UTF-8 (fine), incl. 2 with Spanish / Italian accents                                                               | 55               | Nothing to repair                                                              |
+| **Latin letters hidden inside Russian/Ukrainian words** (`пpoшy`, `Hа`, `своi`): look the same but search cannot find them | 41               | Yes                                                                            |
+| ↳ and the reverse: **Cyrillic letters inside chords** (`Еm`, `Вb`, `Аm`): the app could not recognise them as chords       | (part of the 41) | Yes                                                                            |
+| Ukrainian letters stored in an old KOI8-U position: `Oч¦ ц¦`, `твo§`, `нaгaдy¤` (`Ми будемо разом.txt`)                    | 1                | Yes: `¦→і`, `§→ї`, `¤→є`, `¶→І`                                                |
+| A word garbled by a wrong code page: `Ñìàéë` (`Смайл-Сети.txt`)                                                            | 1                | Yes → `Смайл`                                                                  |
+| Tabs used for spacing (chords move when tab width differs)                                                                 | 40               | Yes: tabs → spaces (8 columns, like Notepad)                                   |
+| Windows line endings, trailing spaces                                                                                      | most             | Yes: LF, trimmed                                                               |
+| **Empty files (0 bytes)**: `ni4ego-ne-govori-rock-ostrova.txt`, `splin-novie-lyidi.txt`                                    | 2                | **No**: there is nothing inside to recover. These 2 songs must be added again. |
+| `Songs.doc` (Word 97, 2001) with **12 songs** inside                                                                       | 1                | Yes: exported with Word, split into 12 files                                   |
+| `ДЗЫН ДЗЫ.docx` with _9-й вал_ (also has Latin letters inside words)                                                       | 1                | Yes                                                                            |
+| `url.htm` (a Google redirect to a greeting-card site), greeting-card `.gif`                                                | 2                | Not songs → skipped                                                            |
 
 File dates: 2001–2018 → 339 files, 2021–2026 → 38 files (used for `old` / `new`).
 
@@ -33,17 +33,18 @@ File dates: 2001–2018 → 339 files, 2021–2026 → 38 files (used for `old` 
 
 ## 2. Repairs, in order
 
-| # | Repair | Example |
-|---|---|---|
-| 1 | Detect encoding: BOM (UTF-8 / UTF-16) → valid UTF-8 → otherwise Windows-1251 | bytes `CA E0 EF EE` → `Капо` |
-| 2 | Fix words garbled by a wrong code page (runs of `À–ÿ` letters in a Cyrillic song) | `Ñìàéë` → `Смайл` |
-| 3 | Fix KOI8-U Ukrainian letters (only in files where they appear inside words) | `Твo§ oч¦` → `Твої очі` |
-| 4 | Tabs → spaces, trailing spaces removed, LF line endings, no BOM | |
-| 5 | **Chord lines**: look-alike Cyrillic letters in chords → Latin | `Еm  Вb  Аm` → `Em  Bb  Am` |
-| 6 | **Lyric lines**: look-alike letters switched to the word's real alphabet | `пpoшy тeбя` → `прошу тебя`, `Приспiв` → `Приспів`, `sоs` → `sos` |
-| 7 | Add the tags line at the top | `Tags: russian, old` |
+| #   | Repair                                                                            | Example                                                           |
+| --- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 1   | Detect encoding: BOM (UTF-8 / UTF-16) → valid UTF-8 → otherwise Windows-1251      | bytes `CA E0 EF EE` → `Капо`                                      |
+| 2   | Fix words garbled by a wrong code page (runs of `À–ÿ` letters in a Cyrillic song) | `Ñìàéë` → `Смайл`                                                 |
+| 3   | Fix KOI8-U Ukrainian letters (only in files where they appear inside words)       | `Твo§ oч¦` → `Твої очі`                                           |
+| 4   | Tabs → spaces, trailing spaces removed, LF line endings, no BOM                   |                                                                   |
+| 5   | **Chord lines**: look-alike Cyrillic letters in chords → Latin                    | `Еm  Вb  Аm` → `Em  Bb  Am`                                       |
+| 6   | **Lyric lines**: look-alike letters switched to the word's real alphabet          | `пpoшy тeбя` → `прошу тебя`, `Приспiв` → `Приспів`, `sоs` → `sos` |
+| 7   | Add the tags line at the top                                                      | `Tags: russian, old`                                              |
 
 **How rule 6 decides** (per word that mixes alphabets):
+
 - Letters that exist only in Cyrillic (`б д ж л п ш ы я …`) or only in Latin (`b d f g m s …`) show the word's real alphabet.
 - Look-alike letters are switched to it: `A/А B/В C/С E/Е H/Н K/К M/М O/О P/Р T/Т X/Х a/а c/с e/е o/о p/р x/х y/у i/і`.
 - A word made only of look-alikes (`He`, `Ha`, `a`) follows the rest of the line (`He cтpaшeн` → `Не страшен`).
@@ -57,14 +58,14 @@ File dates: 2001–2018 → 339 files, 2021–2026 → 38 files (used for `old` 
 - Format: **`Artist - Title.txt`**, written in the **song's own language**:
   Russian/Ukrainian songs in Cyrillic, English songs in English.
 
-  | Now | New |
-  |---|---|
-  | `Agata Kristi - Kak na voyne.txt` | `Агата Кристи - Как на войне.txt` |
-  | `9 вал любэ.txt` | `Любэ - 9-й вал.txt` |
-  | `Let it be - beatles.txt` | `The Beatles - Let It Be.txt` |
-  | `А на том берегу - Малинин.txt` (title first) | `Малинин - А на том берегу.txt` (artist first) |
+  | Now                                                             | New                                              |
+  | --------------------------------------------------------------- | ------------------------------------------------ |
+  | `Agata Kristi - Kak na voyne.txt`                               | `Агата Кристи - Как на войне.txt`                |
+  | `9 вал любэ.txt`                                                | `Любэ - 9-й вал.txt`                             |
+  | `Let it be - beatles.txt`                                       | `The Beatles - Let It Be.txt`                    |
+  | `А на том берегу - Малинин.txt` (title first)                   | `Малинин - А на том берегу.txt` (artist first)   |
   | `Ghjuekrf gj Jltcct.txt` (typed with the wrong keyboard layout) | `Прогулка по Одессе.txt` (artist added if known) |
-  | `Cнежинка.txt` (Latin `C`) | `Снежинка.txt` |
+  | `Cнежинка.txt` (Latin `C`)                                      | `Снежинка.txt`                                   |
 
 - Junk removed: `(3)`, `Текстовый документ`, `-netflix`, site names.
 - If the artist is unknown: `Title.txt` (the app shows the song without an artist).
@@ -74,20 +75,20 @@ File dates: 2001–2018 → 339 files, 2021–2026 → 38 files (used for `old` 
   and list them in the report for you to choose. Already seen, for example:
   `Agata Kristi - Kak na voyne` + `Агата Кристи - Как на войне`,
   `Aleksandr Ivanov - Moskovskaya Osen6` + `Московская осень ИВАНОВ`,
-  `9 вал любэ` + *9-й вал* in `ДЗЫН ДЗЫ.docx`, `Fairytale.txt` + *Fairytale* in `Songs.doc`.
+  `9 вал любэ` + _9-й вал_ in `ДЗЫН ДЗЫ.docx`, `Fairytale.txt` + _Fairytale_ in `Songs.doc`.
 
 ---
 
 ## 4. Tags
 
-| Tag | How it is set |
-|---|---|
-| `ukrainian` | Lyrics use Ukrainian-only letters `і ї є ґ` more than Russian-only ones |
-| `russian` | Cyrillic lyrics with Russian-only letters `ы э ъ ё` |
-| `english` | Lyrics mostly in Latin letters (Spanish/Italian songs get no language tag: 2 songs) |
-| `christmas` | Proposed when the song has words like *Christmas, Jingle, Santa, Рождество, Різдво, Новый год, Новий рік, ёлка, ялинка, коляда, Щедрик*; checked by hand |
-| `new` | File saved on the PC **in 2021 or later** (38 files) |
-| `old` | File saved **before 2021** (339 files + the songs from the Word files) |
+| Tag         | How it is set                                                                                                                                            |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ukrainian` | Lyrics use Ukrainian-only letters `і ї є ґ` more than Russian-only ones                                                                                  |
+| `russian`   | Cyrillic lyrics with Russian-only letters `ы э ъ ё`                                                                                                      |
+| `english`   | Lyrics mostly in Latin letters (Spanish/Italian songs get no language tag: 2 songs)                                                                      |
+| `christmas` | Proposed when the song has words like _Christmas, Jingle, Santa, Рождество, Різдво, Новый год, Новий рік, ёлка, ялинка, коляда, Щедрик_; checked by hand |
+| `new`       | File saved on the PC **in 2021 or later** (38 files)                                                                                                     |
+| `old`       | File saved **before 2021** (339 files + the songs from the Word files)                                                                                   |
 
 A song in two languages can get both language tags. Tags are written as the first line of the file
 (`Tags: ukrainian, new`); the app reads them for the filters and hides the line in the song view.
@@ -96,7 +97,7 @@ A song in two languages can get both language tags. Tags are written as the firs
 
 ## 5. How the script is used
 
-```
+```text
 1. scan   →  .work/songs-map.csv   (one row per song: source; artist; title; tags; action; notes)
 2. Claude fills in artist/title (song's own language) and checks christmas candidates
 3. You review the CSV (Excel or VS Code; UTF-8, ";"-separated) and change anything you like
@@ -106,7 +107,7 @@ A song in two languages can get both language tags. Tags are written as the firs
 
 Commands (run from `scripts/`):
 
-```
+```text
 python -m songs_prep scan  ../accords
 python -m songs_prep apply ../accords --map ../.work/songs-map.csv --out ../../accords-songs
 ```
@@ -114,6 +115,7 @@ python -m songs_prep apply ../accords --map ../.work/songs-map.csv --out ../../a
 `action` column: `keep` (default) · `skip` (not a song) · `duplicate` (same song as another row).
 
 **Safety**
+
 - The original folder `accords/` is only read.
 - `apply` refuses to write into a folder that is not empty (use `--force` to rebuild it).
 - It can be re-run as often as needed after editing the CSV.
@@ -123,7 +125,7 @@ python -m songs_prep apply ../accords --map ../.work/songs-map.csv --out ../../a
 
 ## 6. Code and checks
 
-```
+```text
 scripts/
 ├── pyproject.toml           Python 3.13; settings for ruff, mypy, pytest; no runtime dependencies
 ├── requirements-dev.txt     ruff, mypy, pytest, pytest-cov

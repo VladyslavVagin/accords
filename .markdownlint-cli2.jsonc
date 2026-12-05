@@ -1,0 +1,9 @@
+{
+  "globs": ["**/*.md"],
+  "ignores": ["AGENTS.md"],
+  "gitignore": true,
+  "config": {
+    "MD013": false,
+    "MD036": false,
+  },
+}
