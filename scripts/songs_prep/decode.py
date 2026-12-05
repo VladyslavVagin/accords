@@ -10,7 +10,7 @@ CYRILLIC = re.compile(r"[\u0400-\u04ff]")
 GARBLED = re.compile(r"(?<![^\W\d_])[À-ÿ¨¸²³¯¿ª´¥º]{2,}(?![^\W\d_])")
 KOI8U_NEXT_TO_CYRILLIC = re.compile(r"[\u0400-\u04ff][¦§¤¶]|[¦§¤¶][\u0400-\u04ff]")
 KOI8U_WORD = re.compile(r"(?:[^\W\d_]|[¦§¤¶])*[¦§¤¶](?:[^\W\d_]|[¦§¤¶])*")
-KOI8U_ONE_LETTER_WORD = re.compile(r"(?<![^\W\d_])[¦¤¶](?=[ \t]+[^\W\d_])")
+KOI8U_ONE_LETTER_WORD = re.compile(r"[¦¤¶](?![ \t]*\d)")
 KOI8U = str.maketrans("¦§¤¶", "іїєІ")
 
 

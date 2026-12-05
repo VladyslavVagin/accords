@@ -46,7 +46,8 @@ def test_rule_3_koi8u_letters_inside_words() -> None:
 
 
 def test_rule_3_one_letter_words() -> None:
-    assert fixed("Тво§ очі ¦ ти,\t¶ ми, ¤ сіль") == "Твої очі і ти,\tІ ми, є сіль"
+    text = "Тво§ очі ¦\tти, ¶ ми, так ¦ ¤.\r\nВ мене ¤\r\n"
+    assert fixed(text) == "Твої очі і\tти, І ми, так і є.\r\nВ мене є\r\n"
 
 
 def test_rule_3_leaves_signs_outside_words() -> None:
