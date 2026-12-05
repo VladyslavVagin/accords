@@ -10,3 +10,18 @@
 # Secrets
 .env*
 !.env.example
+*.pem
+
+# Dependencies and build output
+/node_modules
+/.next/
+/out/
+/build
+/coverage
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+
+# Misc
+.DS_Store
+npm-debug.log*
