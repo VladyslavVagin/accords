@@ -223,6 +223,21 @@ describe("sheet layout", () => {
     });
   });
 
+  it("breaks past the end of the lyrics and just before a chord", () => {
+    const pieces = (song: string, maxCols: number) =>
+      layoutSong(song, { maxCols }).flatMap((block) =>
+        block.type === "pair" ? block.pieces : [],
+      );
+    expect(pieces("C       G       Am      F\nla la la", 12)).toMatchObject([
+      { chords: "C       G", lyrics: "la la la" },
+      { chords: "Am      F", lyrics: "" },
+    ]);
+    expect(pieces("C    G\nabcde fgh", 5)).toMatchObject([
+      { chords: "C", lyrics: "abcde" },
+      { chords: "G", lyrics: " fgh" },
+    ]);
+  });
+
   it("rounds the width down to whole columns, at least one", () => {
     const song = "C   G\nab cd ef";
     const at = (maxCols: number) => layoutSong(song, { maxCols });
@@ -243,5 +258,7 @@ describe("sheet layout", () => {
       .split("\n")
       .map((line) => line.trimEnd().length);
     expect(longestLine(layoutSong(amazingGrace))).toBe(Math.max(...lengths));
+    const plain = "A plain line that is longer than the rest";
+    expect(longestLine(layoutSong(`${plain}\nC\nla`))).toBe(plain.length);
   });
 });
