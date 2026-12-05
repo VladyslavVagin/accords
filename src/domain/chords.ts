@@ -109,7 +109,7 @@ const STEP_OF: Record<string, number> = {
 };
 
 export const splitLines = (text: string) =>
-  text.replace(/\r\n?/g, "\n").split("\n");
+  text.replace(/\r\n?/g, "\n").replace(/\xa0/g, " ").split("\n");
 
 // H notation: H is B and a bare B is B flat.
 export function detectNotation(text: string): Notation {

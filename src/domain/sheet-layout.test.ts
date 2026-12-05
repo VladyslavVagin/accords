@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { analyzeLine } from "./chords";
+import { analyzeLine, lineChords } from "./chords";
 import { layoutSong, longestLine, type Piece } from "./sheet-layout";
 
 const fixture = "../../tests/fixtures/songs/John Newton - Amazing Grace.txt";
@@ -8,15 +8,10 @@ const amazingGrace = readFileSync(new URL(fixture, import.meta.url), "utf8");
 const longSong = [
   "Am              F               C               G               Am",
   "Walking down the empty road, I hear the wind and the rain, and I know that I am home again",
+  "Am7  Dm7  G7sus4  Cmaj7  Fmaj7  Bm7b5  E7  Am7  Dm7  G7sus4  Cmaj7  Fmaj7  E7",
+  "Every little word I sing tonight is for you and only you, my dear old friend",
 ].join("\n");
-
-function chordsOverLetters(chords: string, lyrics: string) {
-  const info = analyzeLine(chords);
-  if (info.kind !== "chords") return [];
-  return info.tokens
-    .filter((token) => token.parts.some((part) => part.chord))
-    .map((token) => `${token.text}@${lyrics[token.start] ?? " "}`);
-}
+const NBSP = String.fromCharCode(0xa0);
 
 function pairsOf(song: string) {
   const lines = song.split("\n").map((line) => line.trimEnd());
@@ -30,28 +25,48 @@ function pairsOf(song: string) {
 
 const letters = (text: string) => text.replace(/\s/g, "");
 
+// Where each piece starts in the original lines: the same slice of both, in order.
+function pieceOffsets(pieces: Piece[], chords: string, lyrics: string) {
+  const offsets: number[] = [];
+  let at = 0;
+  for (const piece of pieces) {
+    const fits = () =>
+      chords.slice(at, at + piece.chords.length) === piece.chords &&
+      lyrics.slice(at, at + piece.lyrics.length) === piece.lyrics;
+    while (at <= Math.max(chords.length, lyrics.length) && !fits()) at++;
+    offsets.push(at);
+    at += Math.max(piece.chords.length, piece.lyrics.length, 1);
+  }
+  return offsets;
+}
+
 function checkWrapping(song: string, maxCols: number) {
   const wrapped = layoutSong(song, { maxCols }).flatMap((block) =>
     block.type === "pair" ? [block.pieces] : [],
   );
   const original = pairsOf(song);
+  expect(wrapped).toHaveLength(original.length);
 
-  expect(wrapped.map((pieces) => pieces.flatMap(overLetters))).toEqual(
-    original.map((pair) => chordsOverLetters(pair.chords, pair.lyrics)),
-  );
-  expect(
-    wrapped.map((pieces) => letters(pieces.map((p) => p.lyrics).join(""))),
-  ).toEqual(original.map((pair) => letters(pair.lyrics)));
-  for (const piece of wrapped.flat()) {
-    expect(
-      Math.max(piece.chords.length, piece.lyrics.length),
-    ).toBeLessThanOrEqual(maxCols);
-  }
+  original.forEach(({ chords, lyrics }, i) => {
+    const pieces = wrapped[i]!;
+    const end = Math.max(chords.length, lyrics.length);
+    for (const offset of pieceOffsets(pieces, chords, lyrics)) {
+      expect(offset).toBeLessThanOrEqual(end);
+    }
+    const joined = (key: "chords" | "lyrics") =>
+      letters(pieces.map((piece) => piece[key]).join(""));
+    expect(joined("chords")).toBe(letters(chords));
+    expect(joined("lyrics")).toBe(letters(lyrics));
+    expect(pieces.flatMap((piece) => lineChords(piece.chords))).toEqual(
+      lineChords(chords),
+    );
+    for (const piece of pieces) {
+      const width = Math.max(piece.chords.length, piece.lyrics.length);
+      expect(width).toBeLessThanOrEqual(maxCols);
+    }
+  });
   return wrapped.flat().length;
 }
-
-const overLetters = (piece: Piece) =>
-  chordsOverLetters(piece.chords, piece.lyrics);
 
 describe("sheet layout", () => {
   it("turns lines into chord and lyric pairs, sections and plain lines", () => {
@@ -141,6 +156,28 @@ describe("sheet layout", () => {
       pieces: [
         { chords: "C", lyrics: "Abcdefghij" },
         { chords: "", lyrics: "klmnop" },
+      ],
+    });
+  });
+
+  it("treats a no-break space as a space", () => {
+    const song = `C${NBSP.repeat(4)}G\none${NBSP}two${NBSP}three${NBSP}four`;
+    const [pair] = layoutSong(song, { maxCols: 10 });
+    expect(pair).toMatchObject({
+      pieces: [
+        { chords: "C    G", lyrics: "one two" },
+        { chords: "", lyrics: "three four" },
+      ],
+    });
+  });
+
+  it("starts with the first piece that has something in it", () => {
+    const [pair] = layoutSong("    Am\n    la la la la la la", { maxCols: 5 });
+    expect(pair).toMatchObject({
+      pieces: [
+        { chords: "Am", lyrics: "la la", cont: false },
+        { chords: "", lyrics: "la la", cont: true },
+        { chords: "", lyrics: "la la", cont: true },
       ],
     });
   });

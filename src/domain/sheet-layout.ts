@@ -67,21 +67,24 @@ function wrapPair(
   maxCols: number,
 ): Piece[] {
   const { chordSpans, tokenSpans } = spansOf(info);
+  const pieces: Piece[] = [];
   const piece = (chordText: string, lyricText: string, at: number): Piece => ({
     chords: chordText.trimEnd(),
     lyrics: lyricText.trimEnd(),
     spans: chordSpans
       .filter(([start, end]) => start >= at && end <= at + chordText.length)
       .map(([start, end]): Span => [start - at, end - at]),
-    cont: at > 0,
+    cont: pieces.length > 0,
   });
-  const pieces: Piece[] = [];
   let offset = 0;
   while (Math.max(chords.length, lyrics.length) > maxCols) {
     const column = findBreak(lyrics, tokenSpans, offset, maxCols);
-    pieces.push(
-      piece(chords.slice(0, column), lyrics.slice(0, column), offset),
+    const head = piece(
+      chords.slice(0, column),
+      lyrics.slice(0, column),
+      offset,
     );
+    if (head.chords || head.lyrics) pieces.push(head);
     const skip = Math.min(
       indent(chords.slice(column)),
       indent(lyrics.slice(column)),
