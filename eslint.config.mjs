@@ -20,6 +20,7 @@ export default defineConfig([
     "test-results/**",
     "playwright-report/**",
     "blob-report/**",
+    "scripts/.venv/**",
     "next-env.d.ts",
   ]),
 ]);

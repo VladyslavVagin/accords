@@ -65,7 +65,7 @@ arch:
 
 test:
 	npm run test:coverage
-	$(SCRIPTS_PYTHON) -m pytest scripts
+	$(SCRIPTS_PYTHON) -m pytest scripts --cov=songs_prep --cov-report=term-missing --cov-fail-under=90
 
 build:
 	npm run build

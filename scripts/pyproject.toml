@@ -11,4 +11,3 @@ strict = true
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
-addopts = "--cov=songs_prep --cov-report=term-missing --cov-fail-under=90"
