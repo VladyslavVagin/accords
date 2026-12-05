@@ -45,18 +45,25 @@ def test_rule_3_koi8u_letters_inside_words() -> None:
     assert fixed("Твo§ oч¦") == "Твoї oчі"
 
 
-def test_rule_3_leaves_signs_outside_words() -> None:
-    assert fixed("Тво§ § 5, ¶ 2") == "Твої § 5, ¶ 2"
+def test_rule_3_koi8u_letters_standing_alone() -> None:
+    text = "Тво§ ¦\tти, ¶ ми, §§ ¦ ¤.\r\nВ мене ¤\r\n"
+    assert fixed(text) == "Твої і\tти, І ми, її і є.\r\nВ мене є\r\n"
+    text = "Тво§ ¦ 2, §§ 5, ¤ 5, так ¶\r\n2."
+    assert fixed(text) == "Твої і 2, її 5, є 5, так І\r\n2."
+
+
+def test_rule_3_leaves_a_sign_before_a_number() -> None:
+    assert fixed("Тво§ § 5, ¶ 2, ¶\t2, §  12") == "Твої § 5, ¶ 2, ¶\t2, §  12"
 
 
 def test_rule_3_only_in_files_with_koi8u_letters() -> None:
-    assert fixed("Tom§ love ¦Am¦C¦") == "Tom§ love ¦Am¦C¦"
+    assert fixed("Tom§ love ¦Am¦C¦ ¦ me") == "Tom§ love ¦Am¦C¦ ¦ me"
 
 
 def test_code_page_changes_are_listed() -> None:
-    assert fix_code_pages(f"{garbled('Смайл')} тво§ оч¦") == (
-        "Смайл твої очі",
-        [(garbled("Смайл"), "Смайл"), ("тво§", "твої"), ("оч¦", "очі")],
+    assert fix_code_pages(f"{garbled('Смайл')} тво§ оч¦ ¦ ти") == (
+        "Смайл твої очі і ти",
+        [(garbled("Смайл"), "Смайл"), ("тво§", "твої"), ("оч¦", "очі"), ("¦", "і")],
     )
 
 
