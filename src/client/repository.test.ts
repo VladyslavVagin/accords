@@ -1,12 +1,24 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { openDB } from "idb";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from "vitest";
 import { type Db, type LocalSong, openDb } from "./db";
 import { repository } from "./repository";
 
 let db: Db;
 const songs = () => repository(db);
+
+// An editor that has the song as it is stored now.
+const edit = async (path: string, text: string) =>
+  songs().save(path, text, (await db.get("songs", path))!);
 const SHA = "a".repeat(40);
 
 const synced = (path: string, text: string): LocalSong => ({
@@ -104,9 +116,9 @@ describe("new songs", () => {
       tx.addEventListener("complete", () => stored++);
       return tx;
     });
-    await songs().create("Ранок.txt", "Am");
+    const created = (await songs().create("Ранок.txt", "Am"))!;
     expect(stored).toBe(1);
-    await songs().save("Ранок.txt", "C");
+    await songs().save("Ранок.txt", "C", created);
     expect(stored).toBe(2);
     await songs().remove("Ранок.txt");
     expect(stored).toBe(3);
@@ -120,7 +132,7 @@ describe("new songs", () => {
     ) {
       return this.add(value);
     });
-    await expect(songs().save("Ранок.txt", "C")).rejects.toThrow();
+    await expect(edit("Ранок.txt", "C")).rejects.toThrow();
     vi.restoreAllMocks();
     expect(await songs().get("Ранок.txt")).toMatchObject({ text: "Am" });
   });
@@ -135,13 +147,13 @@ describe("saving", () => {
       rev: 2,
       updatedAt: 1000,
     };
-    expect(await songs().save("Ранок.txt", "C")).toEqual(saved);
+    expect(await edit("Ранок.txt", "C")).toEqual(saved);
     expect(await songs().get("Ранок.txt")).toEqual(saved);
   });
 
   it("keeps a song new until its first upload", async () => {
     await songs().create("Ранок.txt", "Am");
-    await songs().save("Ранок.txt", "C");
+    await edit("Ранок.txt", "C");
     expect(await songs().get("Ранок.txt")).toMatchObject({
       state: "new",
       rev: 2,
@@ -156,20 +168,12 @@ describe("saving", () => {
       state: "conflict",
       remote,
     });
-    await songs().save("Ранок.txt", "C");
+    await edit("Ранок.txt", "C");
     expect(await songs().get("Ранок.txt")).toMatchObject({
       state: "conflict",
       remote,
       text: "C",
     });
-  });
-
-  it("does not save a song that is not there", async () => {
-    expect(await songs().save("Нема.txt", "C")).toBeUndefined();
-    await db.put("songs", synced("Ранок.txt", "Am"));
-    await songs().remove("Ранок.txt");
-    expect(await songs().save("Ранок.txt", "C")).toBeUndefined();
-    expect(await songs().get("Нема.txt")).toBeUndefined();
   });
 });
 
@@ -223,7 +227,7 @@ describe("the outbox", () => {
     await songs().remove("Видалена.txt");
     vi.setSystemTime(1000);
     await db.put("songs", synced("Змінена.txt", "Am"));
-    await songs().save("Змінена.txt", "C");
+    await edit("Змінена.txt", "C");
     expect((await songs().outbox()).map((song) => song.path)).toEqual([
       "Змінена.txt",
       "Видалена.txt",
@@ -277,7 +281,7 @@ describe("after an upload", () => {
 
   it("keeps a newer edit waiting, on top of the uploaded version", async () => {
     const sent = (await songs().create("Ранок.txt", "Am"))!;
-    await songs().save("Ранок.txt", "C");
+    await edit("Ранок.txt", "C");
     await songs().uploaded(sent, B);
     expect(await songs().outbox()).toEqual([
       expect.objectContaining({ baseSha: B, state: "modified", text: "C" }),
@@ -286,7 +290,7 @@ describe("after an upload", () => {
 
   it("keeps a newer delete waiting, or forgets it when GitHub has no file", async () => {
     await db.put("songs", synced("Ранок.txt", "Am"));
-    const sent = (await songs().save("Ранок.txt", "C"))!;
+    const sent = (await edit("Ранок.txt", "C"))!;
     await songs().remove("Ранок.txt");
     await songs().uploaded(sent, B);
     expect(await songs().outbox()).toEqual([
@@ -338,8 +342,8 @@ describe("after an upload", () => {
 describe("conflicts", () => {
   it("keeps the phone's text and GitHub's version side by side", async () => {
     await db.put("songs", synced("Ранок.txt", "Am"));
-    const sent = (await songs().save("Ранок.txt", "C"))!;
-    await songs().save("Ранок.txt", "D");
+    const sent = (await edit("Ранок.txt", "C"))!;
+    await edit("Ранок.txt", "D");
     await songs().conflicted(sent, pc);
     expect(await songs().get("Ранок.txt")).toMatchObject({
       state: "conflict",
@@ -450,7 +454,7 @@ describe("conflicts", () => {
 
   it("deletes again when the newer version on GitHub is the phone's own", async () => {
     await db.put("songs", synced("Ранок.txt", "Am"));
-    await songs().save("Ранок.txt", "mine");
+    await edit("Ранок.txt", "mine");
     await songs().remove("Ранок.txt");
     await songs().conflicted(await first(), { sha: B, text: "mine" });
     expect(await songs().outbox()).toEqual([
@@ -485,9 +489,11 @@ describe("saving a song that changed under the editor", () => {
   });
 
   it("never saves over a change on this phone the editor has not seen", async () => {
+    // Without the editor's copy nothing could be checked, so it is required.
+    expectTypeOf(songs().save).parameter(2).toEqualTypeOf<LocalSong>();
     await db.put("songs", synced("Ранок.txt", "Am"));
     const opened = (await songs().get("Ранок.txt"))!;
-    await songs().save("Ранок.txt", "other tab");
+    await edit("Ранок.txt", "other tab");
     expect(await songs().save("Ранок.txt", "mine", opened)).toBeUndefined();
     await songs().remove("Ранок.txt");
     expect(await songs().save("Ранок.txt", "mine", opened)).toBeUndefined();
@@ -511,7 +517,7 @@ describe("pulling", () => {
   it("never writes over a change made on the phone meanwhile", async () => {
     await db.put("songs", synced("Ранок.txt", "Am"));
     const seen = await songs().get("Ранок.txt");
-    await songs().save("Ранок.txt", "C");
+    await edit("Ранок.txt", "C");
     await songs().pulled(seen, "Ранок.txt", pc);
     await songs().create("Нова.txt", "Mine");
     await songs().pulled(undefined, "Нова.txt", pc);
@@ -525,7 +531,7 @@ describe("pulling", () => {
     await db.put("songs", synced("Ранок.txt", "Am"));
     await db.put("songs", synced("Вечір.txt", "Dm"));
     const [evening, morning] = await songs().all();
-    await songs().save("Вечір.txt", "C");
+    await edit("Вечір.txt", "C");
     await songs().forget(evening!);
     await songs().forget(morning!);
     expect(await songs().all()).toEqual([
@@ -543,7 +549,7 @@ describe("resolving a conflict in the editor", () => {
     });
     const mine = await songs().keepMine("Ранок.txt");
     expect(mine).toEqual(await db.get("songs", "Ранок.txt"));
-    expect(await songs().save("Ранок.txt", "C", mine)).toMatchObject({
+    expect(await songs().save("Ранок.txt", "C", mine!)).toMatchObject({
       baseSha: B,
       state: "modified",
       text: "C",
@@ -555,7 +561,7 @@ describe("resolving a conflict in the editor", () => {
     });
     const theirs = await songs().useGitHub("Вечір.txt");
     expect(theirs).toEqual(await db.get("songs", "Вечір.txt"));
-    expect(await songs().save("Вечір.txt", "D", theirs)).toMatchObject({
+    expect(await songs().save("Вечір.txt", "D", theirs!)).toMatchObject({
       baseSha: B,
       state: "modified",
       text: "D",
@@ -565,6 +571,20 @@ describe("resolving a conflict in the editor", () => {
       state: "conflict",
       remote: null,
     });
+    expect(await songs().useGitHub("Ніч.txt")).toBeUndefined();
+    await db.put("songs", {
+      ...synced("Ніч.txt", "E"),
+      state: "conflict",
+      remote: null,
+    });
+    expect(await songs().keepMine("Ніч.txt")).toEqual({
+      ...synced("Ніч.txt", "E"),
+      baseSha: null,
+      state: "new",
+      rev: 2,
+      updatedAt: 1000,
+    });
+    expect(await songs().keepMine("Ніч.txt")).toBeUndefined();
     expect(await songs().useGitHub("Ніч.txt")).toBeUndefined();
   });
 });

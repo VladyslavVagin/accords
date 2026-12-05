@@ -280,7 +280,9 @@ Later syncs usually = 1 list request and nothing else.
 ### 6.2 Save an edit
 
 1. The editor remembers the song it shows (its `seen`): the song as opened, then the one its last save, **Keep mine** or
-   **Use GitHub version** returned. Its saves run one after another.
+   **Use GitHub version** returned; `save` requires it. Its saves run one after another. A refused save (`undefined`) leaves
+   `seen` as it was and the text in the editor. When **Keep mine** or **Use GitHub version** answers `undefined` (another tab
+   resolved the conflict first, or the song is gone), the editor opens the song again from the store, or closes if it is gone.
 2. Save picks the `baseSha`: if the song's `rev` and text are still the editor's, the song's current `baseSha`
    (it already includes the editor's own earlier uploads); if a sync pulled a newer version meanwhile, the editor's remembered one.
    A change made on this phone that the editor has not seen (another tab: an edit or a delete not yet uploaded) is never

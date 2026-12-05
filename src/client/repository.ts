@@ -93,13 +93,13 @@ export function repository(db: Db) {
     // A change made on this phone that the editor has not seen (another tab) is never
     // saved over: the save is refused. A song forgotten because it was deleted on GitHub
     // is saved again from the editor's copy.
-    save: (path: string, text: string, seen?: LocalSong) =>
+    save: (path: string, text: string, seen: LocalSong) =>
       change(db, async (store) => {
         const song = (await store.get(path)) ?? seen;
-        if (!song || song.state === "deleted") return undefined;
-        const current = !seen || unchanged(song, seen);
+        if (song.state === "deleted") return undefined;
+        const current = unchanged(song, seen);
         if (!current && song.state !== "synced") return undefined;
-        const baseSha = current ? song.baseSha : seen!.baseSha;
+        const baseSha = current ? song.baseSha : seen.baseSha;
         const saved = edited({ ...song, baseSha }, text);
         await store.put(saved);
         return saved;

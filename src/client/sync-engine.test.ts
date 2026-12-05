@@ -15,6 +15,10 @@ const { server, state, api, forward } = withFakeApi({
 
 let db: Db;
 const songs = () => repository(db);
+
+// An editor that has the song as it is stored now.
+const edit = async (path: string, text: string) =>
+  songs().save(path, text, (await db.get("songs", path))!);
 const run = () => sync(songs());
 const pc = () => state.github.pc;
 const phone = async () =>
@@ -71,7 +75,7 @@ describe("changes on the PC", () => {
 
   it("keeps a song deleted on GitHub but edited on the phone, as a conflict", async () => {
     await run();
-    await songs().save("Вечір.txt", "mine");
+    await edit("Вечір.txt", "mine");
     pc().remove("Вечір.txt");
     await run();
     expect(await songs().get("Вечір.txt")).toMatchObject({
@@ -85,7 +89,7 @@ describe("changes on the PC", () => {
 describe("changes on the phone", () => {
   it("uploads an edit, a new song and a delete", async () => {
     await run();
-    await songs().save("Ранок.txt", "mine");
+    await edit("Ранок.txt", "mine");
     await songs().create("Нова.txt", "new");
     await songs().remove("Вечір.txt");
     expect(await run()).toBe("synced");
@@ -106,7 +110,7 @@ describe("changes on the phone", () => {
   it("keeps an edit made offline and uploads it once back online", async () => {
     await run();
     server.use(http.all(`${APP}/api/*`, () => HttpResponse.error()));
-    await songs().save("Ранок.txt", "offline");
+    await edit("Ранок.txt", "offline");
     expect(await run()).toBe("offline");
     expect(await songs().outbox()).toHaveLength(1);
     server.resetHandlers();
@@ -116,7 +120,7 @@ describe("changes on the phone", () => {
 
   it("keeps everything when the login expired, and goes on after login", async () => {
     await run();
-    await songs().save("Ранок.txt", "mine");
+    await edit("Ранок.txt", "mine");
     api.loggedIn = false;
     expect(await run()).toBe("login");
     expect(await phone()).toEqual({
@@ -130,7 +134,7 @@ describe("changes on the phone", () => {
 
   it("keeps the edits while GitHub is down or the answer cannot be read", async () => {
     await run();
-    await songs().save("Ранок.txt", "mine");
+    await edit("Ранок.txt", "mine");
     vi.spyOn(console, "error").mockImplementation(() => {});
     server.use(
       http.all("https://api.github.com/*", () =>
@@ -183,7 +187,7 @@ describe("conflicts", () => {
   const conflict = async () => {
     await run();
     pc().edit("Ранок.txt", "PC");
-    await songs().save("Ранок.txt", "phone");
+    await edit("Ранок.txt", "phone");
     await run();
   };
 
@@ -260,7 +264,7 @@ describe("changes while a sync runs", () => {
 
   it("uploads a newer save made during an upload", async () => {
     await run();
-    const saved = (await songs().save("Ранок.txt", "v1"))!;
+    const saved = (await edit("Ранок.txt", "v1"))!;
     server.use(
       http.put(
         `${APP}/api/songs/file`,
