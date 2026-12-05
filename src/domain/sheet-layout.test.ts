@@ -70,13 +70,6 @@ function checkWrapping(song: string, maxCols: number) {
     expect(pieces.flatMap((piece) => words(piece.lyrics))).toEqual(
       words(lyrics),
     );
-    const hanging = pieces.filter(
-      (piece, k) =>
-        piece.lyrics &&
-        pieces[k + 1]?.lyrics &&
-        piece.spans.some(([start]) => start >= piece.lyrics.length),
-    );
-    expect(hanging).toEqual([]);
     for (const piece of pieces) {
       const spanned = piece.spans.map(([start, end]) =>
         piece.chords.slice(start, end),
@@ -204,37 +197,37 @@ describe("sheet layout", () => {
     });
   });
 
-  it("moves a chord above the spaces before a break down with the next word", () => {
+  it("leaves a chord above the spaces before a break in its piece", () => {
     const pieces = (song: string, maxCols: number) =>
       layoutSong(song, { maxCols }).flatMap((block) =>
         block.type === "pair" ? block.pieces : [],
       );
     expect(pieces("C   A\nabcd efgh", 6)).toMatchObject([
-      { chords: "C", lyrics: "abcd" },
-      { chords: "A", lyrics: " efgh" },
+      { chords: "C   A", lyrics: "abcd" },
+      { chords: "", lyrics: "efgh" },
     ]);
-    expect(pieces("C   A\nabcd  efgh", 6)).toMatchObject([
-      { chords: "C", lyrics: "abcd" },
-      { chords: "A", lyrics: "  efgh" },
-    ]);
-    expect(pieces(" G\na bcdef", 6)).toMatchObject([
-      { chords: "", lyrics: "a" },
-      { chords: "G", lyrics: " bcdef" },
-    ]);
-    expect(pieces(`Am  G  F  E\n${" ".repeat(12)}la la`, 12)).toMatchObject([
-      { chords: "Am  G  F  E", lyrics: "" },
-      { chords: "", lyrics: "la la" },
+    const song = "     Am       Cmaj7 Dsus4\nagain   tonight slowly the";
+    expect(pieces(song, 20)).toMatchObject([
+      { chords: "     Am", lyrics: "again" },
+      { chords: "      Cmaj7 Dsus4", lyrics: "tonight slowly the" },
     ]);
   });
 
   it("does not break at a space in the first third of the width", () => {
-    const [pair] = layoutSong("C\nab cdefghijklmnop", { maxCols: 12 });
+    const [pair] = layoutSong("C\nab cdefghijklmnop", { maxCols: 10 });
     expect(pair).toMatchObject({
       pieces: [
-        { chords: "C", lyrics: "ab cdefghijk" },
-        { chords: "", lyrics: "lmnop" },
+        { chords: "C", lyrics: "ab cdefghi" },
+        { chords: "", lyrics: "jklmnop" },
       ],
     });
+  });
+
+  it("rounds the width down to whole columns, at least one", () => {
+    const song = "C   G\nab cd ef";
+    const at = (maxCols: number) => layoutSong(song, { maxCols });
+    expect(at(4.5)).toEqual(at(4));
+    expect(at(0)).toEqual(at(1));
   });
 
   it.each([30, 40, 60])(
