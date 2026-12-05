@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fileNames from "../../tests/fixtures/file-names.json";
-import { fileName, parseSongPath, songPath } from "./song-name";
+import { fileName, isSafeSongPath, parseSongPath, songPath } from "./song-name";
 
 describe("song names", () => {
   it.each(fileNames)(
@@ -44,5 +44,43 @@ describe("song names", () => {
     expect(songPath({ folder: "new", artist: "AC/DC", title: "Song?" })).toBe(
       "new/ACDC - Song.txt",
     );
+  });
+
+  it("accepts only song paths a PC can check out", () => {
+    const BREVE = String.fromCharCode(0x306);
+    const good = [
+      ...fileNames.map(({ name }) => name),
+      "old/Океан Ельзи - Обійми.txt",
+      "a/b/Band - Song (Live).txt",
+      "Con Air.txt",
+      `${"a".repeat(196)}.txt`,
+    ];
+    const bad = [
+      "Ранок",
+      "Ранок.TXT",
+      ".txt",
+      "old/.txt",
+      "/Ранок.txt",
+      "old//Ранок.txt",
+      "../Ранок.txt",
+      "old/../Ранок.txt",
+      "./Ранок.txt",
+      "old./Ранок.txt",
+      "old /Ранок.txt",
+      "a:b.txt",
+      "a?.txt",
+      'a".txt',
+      "a|b.txt",
+      "a\\b.txt",
+      "a\tb.txt",
+      "con.txt",
+      "Con.Live.txt",
+      "CON .txt",
+      "aux/Ранок.txt",
+      `Ри${BREVE}.txt`,
+      `${"a".repeat(197)}.txt`,
+    ];
+    for (const path of good) expect(isSafeSongPath(path), path).toBe(true);
+    for (const path of bad) expect(isSafeSongPath(path), path).toBe(false);
   });
 });

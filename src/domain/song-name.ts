@@ -13,6 +13,18 @@ export function fileName(artist: string, title: string): string {
   return `${stem}${RESERVED.test(stem) ? "_" : ""}.txt`;
 }
 
+// Windows also reserves CON.anything, and drops trailing dots and spaces from names.
+const safePart = (part: string) =>
+  part.search(UNSAFE) < 0 &&
+  !/^$|[. ]$/.test(part) &&
+  !RESERVED.test(part.split(".")[0]!.trimEnd());
+
+export const isSafeSongPath = (path: string) =>
+  path.length <= 200 &&
+  path.normalize("NFC") === path &&
+  /[^/]\.txt$/.test(path) &&
+  path.split("/").every(safePart);
+
 export function parseSongPath(path: string): SongName {
   const slash = path.lastIndexOf("/");
   const stem = path.slice(slash + 1).replace(/\.txt$/, "");
