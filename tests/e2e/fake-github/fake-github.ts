@@ -10,6 +10,8 @@ const sha1 = (...parts: (string | Buffer)[]) => {
   for (const part of parts) hash.update(part);
   return hash.digest("hex");
 };
+const toBase64 = (content: Buffer) =>
+  content.toString("base64").replace(/.{1,60}/g, "$&\n");
 
 /** In-memory stand-in for the GitHub REST calls the app uses (one repository, one branch). */
 export function createFakeGitHub(seed: Record<string, string | Uint8Array>) {
@@ -36,16 +38,32 @@ export function createFakeGitHub(seed: Record<string, string | Uint8Array>) {
     );
   }
 
-  function tree() {
-    const entries = [...files]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([path, sha]) => ({
+  function tree(recursive: boolean) {
+    const folders = new Set(
+      [...files.keys()].flatMap((path) =>
+        path
+          .split("/")
+          .slice(0, -1)
+          .map((_, i, parts) => parts.slice(0, i + 1).join("/")),
+      ),
+    );
+    const entries = [
+      ...[...folders].map((path) => ({
+        path,
+        mode: "040000",
+        type: "tree",
+        sha: sha1(`tree ${path}`),
+      })),
+      ...[...files].map(([path, sha]) => ({
         path,
         mode: "100644",
         type: "blob",
         sha,
         size: blobs.get(sha)?.length ?? 0,
-      }));
+      })),
+    ]
+      .filter((entry) => recursive || !entry.path.includes("/"))
+      .sort((a, b) => (a.path < b.path ? -1 : 1));
     return reply(200, { tree: entries, truncated: false });
   }
 
@@ -56,7 +74,7 @@ export function createFakeGitHub(seed: Record<string, string | Uint8Array>) {
       sha,
       size: content.length,
       encoding: "base64",
-      content: content.toString("base64"),
+      content: toBase64(content),
     });
   }
 
@@ -74,7 +92,7 @@ export function createFakeGitHub(seed: Record<string, string | Uint8Array>) {
         sha: current,
         size: content.length,
         encoding: "base64",
-        content: content.toString("base64"),
+        content: toBase64(content),
       });
     }
 
@@ -104,10 +122,18 @@ export function createFakeGitHub(seed: Record<string, string | Uint8Array>) {
   }
 
   async function handle(request: Request): Promise<Response> {
+    try {
+      return await answer(request);
+    } catch {
+      return reply(400, { message: "Problems parsing JSON" });
+    }
+  }
+
+  async function answer(request: Request): Promise<Response> {
     if (!request.headers.get("authorization")) {
       return reply(401, { message: "Requires authentication" });
     }
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
     const match = pathname.match(
       /^\/repos\/[^/]+\/[^/]+\/(git\/trees|git\/blobs|contents)\/(.+)$/,
     );
@@ -118,7 +144,9 @@ export function createFakeGitHub(seed: Record<string, string | Uint8Array>) {
       return contents(request.method, decodeURIComponent(rest), request);
     }
     if (request.method !== "GET") return notFound();
-    return route === "git/trees" ? tree() : blob(rest);
+    return route === "git/trees"
+      ? tree(searchParams.has("recursive"))
+      : blob(rest);
   }
 
   return { handle };

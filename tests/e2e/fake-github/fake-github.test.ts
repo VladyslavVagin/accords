@@ -37,6 +37,50 @@ describe("fake GitHub", () => {
     ]);
   });
 
+  it("lists folders as tree entries, and only the top level without recursive", async () => {
+    const { call } = setup({ "b.txt": "x\n", "Rock/Live/a.txt": "y\n" });
+    const list = async (query: string) => {
+      const { json } = await call("GET", `/git/trees/main${query}`);
+      return json.tree.map(
+        (entry: { type: string; path: string }) =>
+          `${entry.type} ${entry.path}`,
+      );
+    };
+
+    expect(await list("?recursive=1")).toEqual([
+      "tree Rock",
+      "tree Rock/Live",
+      "blob Rock/Live/a.txt",
+      "blob b.txt",
+    ]);
+    expect(await list("")).toEqual(["tree Rock", "blob b.txt"]);
+  });
+
+  it("wraps base64 content in lines of 60 characters, like GitHub", async () => {
+    const { call } = setup({ "long.txt": "Am ".repeat(40) });
+
+    const { json } = await call("GET", "/contents/long.txt");
+
+    expect(json.content.split("\n").map((line: string) => line.length)).toEqual(
+      [60, 60, 40, 0],
+    );
+  });
+
+  it("answers 400 for a broken request instead of crashing", async () => {
+    const { github } = setup();
+    const put = (path: string, body: string) =>
+      github.handle(
+        new Request(repo + path, {
+          method: "PUT",
+          headers: { authorization: "Bearer test" },
+          body,
+        }),
+      );
+
+    expect((await put("/contents/a.txt", "{")).status).toBe(400);
+    expect((await put("/contents/%E0.txt", "{}")).status).toBe(400);
+  });
+
   it("returns blob content as base64, keeping the original bytes", async () => {
     const cp1251 = Uint8Array.from([0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2]);
     const { call } = setup({ "old.txt": cp1251 });

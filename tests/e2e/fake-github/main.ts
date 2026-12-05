@@ -1,14 +1,20 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { join, relative } from "node:path";
 import { createFakeGitHub } from "./fake-github.ts";
 
-const songs = new URL("../../fixtures/songs/", import.meta.url);
+const songs = join(import.meta.dirname, "../../fixtures/songs");
 const github = createFakeGitHub(
   Object.fromEntries(
-    readdirSync(songs).map((name) => [
-      name,
-      readFileSync(new URL(name, songs)),
-    ]),
+    readdirSync(songs, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => {
+        const file = join(entry.parentPath, entry.name);
+        return [
+          relative(songs, file).replaceAll("\\", "/"),
+          readFileSync(file),
+        ];
+      }),
   ),
 );
 const port = Number(process.env.PORT ?? 3101);

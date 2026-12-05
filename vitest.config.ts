@@ -27,6 +27,7 @@ export default defineConfig({
           name: "dom",
           environment: "happy-dom",
           include: ["src/**/*.test.tsx"],
+          setupFiles: ["tests/setup-dom.ts"],
         },
       },
     ],
@@ -36,7 +37,8 @@ export default defineConfig({
       exclude: ["src/**/*.test.{ts,tsx}"],
       thresholds: {
         "src/domain/**": { lines: 95 },
-        "src/{server,client}/**": { lines: 85 },
+        "src/server/**": { lines: 85 },
+        "src/client/**": { lines: 85 },
       },
     },
   },
