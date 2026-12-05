@@ -27,6 +27,11 @@ function pairsOf(song: string) {
 
 const letters = (text: string) => text.replace(/\s/g, "");
 
+const piecesOf = (song: string, maxCols: number) =>
+  layoutSong(song, { maxCols }).flatMap((block) =>
+    block.type === "pair" ? block.pieces : [],
+  );
+
 // Where each piece starts in the original lines: the same slice of both, in order.
 function pieceOffsets(pieces: Piece[], chords: string, lyrics: string) {
   const offsets: number[] = [];
@@ -198,16 +203,12 @@ describe("sheet layout", () => {
   });
 
   it("leaves a chord above the spaces before a break in its piece", () => {
-    const pieces = (song: string, maxCols: number) =>
-      layoutSong(song, { maxCols }).flatMap((block) =>
-        block.type === "pair" ? block.pieces : [],
-      );
-    expect(pieces("C   A\nabcd efgh", 6)).toMatchObject([
+    expect(piecesOf("C   A\nabcd efgh", 6)).toMatchObject([
       { chords: "C   A", lyrics: "abcd" },
       { chords: "", lyrics: "efgh" },
     ]);
     const song = "     Am       Cmaj7 Dsus4\nagain   tonight slowly the";
-    expect(pieces(song, 20)).toMatchObject([
+    expect(piecesOf(song, 20)).toMatchObject([
       { chords: "     Am", lyrics: "again" },
       { chords: "      Cmaj7 Dsus4", lyrics: "tonight slowly the" },
     ]);
@@ -224,15 +225,11 @@ describe("sheet layout", () => {
   });
 
   it("breaks past the end of the lyrics and just before a chord", () => {
-    const pieces = (song: string, maxCols: number) =>
-      layoutSong(song, { maxCols }).flatMap((block) =>
-        block.type === "pair" ? block.pieces : [],
-      );
-    expect(pieces("C       G       Am      F\nla la la", 12)).toMatchObject([
+    expect(piecesOf("C       G       Am      F\nla la la", 12)).toMatchObject([
       { chords: "C       G", lyrics: "la la la" },
       { chords: "Am      F", lyrics: "" },
     ]);
-    expect(pieces("C    G\nabcde fgh", 5)).toMatchObject([
+    expect(piecesOf("C    G\nabcde fgh", 5)).toMatchObject([
       { chords: "C", lyrics: "abcde" },
       { chords: "G", lyrics: " fgh" },
     ]);
