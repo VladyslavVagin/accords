@@ -113,7 +113,7 @@ CI runs everything again, so a skipped hook cannot let a problem through.
 
 ## 3. CI pipeline (GitHub Actions)
 
-File: `.github/workflows/ci.yml`. Runs on every push and every pull request.
+File: `.github/workflows/ci.yml`. Runs on every pull request and every push to `main`.
 Older runs of the same branch are cancelled when a new push arrives.
 
 ```text

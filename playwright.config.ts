@@ -6,8 +6,12 @@ const githubPort = 3101;
 export default defineConfig({
   testDir: "tests/e2e",
   testMatch: "**/*.spec.ts",
+  forbidOnly: !!process.env.CI,
   reporter: [["list"], ["html", { open: "never" }]],
-  use: { baseURL: `http://localhost:${appPort}` },
+  use: {
+    baseURL: `http://localhost:${appPort}`,
+    screenshot: "only-on-failure",
+  },
   projects: [
     { name: "iphone", use: { ...devices["iPhone 15"] } },
     {
