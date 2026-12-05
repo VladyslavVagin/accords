@@ -11,8 +11,6 @@ const schema = z.object({
   SESSION_SECRET: z.string().min(32),
 });
 
-export type Config = z.infer<typeof schema>;
-
 // A setting copied empty from .env.example arrives as "", so it counts as unset.
 export function config(env: Record<string, string | undefined> = process.env) {
   const set = Object.fromEntries(Object.entries(env).filter(([, v]) => v));

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { withServerEnv } from "../../tests/server-env";
+import { serverEnv, withServerEnv } from "../../tests/server-env";
 import {
   checkWrite,
   endSessionCookie,
@@ -44,8 +44,9 @@ describe("session cookie", () => {
     for (const value of [
       `${Number(expires) + 1}.${signature}`,
       `${expires}.${flip(signature!)}`,
+      `${expires}.${signature}!!`,
+      `${expires}.${signature}.${signature}`,
       "nonsense",
-      "1.2.3",
       "",
     ]) {
       expect(
@@ -63,8 +64,12 @@ describe("session cookie", () => {
     expect((await requireSession(request))?.status).toBe(401);
   });
 
-  it("logs every device out when the secret changes", async () => {
+  it("logs every device out when the secret or the password changes", async () => {
     const request = await loggedIn();
+    vi.stubEnv("APP_PASSWORD", "another-password");
+    expect((await requireSession(request))?.status).toBe(401);
+    vi.stubEnv("APP_PASSWORD", serverEnv.APP_PASSWORD);
+    expect(await requireSession(request)).toBeNull();
     vi.stubEnv("SESSION_SECRET", "another-secret-another-secret-another");
     expect((await requireSession(request))?.status).toBe(401);
   });

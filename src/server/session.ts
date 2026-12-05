@@ -33,10 +33,15 @@ const setCookie = (request: Request, value: string, maxAge: number) =>
   `${NAME}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax` +
   (new URL(request.url).protocol === "https:" ? "; Secure" : "");
 
+// The password is part of the key, so changing it or the secret logs every device out.
+async function sessionKey() {
+  const { SESSION_SECRET, APP_PASSWORD } = config();
+  return hmacKey(`${SESSION_SECRET}\n${APP_PASSWORD}`);
+}
+
 export async function newSessionCookie(request: Request) {
   const expires = Math.floor(Date.now() / 1000) + MAX_AGE;
-  const key = await hmacKey(config().SESSION_SECRET);
-  const signature = Buffer.from(await sign(key, `${expires}`));
+  const signature = Buffer.from(await sign(await sessionKey(), `${expires}`));
   return setCookie(
     request,
     `${expires}.${signature.toString("base64url")}`,
@@ -54,18 +59,13 @@ function cookie(request: Request) {
 }
 
 async function validSession(request: Request) {
-  const [expires, signature, extra] = (cookie(request) ?? "").split(".");
-  if (!expires || !signature || extra !== undefined) return false;
-  if (!/^\d+$/.test(expires) || Number(expires) * 1000 <= Date.now())
-    return false;
-  const key = await hmacKey(config().SESSION_SECRET);
+  const match = /^(\d+)\.([\w-]{43})$/.exec(cookie(request) ?? "");
+  if (!match) return false;
+  const [, expires = "", signature = ""] = match;
+  if (Number(expires) * 1000 <= Date.now()) return false;
   const bytes = Buffer.from(signature, "base64url");
-  return crypto.subtle.verify(
-    "HMAC",
-    key,
-    bytes,
-    new TextEncoder().encode(expires),
-  );
+  const text = new TextEncoder().encode(expires);
+  return crypto.subtle.verify("HMAC", await sessionKey(), bytes, text);
 }
 
 export async function requireSession(request: Request) {
