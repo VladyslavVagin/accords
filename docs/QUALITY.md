@@ -113,8 +113,8 @@ CI runs everything again, so a skipped hook cannot let a problem through.
 
 ## 3. CI pipeline (GitHub Actions)
 
-File: `.github/workflows/ci.yml`. Runs on every push and every pull request.
-Older runs of the same branch are cancelled when a new push arrives.
+File: `.github/workflows/ci.yml`. Runs on every pull request and every push to `main`.
+Older runs of the same pull request are cancelled when a new push arrives.
 
 ```text
 push / pull request
@@ -136,7 +136,7 @@ Separate workflows:
 
 Details:
 
-- Node 24 and Python 3.13, with dependency caching (`npm ci` with npm cache, pip cache).
+- Node 24 with the npm cache; Python 3.13 with the pip cache once the Python tools arrive (#9).
 - Playwright browsers installed with `npx playwright install --with-deps chromium webkit` (cached).
 - E2E uses only the **fake GitHub server** and test secrets generated in the job. No real token is ever used in CI.
 - Every job has a timeout (10 min) so a stuck test cannot burn minutes.

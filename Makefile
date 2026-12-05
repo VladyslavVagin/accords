@@ -1,4 +1,5 @@
 .DEFAULT_GOAL := help
+export EC_VERSION := v4.0.2
 .PHONY: help install dev dev-github dev-app lint typecheck arch test build e2e check ci fix
 
 help:
