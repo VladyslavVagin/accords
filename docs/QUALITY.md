@@ -64,8 +64,8 @@ The app is deployed to production only from `main`, and `main` only accepts chan
 | **Architecture imports**         | dependency-cruiser                                            | Layer rules from [ARCHITECTURE.md §3](ARCHITECTURE.md#3-code-structure-and-layers), no circular imports, server code never reachable from client code, no test code in the app | `make arch`                 |
 | Lint (TS/React)                  | ESLint (Next.js + typescript-eslint + react-hooks + jsx-a11y) | Bugs, bad hook use, accessibility mistakes                                                                                                                                     | `npm run lint`              |
 | Format (TS, CSS, JSON, YAML, MD) | Prettier                                                      | Inconsistent formatting                                                                                                                                                        | `npm run format:check`      |
-| Lint + format (Python)           | **Ruff** (`ruff check`, `ruff format --check`)                | Bugs, unused code, import order, old syntax, formatting                                                                                                                        | `npm run py:lint`           |
-| Types (Python)                   | mypy `--strict`                                               | Type mistakes in the repair script                                                                                                                                             | `npm run py:typecheck`      |
+| Lint + format (Python)           | **Ruff** (`ruff check`, `ruff format --check`)                | Bugs, unused code, import order, old syntax, formatting                                                                                                                        | `make lint`                 |
+| Types (Python)                   | mypy `--strict`                                               | Type mistakes in the repair script                                                                                                                                             | `make typecheck`            |
 | Editor rules                     | **EditorConfig** + editorconfig-checker                       | Wrong line endings, tabs vs spaces, missing final newline, trailing spaces, non-UTF-8 files                                                                                    | `npm run lint:editorconfig` |
 | Markdown                         | markdownlint-cli2                                             | Broken structure in docs                                                                                                                                                       | `npm run lint:md`           |
 | CI files                         | actionlint                                                    | Mistakes in GitHub Actions workflows                                                                                                                                           | in CI                       |
@@ -131,13 +131,13 @@ push / pull request
 
 Separate workflows:
 
-- `codeql.yml`: CodeQL for JavaScript/TypeScript and Actions (Python from #9), on push to `main` and weekly.
-- `.github/dependabot.yml`: weekly update PRs for npm and GitHub Actions, pip from #9 (grouped, so not too many PRs).
+- `codeql.yml`: CodeQL for JavaScript/TypeScript, Python and Actions, on push to `main` and weekly.
+- `.github/dependabot.yml`: weekly update PRs for npm, pip and GitHub Actions (grouped, so not too many PRs).
 - Repository settings: Dependabot alerts and security updates, secret scanning with push protection.
 
 Details:
 
-- Node 24 with the npm cache; Python 3.13 with the pip cache once the Python tools arrive (#9).
+- Node 24 and Python 3.13, with the npm and pip caches; Python dev tools from `scripts/requirements-dev.txt`.
 - Playwright browsers installed with `npx playwright install --with-deps chromium webkit` (cached).
 - E2E uses only the **fake GitHub server** and test secrets generated in the job. No real token is ever used in CI.
 - Every job has a timeout (10 min) so a stuck test cannot burn minutes.
