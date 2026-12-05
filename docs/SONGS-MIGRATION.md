@@ -142,4 +142,6 @@ scripts/
 - Tests build broken files from normal strings (`"Прошу".encode("cp1251")`, KOI8-U letters, mixed alphabets),
   so **no real song is ever stored in the repo**.
 - Chord-line test cases come from `tests/fixtures/chord-lines.json`, shared with the TypeScript tests.
-- Checked in CI by the `python` job: `ruff check`, `ruff format --check`, `mypy --strict`, `pytest` (coverage ≥ 90 %).
+- Checked in CI (jobs `lint` and `unit`): `ruff check`, `ruff format --check`, `mypy --strict`, `pytest` (coverage ≥ 90 %).
+- After the migration the script and its checks can be removed to keep the repo small,
+  unless more old files are expected (decided in the migration issue).

@@ -80,7 +80,7 @@ Each song is a `.txt` file.
 | Tool | What for |
 |---|---|
 | **Vitest** (+ Testing Library, MSW, fake-indexeddb) | Unit, integration and component tests |
-| **Playwright** (WebKit = iPhone engine, Chromium) + **axe** | End-to-end tests on iPhone, Android and desktop screen sizes, accessibility checks |
+| **Playwright** (WebKit = iPhone engine, Chromium) + **axe** | End-to-end tests on iPhone and desktop screen sizes, accessibility checks |
 | **Fake GitHub server** | Tests save and delete songs without touching the real repo |
 | **Make** (`make test`, `make e2e`, `make arch`, `make check`…) | One short command per task, same on the PC and in CI |
 | **dependency-cruiser** | Architecture import rules: layers, no circular imports, server code never in the phone app |
@@ -159,6 +159,7 @@ Sort: A–Z by title, by artist, recently opened. Counter `12 of 128 songs`, **C
 ## 6. Creating songs in the app
 
 1. **+** → title and artist (→ `Artist - Title.txt`), optional key and tags.
+   The tag `new` and the language (detected from the lyrics) are filled in already and can be changed.
 2. Type or **paste** the lyrics.
 3. Add chords:
    - **Chord mode**: tap a letter → chord picker → the chord appears exactly above that letter (the app writes the spaces).
@@ -205,9 +206,9 @@ Quality comes first: the checks and CI exist **before** the features, so every s
 
 | # | Step | Checks added | Result |
 |---|---|---|---|
-| 1 | **Repo setup**: Next.js + TypeScript strict, folder layers, ESLint, Prettier, EditorConfig, `.vscode`, husky, Vitest, Playwright, dependency-cruiser, **Makefile**, **CI workflow** | lint, typecheck, arch, format, editorconfig, unit, e2e, security jobs | Empty app, `make ci` and all CI jobs green |
-| 2 | **Song repair script** (Python) + run it: scan → CSV → your review → apply | Ruff, mypy, pytest (CI `python` job) | Clean UTF-8 files `Artist - Title.txt` with tags, report |
-| 3 | You create `accords-songs` (private) and the clean files are pushed there | – | Songs on GitHub |
+| 1 | **Repo setup**: Next.js + TypeScript strict, folder layers, ESLint, Prettier, EditorConfig, `.vscode`, husky, Vitest, Playwright, dependency-cruiser, **Makefile**, **CI workflow**, CodeQL, Dependabot, ruleset on `main`, **Vercel connected** | CI jobs `lint` (format, editorconfig, ESLint, typecheck, arch), `unit`, `security`, `e2e` | Empty app, `make ci` and all CI jobs green, preview address per pull request |
+| 2 | **Song repair script** (Python) + run it: scan → CSV → your review → apply | Ruff, mypy, pytest (in CI jobs `lint` and `unit`) | Clean UTF-8 files `Artist - Title.txt` with tags, report |
+| 3 | You create `accords-songs` (private) and the clean files are pushed there; GitHub variables added in Vercel | – | Songs on GitHub |
 | 4 | **Domain logic**: chords, transpose, wrapping, chord mode editing, info lines, names, language | Unit tests, shared fixtures with Python, coverage ≥ 95 % | Logic done and proven |
 | 5 | **Server**: config, login + `proxy.ts`, GitHub client, songs API | Integration tests with mocked GitHub | Secure API |
 | 6 | **Phone data**: IndexedDB, outbox, sync engine, conflicts | Integration tests with fake IndexedDB | Offline-first sync |
@@ -215,24 +216,34 @@ Quality comes first: the checks and CI exist **before** the features, so every s
 | 8 | **Search + filters** | Unit tests + speed benchmark | Instant search |
 | 9 | **Create / edit**: text mode, chord mode, chord picker, import, duplicate | Component + e2e tests | Songs made on the phone |
 | 10 | **PWA**: manifest, service worker, icons, offline start | e2e offline scenarios | Home-screen app |
-| 11 | **Hardening**: security headers, CodeQL, Dependabot, ruleset on `main`, a11y checks | Full e2e suite on WebKit (iPhone) + Chromium | Ready for daily use |
-| 12 | README; **you**: Vercel setup, first deploy, install on the iPhone | – | App on the home screen |
+| 11 | **Hardening**: security headers, accessibility checks | Full e2e suite on iPhone (WebKit) + Desktop (Chromium) | Ready for daily use |
+| 12 | README; production deploy with the real songs; **you**: install on the iPhone and the desktop | – | App on the home screen and the desktop |
 
 ---
 
 ## 9. One-time setup (≈15 minutes, done by me on github.com and vercel.com)
 
-1. **App repo `accords`**: make sure it is **public** (Settings → General → Danger Zone → Change visibility).
-2. **Songs repo**: github.com → New repository → `accords-songs` → **Private** → Create (empty).
-   The cleaned song folder is pushed there after step 2 of the plan.
-3. **GitHub token**: Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate:
+During step 1:
+
+1. **App repo `accords`**: make it **public** (Settings → General → Danger Zone → Change visibility).
+2. **Vercel**: vercel.com → Sign up with GitHub (Hobby) → **Add New → Project** → import `accords` →
+   add `APP_PASSWORD` and `SESSION_SECRET` → **Deploy**. From now on every pull request gets a preview address.
+3. **Ruleset on `main`** (GitHub → Settings → Rules): require pull requests and passing CI checks.
+
+During step 3:
+
+1. **Songs repo**: github.com → New repository → `accords-songs` → **Private** → Create (empty);
+   the cleaned song folder is pushed there, plus a `preview` branch (a copy for testing pull requests).
+2. **GitHub token**: Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate:
    only `accords-songs`, **Contents: Read and write**, longest expiration offered.
-4. **Vercel**: vercel.com → Sign up with GitHub (Hobby) → **Add New → Project** → import `accords` →
-   add the environment variables from [ARCHITECTURE.md § 10](ARCHITECTURE.md#10-configuration) → **Deploy**.
-5. **Ruleset on `main`** (GitHub → Settings → Rules): require pull requests and passing CI checks.
-6. **iPhone**: open the `https://accords-….vercel.app` address in Safari → Share → **Add to Home Screen** →
+3. **Vercel variables** from [ARCHITECTURE.md § 10](ARCHITECTURE.md#10-configuration):
+   Production with `GITHUB_BRANCH=main`, Preview with `GITHUB_BRANCH=preview`.
+
+At the end (step 12):
+
+1. **iPhone**: open the `https://accords-….vercel.app` address in Safari → Share → **Add to Home Screen** →
    open it from the home screen → log in.
-7. **Desktop**: open the same address in any browser and log in. In Chrome or Edge, the install icon in the
+2. **Desktop**: open the same address in any browser and log in. In Chrome or Edge, the install icon in the
    address bar adds it as an app window (optional).
 
 ---

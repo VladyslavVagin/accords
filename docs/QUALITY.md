@@ -1,7 +1,8 @@
 # Accords: tests, checks and CI/CD
 
 Every change is checked automatically: on the PC before a commit, and in GitHub Actions on every push and pull request.
-The app is deployed to production only from `main`, and `main` only accepts changes that passed all checks.
+The app is deployed to production only from `main`, and `main` only accepts changes that passed all checks
+(a ruleset set up in milestone 1; rulesets on GitHub Free need the repo to be public).
 
 ---
 
@@ -11,10 +12,10 @@ The app is deployed to production only from `main`, and `main` only accepts chan
 |---|---|---|---|---|
 | **Unit** | Vitest | `domain/*`: chord recognition, transpose, line wrapping, chord mode editing, info lines, file names, language detection, search normalisation | `src/**/*.test.ts` next to the code | < 5 s |
 | **Unit** (Python) | pytest | Song repair script: encodings, look-alike letters, renaming, tags, duplicates | `scripts/tests/` | < 5 s |
-| **Integration** | Vitest + MSW (fake network) | Server: Route Handlers + songs service against a mocked GitHub (409 conflicts, 401, validation, retries) | `src/server/**/*.test.ts` | < 10 s |
-| **Integration** | Vitest + fake-indexeddb | Client: repository, outbox, sync engine (offline → online, conflicts, deleted on GitHub) | `src/client/**/*.test.ts` | < 10 s |
+| **Integration** | Vitest + MSW (fake network) | Server: Route Handlers + songs service against a mocked GitHub (409 conflict and retry when another file was committed at the same moment, 422 create-existing, 404 delete-missing, writes one at a time, 401, validation incl. Windows-unsafe names, retries) | `src/server/**/*.test.ts` | < 10 s |
+| **Integration** | Vitest + fake-indexeddb | Client: repository, outbox, sync engine (offline → online, conflicts, deleted on GitHub, **edit while a sync pulls the same song**, **save again during an upload**) | `src/client/**/*.test.ts` | < 10 s |
 | **Component** | Vitest + Testing Library (happy-dom) | Chord picker, chord mode, filter chips, conflict banner | `src/ui/**/*.test.tsx` | < 10 s |
-| **End-to-end** | Playwright | Whole app in a real browser: **iPhone (WebKit)**, Android (Chromium) and **Desktop (Chromium, 1440×900)**, against the **fake GitHub server** | `tests/e2e/` | 3–5 min |
+| **End-to-end** | Playwright | Whole app in a real browser: **iPhone (WebKit)** and **Desktop (Chromium, 1440×900)**, against the **fake GitHub server** | `tests/e2e/` | 2–4 min |
 | **Accessibility** | axe-core in Playwright | Every screen: contrast, labels, button names | `tests/e2e/a11y.spec.ts` | in e2e |
 | **Performance** | Vitest bench | Search ≤ 50 ms for 1,000 songs, index build ≤ 300 ms | `src/client/search-index.bench.ts` | < 10 s |
 
@@ -82,9 +83,9 @@ The app is deployed to production only from `main`, and `main` only accepts chan
 | `make typecheck` | TypeScript + mypy |
 | `make arch` | Architecture import rules (dependency-cruiser) |
 | `make test` | All fast tests: Vitest (unit, integration, component) + pytest, with coverage |
-| `make e2e` | Playwright end-to-end (iPhone WebKit, Android Chromium, Desktop Chromium), report on failure |
+| `make e2e` | Playwright end-to-end (iPhone WebKit, Desktop Chromium), report on failure |
 | `make check` | lint + typecheck + arch + test + build: **run before every push** |
-| `make ci` | check + e2e: exactly what CI runs |
+| `make ci` | check + e2e: all tests and checks of CI (CI additionally runs actionlint, gitleaks and npm audit) |
 | `make fix` | Auto-fix formatting and lint problems |
 | `make help` | List all commands |
 
@@ -120,8 +121,8 @@ push / pull request
         ├──► lint        make lint · make typecheck · make arch · actionlint                     (~1 min)
         ├──► unit        make test (vitest + pytest, coverage, benchmarks)                       (~1 min)
         ├──► security    gitleaks · npm audit                                                   (<1 min)
-        └──► e2e         make build · make e2e (fake GitHub, iPhone WebKit, Android + Desktop
-                         Chromium, axe accessibility) · screenshots + report as artifacts          (~5 min)
+        └──► e2e         make build · make e2e (fake GitHub, iPhone WebKit, Desktop Chromium,
+                         axe accessibility) · screenshots + report as artifacts                   (~4 min)
                      │
                      ▼
          all green ──► pull request can be merged into main
@@ -148,7 +149,9 @@ feature branch ──push──► CI + Vercel preview deploy (own test address,
       └──pull request──► all CI jobs green? ──merge──► main ──► Vercel production deploy
 ```
 
-- **Vercel Git integration**: every branch gets a preview address; `main` goes to production.
+- **Vercel Git integration** (connected in milestone 1): every branch gets a preview address; `main` goes to production.
+- Preview deployments read and write the `preview` branch of `accords-songs`, production the `main` branch,
+  so trying a pull request never changes the real songs.
 - **Ruleset on `main`** (free for public repos): changes only through pull requests; all CI jobs must pass;
   no force-push. So production only ever gets code that passed every check.
 - Preview deployments are protected by Vercel login, and the app itself needs the password.
