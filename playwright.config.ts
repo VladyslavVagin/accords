@@ -19,7 +19,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "node tests/e2e/fake-github/main.ts",
+      command: "npm run fake-github",
       url: `http://localhost:${githubPort}/`,
       env: { PORT: String(githubPort) },
     },

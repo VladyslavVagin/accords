@@ -19,7 +19,9 @@
     "arch": "depcruise src --config .dependency-cruiser.cjs --output-type err-long",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "fake-github": "node tests/e2e/fake-github/main.ts",
+    "test:e2e:install": "playwright install --with-deps chromium webkit"
   },
   "dependencies": {
     "client-only": "^0.0.1",
