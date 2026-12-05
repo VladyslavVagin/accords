@@ -236,6 +236,23 @@ describe("songs gone from GitHub", () => {
     expect(answer.status).toBe(502);
     expect(puts).toBe(2);
   });
+
+  it("blames GitHub at once for another refusal while the song is unchanged there", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let puts = 0;
+    server.use(
+      http.put(`${REPO_API}/contents/*`, () => {
+        puts++;
+        return HttpResponse.json({}, { status: 422 });
+      }),
+    );
+    const created = { path: "Нова.txt", text: "Am", baseSha: null };
+    expect((await save(call("PUT", created))).status).toBe(502);
+    const baseSha = await shaOf("Ранок.txt");
+    const edited = { path: "Ранок.txt", text: "mine", baseSha };
+    expect((await save(call("PUT", edited))).status).toBe(502);
+    expect(puts).toBe(2);
+  });
 });
 
 describe("deleting songs", () => {

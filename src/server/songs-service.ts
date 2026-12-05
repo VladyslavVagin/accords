@@ -61,7 +61,8 @@ async function write(
     const remote = await readFile(path);
     if ((remote?.text ?? null) === ours) return { sha: remote?.sha ?? null };
     if ((remote?.sha ?? null) !== baseSha) return { conflict: remote };
-    // Untouched: another commit moved the branch at the same moment, so try once more.
+    // Untouched, so GitHub still has the phone's base version: no conflict.
+    // A 409 then means another commit moved the branch at the same moment; anything else is GitHub trouble.
     if (result.status === 409 && attempt === 0) continue;
     throw new GitHubError(result.status);
   }
