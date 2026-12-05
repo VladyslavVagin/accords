@@ -501,6 +501,15 @@ describe("saving a song that changed under the editor", () => {
       expect.objectContaining({ state: "deleted", text: "other tab" }),
     ]);
   });
+
+  it("never saves over a delete waiting to be uploaded", async () => {
+    await db.put("songs", synced("Ранок.txt", "Am"));
+    await songs().remove("Ранок.txt");
+    expect(await edit("Ранок.txt", "C")).toBeUndefined();
+    expect(await songs().outbox()).toEqual([
+      expect.objectContaining({ state: "deleted", text: "Am" }),
+    ]);
+  });
 });
 
 describe("pulling", () => {
