@@ -10,6 +10,8 @@ const longSong = [
   "Walking down the empty road, I hear the wind and the rain, and I know that I am home again",
   "Am7  Dm7  G7sus4  Cmaj7  Fmaj7  Bm7b5  E7  Am7  Dm7  G7sus4  Cmaj7  Fmaj7  E7",
   "Every little word I sing tonight is for you and only you, my dear old friend",
+  "D              A           G D Em   D               A",
+  "Over the hills and far away   we go on singing all day long",
 ].join("\n");
 const NBSP = String.fromCharCode(0xa0);
 
@@ -70,10 +72,20 @@ function checkWrapping(song: string, maxCols: number) {
     );
     const hanging = pieces.filter(
       (piece, k) =>
+        piece.lyrics &&
         pieces[k + 1]?.lyrics &&
         piece.spans.some(([start]) => start >= piece.lyrics.length),
     );
     expect(hanging).toEqual([]);
+    for (const piece of pieces) {
+      const spanned = piece.spans.map(([start, end]) =>
+        piece.chords.slice(start, end),
+      );
+      expect(spanned).toEqual(lineChords(piece.chords));
+    }
+    expect(pieces.map((piece) => piece.cont)).toEqual(
+      pieces.map((_, k) => k > 0),
+    );
   });
   return wrapped.flat().length - wrapped.length;
 }
@@ -209,6 +221,20 @@ describe("sheet layout", () => {
       { chords: "", lyrics: "a" },
       { chords: "G", lyrics: " bcdef" },
     ]);
+    expect(pieces(`Am  G  F  E\n${" ".repeat(12)}la la`, 12)).toMatchObject([
+      { chords: "Am  G  F  E", lyrics: "" },
+      { chords: "", lyrics: "la la" },
+    ]);
+  });
+
+  it("does not break at a space in the first third of the width", () => {
+    const [pair] = layoutSong("C\nab cdefghijklmnop", { maxCols: 12 });
+    expect(pair).toMatchObject({
+      pieces: [
+        { chords: "C", lyrics: "ab cdefghijk" },
+        { chords: "", lyrics: "lmnop" },
+      ],
+    });
   });
 
   it.each([30, 40, 60])(

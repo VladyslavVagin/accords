@@ -53,10 +53,10 @@ function findBreak(
     if (!atSpace || tokenAt(column)) continue;
     let gap = column;
     while (lyrics[gap - 1] === " ") gap--;
-    const hanging = tokens
-      .map(([start]) => start - offset)
-      .filter((start) => start > 0 && start >= gap && start < column);
-    return hanging.length ? Math.min(...hanging) : column;
+    const hanging = tokens.find(
+      ([start]) => gap > 0 && start - offset >= gap && start - offset < column,
+    );
+    return hanging ? hanging[0] - offset : column;
   }
   for (let column = maxCols; column > 0; column--) {
     if (!tokenAt(column)) return column;
