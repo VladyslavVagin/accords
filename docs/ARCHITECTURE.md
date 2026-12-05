@@ -170,18 +170,24 @@ and the GitHub token can never end up in the phone's code (`server-only` makes t
 
 Store `songs`, key = `path`:
 
-| Field       | Meaning                                                                                                                                                             |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `path`      | id, e.g. `Океан Ельзи - Обійми.txt`                                                                                                                                 |
-| `baseSha`   | last version known from GitHub (`null` for a new song)                                                                                                              |
-| `text`      | current text on the phone                                                                                                                                           |
-| `state`     | `synced` · `modified` · `new` · `deleted` · `conflict`                                                                                                              |
-| `rev`       | +1 on every write of `text` on the phone (a save or a version pulled from GitHub); an upload marks the song `synced` only if `rev` did not change during the upload |
-| `remote`    | only in conflict: GitHub's `{sha, text}` (or `null` if deleted there)                                                                                               |
-| `updatedAt` | time of the last local change                                                                                                                                       |
+| Field       | Meaning                                                                                                                                                        |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`      | id, e.g. `Океан Ельзи - Обійми.txt`                                                                                                                            |
+| `baseSha`   | last version known from GitHub (`null` for a new song)                                                                                                         |
+| `text`      | current text on the phone                                                                                                                                      |
+| `state`     | `synced` · `modified` · `new` · `deleted` · `conflict`                                                                                                         |
+| `rev`       | +1 on every local change (a save, a delete, or a version pulled from GitHub); an upload marks the song `synced` only if `rev` did not change during the upload |
+| `remote`    | only in conflict: GitHub's `{sha, text}` (or `null` if deleted there)                                                                                          |
+| `updatedAt` | time of the last local change                                                                                                                                  |
 
-`modified`, `new`, `deleted` together form the **outbox**: changes waiting for upload.
-Schema changes later are done with IndexedDB version upgrades (migrations in `db.ts`).
+`modified`, `new`, `deleted` together form the **outbox**: changes waiting for upload, oldest first.
+
+- Deleting a song that was never uploaded forgets it; any other song stays as `deleted` (hidden) until the delete is uploaded.
+- Making a song again before its delete is uploaded is an edit (`modified`, same `baseSha`).
+- Saving a song in `conflict` keeps the conflict and GitHub's version until it is resolved.
+
+Schema changes later are done with IndexedDB version upgrades (migrations in `db.ts`);
+an open tab of an older version closes its connection so the upgrade is not blocked.
 
 ### 4.3 Derived in memory (rebuilt from the store)
 
