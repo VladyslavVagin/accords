@@ -34,6 +34,7 @@ function spansOf(info: LineInfo) {
 }
 
 // Prefer a space in the lyrics in the last two thirds of the width; never cut a chord.
+// A chord above the space before the break goes down with the next word.
 function findBreak(
   lyrics: string,
   tokens: Span[],
@@ -44,12 +45,14 @@ function findBreak(
     tokens.find(
       ([start, end]) => start - offset < column && column < end - offset,
     );
+  const chordStartsAt = (column: number) =>
+    tokens.some(([start]) => start - offset === column);
   for (let column = maxCols; column >= Math.ceil(maxCols / 3); column--) {
+    const afterSpace = lyrics[column - 1] === " ";
     const atSpace =
-      column >= lyrics.length ||
-      lyrics[column] === " " ||
-      lyrics[column - 1] === " ";
-    if (atSpace && !tokenAt(column)) return column;
+      column >= lyrics.length || lyrics[column] === " " || afterSpace;
+    const hangs = afterSpace && chordStartsAt(column - 1);
+    if (atSpace && !hangs && !tokenAt(column)) return column;
   }
   for (let column = maxCols; column > 0; column--) {
     if (!tokenAt(column)) return column;
@@ -103,7 +106,7 @@ export function layoutSong(
 ): Block[] {
   const notation = detectNotation(text);
   const width = Math.max(1, Math.floor(maxCols));
-  const lines = splitLines(text).map((line) =>
+  const lines = splitLines(text.replace(/\xa0/g, " ")).map((line) =>
     transposeLine(expandTabs(line), steps, notation).trimEnd(),
   );
   const infos = lines.map(analyzeLine);

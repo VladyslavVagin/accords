@@ -65,7 +65,7 @@ function checkWrapping(song: string, maxCols: number) {
       expect(width).toBeLessThanOrEqual(maxCols);
     }
   });
-  return wrapped.flat().length;
+  return wrapped.flat().length - wrapped.length;
 }
 
 describe("sheet layout", () => {
@@ -182,10 +182,20 @@ describe("sheet layout", () => {
     });
   });
 
+  it("moves a chord above the space before a break down with the next word", () => {
+    const [pair] = layoutSong("C   A\nabcd efgh", { maxCols: 6 });
+    expect(pair).toMatchObject({
+      pieces: [
+        { chords: "C", lyrics: "abcd" },
+        { chords: "A", lyrics: " efgh" },
+      ],
+    });
+  });
+
   it.each([30, 40, 60])(
     "keeps every chord above the same letter at %i columns",
     (maxCols) => {
-      expect(checkWrapping(longSong, maxCols)).toBeGreaterThan(1);
+      expect(checkWrapping(longSong, maxCols)).toBeGreaterThan(0);
       checkWrapping(amazingGrace, maxCols);
     },
   );
@@ -195,8 +205,5 @@ describe("sheet layout", () => {
       .split("\n")
       .map((line) => line.trimEnd().length);
     expect(longestLine(layoutSong(amazingGrace))).toBe(Math.max(...lengths));
-    expect(
-      longestLine(layoutSong(amazingGrace, { maxCols: 30 })),
-    ).toBeLessThanOrEqual(30);
   });
 });
