@@ -9,8 +9,9 @@ BOMS = (
 CYRILLIC = re.compile(r"[\u0400-\u04ff]")
 GARBLED = re.compile(r"(?<![^\W\d_])[À-ÿ¨¸²³¯¿ª´¥º]{2,}(?![^\W\d_])")
 KOI8U_NEXT_TO_CYRILLIC = re.compile(r"[\u0400-\u04ff][¦§¤¶]|[¦§¤¶][\u0400-\u04ff]")
-KOI8U_WORD = re.compile(r"(?:[^\W\d_]|[¦§¤¶])*[¦§¤¶](?:[^\W\d_]|[¦§¤¶])*")
-KOI8U_ALONE = re.compile(r"(?![§¶][ \t]*\d)[¦§¤¶]+")
+KOI8U_WORD = re.compile(
+    r"(?![§¶][ \t]*\d)(?:[^\W\d_]|[¦§¤¶])*[¦§¤¶](?:[^\W\d_]|[¦§¤¶])*"
+)
 KOI8U = str.maketrans("¦§¤¶", "іїєІ")
 
 
@@ -37,15 +38,10 @@ def fix_code_pages(text: str) -> tuple[str, list[tuple[str, str]]]:
         changes.append((match.group(), fixed))
         return fixed
 
-    def koi8u_word(match: re.Match[str]) -> str:
-        word = match.group()
-        return koi8u(match) if any(letter.isalpha() for letter in word) else word
-
     if CYRILLIC.search(text):
         text = GARBLED.sub(garbled, text)
     if KOI8U_NEXT_TO_CYRILLIC.search(text):
-        text = KOI8U_WORD.sub(koi8u_word, text)
-        text = KOI8U_ALONE.sub(koi8u, text)
+        text = KOI8U_WORD.sub(koi8u, text)
     return text, changes
 
 

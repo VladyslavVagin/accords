@@ -46,9 +46,10 @@ def test_rule_3_koi8u_letters_inside_words() -> None:
 
 
 def test_rule_3_koi8u_letters_standing_alone() -> None:
-    text = "Тво§ ¦\tти, ¶ ми, §§ ¦ ¤.\r\nВ мене ¤\r\n¦ 2 рази, так ¦\r\n2."
-    words = "Твої і\tти, І ми, її і є.\r\nВ мене є\r\nі 2 рази, так і\r\n2."
-    assert fixed(text) == words
+    text = "Тво§ ¦\tти, ¶ ми, §§ ¦ ¤.\r\nВ мене ¤\r\n"
+    assert fixed(text) == "Твої і\tти, І ми, її і є.\r\nВ мене є\r\n"
+    text = "Тво§ ¦ 2, §§ 5, ¤ 5, так ¶\r\n2."
+    assert fixed(text) == "Твої і 2, її 5, є 5, так І\r\n2."
 
 
 def test_rule_3_leaves_a_sign_before_a_number() -> None:
