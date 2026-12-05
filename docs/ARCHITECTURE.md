@@ -316,17 +316,17 @@ New version of the app: the new service worker waits; the app shows "New version
 
 ## 8. Security
 
-| Threat                             | Protection                                                                                                                                                                                      |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Stranger opens the app address     | The page holds no songs. Every `/api/*` request needs the cookie (`requireSession()` in each Route Handler, 401 otherwise), so a stranger only sees the login screen                            |
-| Password guessing                  | A long random password (at least 12 characters, checked by `config.ts`) is the real protection: the 1 s delay per wrong attempt slows one-by-one guessing but not parallel requests; HTTPS only |
-| Stolen cookie                      | HttpOnly (no JavaScript access), Secure, SameSite=Lax; 180-day expiry; change `SESSION_SECRET` or `APP_PASSWORD` to log out all devices                                                         |
-| Cross-site requests (CSRF)         | SameSite cookie + JSON content type + `Origin` check on writes                                                                                                                                  |
-| GitHub token leak                  | Only in Vercel env vars; `server-only` modules; never logged; token limited to `accords-songs`, Contents read/write                                                                             |
-| Bad input (path tricks, huge text) | zod schemas + path rules + size limits (section 5)                                                                                                                                              |
-| Malicious text in a song           | Rendered as text by React (no HTML injection); strict Content-Security-Policy                                                                                                                   |
-| Secrets committed by mistake       | `.gitignore`, gitleaks in CI, GitHub secret scanning (public repo)                                                                                                                              |
-| Vulnerable packages                | Dependabot updates, `npm audit` and CodeQL in CI                                                                                                                                                |
+| Threat                             | Protection                                                                                                                                                                                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stranger opens the app address     | The page holds no songs. Every `/api/*` request needs the cookie (`requireSession()` in each Route Handler, 401 otherwise), so a stranger only sees the login screen                                                                        |
+| Password guessing                  | A long random password (at least 12 characters, checked by `config.ts`) is the real protection: the 1 s delay before a wrong answer only slows a client that waits for it, not parallel requests or a script that stops waiting; HTTPS only |
+| Stolen cookie                      | HttpOnly (no JavaScript access), Secure, SameSite=Lax; 180-day expiry; change `SESSION_SECRET` or `APP_PASSWORD` to log out all devices                                                                                                     |
+| Cross-site requests (CSRF)         | SameSite cookie + JSON content type + `Origin` check on writes                                                                                                                                                                              |
+| GitHub token leak                  | Only in Vercel env vars; `server-only` modules; never logged; token limited to `accords-songs`, Contents read/write                                                                                                                         |
+| Bad input (path tricks, huge text) | zod schemas + path rules + size limits (section 5)                                                                                                                                                                                          |
+| Malicious text in a song           | Rendered as text by React (no HTML injection); strict Content-Security-Policy                                                                                                                                                               |
+| Secrets committed by mistake       | `.gitignore`, gitleaks in CI, GitHub secret scanning (public repo)                                                                                                                                                                          |
+| Vulnerable packages                | Dependabot updates, `npm audit` and CodeQL in CI                                                                                                                                                                                            |
 
 Security headers (`next.config.ts`): Content-Security-Policy `default-src 'self'` with `script-src 'self' 'unsafe-inline'`
 and `style-src 'self' 'unsafe-inline'` (plus `'unsafe-eval'` for scripts in development only),
@@ -359,8 +359,8 @@ Environment variables, validated by `server/config.ts` at start (the app refuses
 | `GITHUB_BRANCH`  | `main`                        | Branch                                                             |
 | `SONGS_FOLDER`   | _(empty)_                     | Optional sub-folder                                                |
 | `GITHUB_API_URL` | `https://api.github.com`      | Default; tests point it to the fake GitHub server                  |
-| `APP_PASSWORD`   | 12+ characters                | Login password                                                     |
-| `SESSION_SECRET` | 32+ random characters         | Signs the cookie                                                   |
+| `APP_PASSWORD`   | 12+ random characters         | Login password; also part of the cookie key                        |
+| `SESSION_SECRET` | 32+ random characters         | Signs the cookie (with the password)                               |
 
 `.env.example` in the repo lists them without values; `.env.local` (ignored by git) has real values for local runs.
 

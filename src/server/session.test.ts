@@ -45,6 +45,7 @@ describe("session cookie", () => {
       `${Number(expires) + 1}.${signature}`,
       `${expires}.${flip(signature!)}`,
       `${expires}.${signature}!!`,
+      `x${expires}.${signature}`,
       `${expires}.${signature}.${signature}`,
       "nonsense",
       "",
