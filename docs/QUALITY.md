@@ -131,13 +131,13 @@ push / pull request
 
 Separate workflows:
 
-- `codeql.yml`: CodeQL for JavaScript/TypeScript and Actions (Python from #9), on push to `main` and weekly.
-- `.github/dependabot.yml`: weekly update PRs for npm and GitHub Actions, pip from #9 (grouped, so not too many PRs).
+- `codeql.yml`: CodeQL for JavaScript/TypeScript, Python and Actions, on push to `main` and weekly.
+- `.github/dependabot.yml`: weekly update PRs for npm, pip and GitHub Actions (grouped, so not too many PRs).
 - Repository settings: Dependabot alerts and security updates, secret scanning with push protection.
 
 Details:
 
-- Node 24 with the npm cache; Python 3.13 with the pip cache once the Python tools arrive (#9).
+- Node 24 and Python 3.13, with the npm and pip caches; Python dev tools from `scripts/requirements-dev.txt`.
 - Playwright browsers installed with `npx playwright install --with-deps chromium webkit` (cached).
 - E2E uses only the **fake GitHub server** and test secrets generated in the job. No real token is ever used in CI.
 - Every job has a timeout (10 min) so a stuck test cannot burn minutes.
