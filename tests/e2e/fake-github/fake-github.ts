@@ -149,5 +149,15 @@ export function createFakeGitHub(seed: Record<string, string | Uint8Array>) {
       : blob(rest);
   }
 
-  return { handle };
+  // Changes made on the PC, straight into the repository.
+  const pc = {
+    edit: (path: string, text: string) => write(path, Buffer.from(text)),
+    remove: (path: string) => files.delete(path),
+    read: (path: string) => {
+      const sha = files.get(path);
+      return sha && blobs.get(sha)?.toString();
+    },
+  };
+
+  return { handle, pc };
 }

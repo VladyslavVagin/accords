@@ -23,5 +23,12 @@ export const saveRequest = z.object({
 });
 export const deleteRequest = z.object({ path: songPath, baseSha: sha });
 
-export type SongRef = { path: string; sha: string };
-export type SongText = { sha: string; text: string };
+const songRef = z.object({ path: z.string(), sha: z.string() });
+const songVersion = z.object({ sha: z.string(), text: z.string() });
+export const songsAnswer = z.object({ songs: z.array(songRef) });
+export const textsAnswer = z.object({ songs: z.array(songVersion) });
+export const savedAnswer = z.object({ sha: z.string() });
+export const conflictAnswer = z.object({ remote: songVersion.nullable() });
+
+export type SongRef = z.infer<typeof songRef>;
+export type SongText = z.infer<typeof songVersion>;

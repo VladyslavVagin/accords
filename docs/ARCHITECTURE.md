@@ -183,6 +183,7 @@ Store `songs`, key = `path`:
 `modified`, `new`, `deleted` together form the **outbox**: changes waiting for upload, oldest first.
 
 - Deleting a song that was never uploaded forgets it; any other song stays as `deleted` (hidden) until the delete is uploaded.
+  A song in `conflict` is an exception: deleting it drops only the phone's version (section 6.2).
 - Making a song again before its delete is uploaded is an edit (`modified`, same `baseSha`).
 - Saving a song in `conflict` keeps the conflict and GitHub's version until it is resolved.
 
@@ -208,6 +209,7 @@ All requests except `/api/login` need the login cookie: every Route Handler star
 Bodies are JSON, checked with zod.
 Errors: `{ "error": "<code>", "message": "<text for humans>" }`; any route answers 502 `github_unavailable` when GitHub refuses or is down.
 Song paths in the API are inside `SONGS_FOLDER` (`old/Song.txt`); the server adds the folder when it talks to GitHub.
+The list leaves out files whose names break the path rules below, since the API could not save them; rename them on the PC.
 
 | Method and path          | Request                           | Success                                  | Errors                                                   |
 | ------------------------ | --------------------------------- | ---------------------------------------- | -------------------------------------------------------- |
@@ -261,7 +263,7 @@ Phone (sync-engine)                     Server                      GitHub
   │ lock "accords-sync" (Web Locks: one sync at a time, also across tabs)
   │── push outbox, one at a time ──────►│── contents API + sha ─────►│
   │◄── ok {sha}  or  409 + remote ──────│◄───────────────────────────│
-  │   ok → baseSha=sha, state=synced only if rev unchanged;  409 → state=conflict, remote saved
+  │   ok → baseSha=sha, state=synced only if rev and text unchanged;  409 → state=conflict, remote saved
   │── GET /api/songs ──────────────────►│── git/trees ──────────────►│
   │◄── [{path, sha}] ───────────────────│◄───────────────────────────│
   │   compare with local: new or changed sha (only songs in state=synced)
@@ -277,15 +279,29 @@ Later syncs usually = 1 list request and nothing else.
 
 ### 6.2 Save an edit
 
-1. The editor remembers the `rev` and `baseSha` of the text it shows.
-2. Save picks the `baseSha`: if the song's `rev` is still the editor's one, the song's current `baseSha`
+1. The editor remembers the song it shows (its `seen`): the song as opened, then the one its last save, **Keep mine** or
+   **Use GitHub version** returned; `save` requires it. Its saves run one after another. A refused save (`undefined`) leaves
+   `seen` as it was and the text in the editor. When **Keep mine** or **Use GitHub version** answers `undefined` (another tab
+   resolved the conflict first, or the song is gone), the editor opens the song again from the store, or closes if it is gone.
+2. Save picks the `baseSha`: if the song's `rev` and text are still the editor's, the song's current `baseSha`
    (it already includes the editor's own earlier uploads); if a sync pulled a newer version meanwhile, the editor's remembered one.
+   A change made on this phone that the editor has not seen (another tab: an edit or a delete not yet uploaded) is never
+   saved over: the save is refused and the editor keeps its text. A song forgotten because it was deleted on GitHub is saved
+   again from the editor's copy.
    Then it writes to IndexedDB: `state=new` while there is no `baseSha` yet, otherwise `modified`; `rev + 1` → the UI updates at once.
    The change is now safe on this device until it is uploaded.
 3. If online: upload right away (same as the push step above). If offline: stays in the outbox, badge "not uploaded".
 4. GitHub checks `baseSha`: if the file changed on the PC meanwhile (even if a background sync already pulled it),
    the answer is `409` → `conflict` → banner in the song: **Keep mine** (upload again with GitHub's sha) / **Use GitHub version**.
-   Never a silent overwrite.
+   Never a silent overwrite. The phone keeps its text, even if it was saved again during the upload.
+   - **Keep mine**: uploads the phone's text over GitHub's version (as a new song if it was deleted there).
+   - **Use GitHub version**: takes GitHub's text, or forgets the song if it was deleted there.
+   - **A delete never wins over a newer version on GitHub**: a song deleted on the phone but edited on the PC
+     comes back with the PC's version, unless that version is the phone's own (an answer was lost), which is then deleted.
+     Deleting a song in conflict drops only the phone's version; delete it again to delete it on GitHub too.
+   - A song the server refuses (`400` or `413`: a bad name or too large) stays waiting; the other songs are still uploaded.
+   - A song deleted on GitHub while it is open in the editor is saved again from the editor's copy, so no text is lost.
+     The upload then ends in a conflict with GitHub's side deleted, unless the editor's copy had no `baseSha` yet: then it is made again.
 5. `ok` → `baseSha` = the sha GitHub returned (`null` after a delete). If the song still holds what was uploaded (same `rev` and text), it is `synced`
    (or forgotten after a delete). Otherwise the newer change stays in the outbox with that `baseSha` and is uploaded next:
    - an edit is `modified`, or `new` when `baseSha` is `null` (the song was made again while its delete was being uploaded);
@@ -296,6 +312,10 @@ Later syncs usually = 1 list request and nothing else.
 
 API answers 401 → the app shows the login screen **without** clearing local songs or the outbox.
 After login the sync continues where it stopped.
+
+A sync ends with one of: `synced`, `offline` (no answer), `login` (401), or `unavailable` (GitHub down, or an answer
+that cannot be read); the songs and the outbox are kept in every case. A request gives up after 30 s (offline), so a stalled
+one cannot hold the sync lock; a write the server still finished is then caught by the lost-answer rules (section 5).
 
 ### 6.4 Search keystroke
 
