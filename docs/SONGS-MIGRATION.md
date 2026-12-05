@@ -22,7 +22,7 @@ The folder `accords/` has **381 files**: 377 `.txt`, 1 `.doc`, 1 `.docx`, 1 `.ht
 | Windows line endings, trailing spaces                                                                                      | most             | Yes: LF, trimmed                                                               |
 | **Empty files (0 bytes)**: `ni4ego-ne-govori-rock-ostrova.txt`, `splin-novie-lyidi.txt`                                    | 2                | **No**: there is nothing inside to recover. These 2 songs must be added again. |
 | `Songs.doc` (Word 97, 2001) with **12 songs** inside                                                                       | 1                | Yes: exported with Word, split into 12 files                                   |
-| `ДЗЫН ДЗЫ.docx` with _9-й вал_ (also has Latin letters inside words)                                                       | 1                | Yes                                                                            |
+| `ДЗЫН ДЗЫ.docx` with _9-й вал_ and 5 more songs (also has Latin letters inside words)                                      | 1                | Yes: exported with Word, split into 6 files (one break added by hand)          |
 | `url.htm` (a Google redirect to a greeting-card site), greeting-card `.gif`                                                | 2                | Not songs → skipped                                                            |
 
 File dates: 2001–2018 → 339 files, 2021–2026 → 38 files (used for `old` / `new`).
@@ -72,7 +72,9 @@ File dates: 2001–2018 → 339 files, 2021–2026 → 38 files (used for `old` 
   | `Ghjuekrf gj Jltcct.txt` (typed with the wrong keyboard layout) | `Прогулка по Одессе.txt` (artist added if known) |
   | `Cнежинка.txt` (Latin `C`)                                      | `Снежинка.txt`                                   |
 
-- Junk removed: `(3)`, `Текстовый документ`, `-netflix`, site names.
+- Junk removed: `(3)`, `Текстовый документ`, `-netflix`.
+- Wrong keyboard layout: an all-Latin name of 6+ letters with under 25 % vowels that has 30 % or more
+  after switching to the Russian layout (`Ghjuekrf gj Jltcct`; English names stay).
 - If the artist is unknown: `Title.txt` (the app shows the song without an artist).
 - Names follow the same Windows-safe rules as the app ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-server-api)):
   `\ / : * ? " < > |` and control characters removed, no trailing dot or space, no reserved names like `CON`.
@@ -90,12 +92,13 @@ File dates: 2001–2018 → 339 files, 2021–2026 → 38 files (used for `old` 
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ukrainian` | Lyrics use Ukrainian-only letters `і ї є ґ` more than Russian-only ones                                                                                  |
 | `russian`   | Cyrillic lyrics with Russian-only letters `ы э ъ ё`                                                                                                      |
-| `english`   | Lyrics mostly in Latin letters (Spanish/Italian songs get no language tag: 2 songs)                                                                      |
+| `english`   | At least a quarter of the lyric letters are Latin, without Spanish/Italian accents (those 2 songs get no language tag)                                   |
 | `christmas` | Proposed when the song has words like _Christmas, Jingle, Santa, Рождество, Різдво, Новый год, Новий рік, ёлка, ялинка, коляда, Щедрик_; checked by hand |
 | `new`       | File saved on the PC **in 2021 or later** (38 files)                                                                                                     |
 | `old`       | File saved **before 2021** (339 files + the songs from the Word files)                                                                                   |
 
-A song in two languages can get both language tags. Tags are written as the first line of the file
+Chord lines are not counted. Cyrillic tags also need a quarter of the letters, so a song in two languages
+can get both language tags. Tags are written as the first line of the file
 (`Tags: ukrainian, new`); the app reads them for the filters and hides the line in the song view.
 
 ---
@@ -103,9 +106,9 @@ A song in two languages can get both language tags. Tags are written as the firs
 ## 5. How the script is used
 
 ```text
-1. scan   →  .work/songs-map.csv   (one row per song: source; artist; title; tags; action; notes)
+1. scan   →  .work/songs-map.csv   (one row per song: source, artist, title, tags, action, notes)
 2. Claude fills in artist/title (song's own language) and checks christmas candidates
-3. You review the CSV (Excel or VS Code; UTF-8, ";"-separated) and change anything you like
+3. You review the CSV (VS Code or Excel; UTF-8, comma-separated) and change anything you like
 4. apply  →  new folder  ../accords-songs/   +   .work/report.md   (every change, per file)
 5. You check the report and a few songs, then the folder is pushed to the private repo
 ```
@@ -119,10 +122,24 @@ python -m songs_prep apply ../accords --map ../.work/songs-map.csv --out ../../a
 
 `action` column: `keep` (default) · `skip` (not a song) · `duplicate` (same song as another row).
 
+- `scan` proposes artist and title from the file name (or the first text line), the tags, and `duplicate` for a
+  second file with the same text. `notes` has the song's first line and `christmas: check`.
+- Word songs come from `.work/word/<file>.txt` and are named `Songs.doc #3` in `source`. A new song starts
+  after 3+ blank lines, or after 2 when the next line is not chords. Where a song starts with no blank line
+  before it, add 3 blank lines in the exported text by hand.
+- `apply` reads `,` or `;` (Excel saves with the separator of the PC's region). Excel can turn values like `1-2`
+  into dates, so check such titles or edit the file in VS Code.
+- `apply` checks every row first: the action is one of the three above, every file is in the CSV exactly once
+  and still exists, and the new name is not empty and at most 200 characters. Empty rows are ignored.
+- `apply` follows the CSV order: when a name is already used, the same text is skipped and a different text
+  is written as `… (2).txt`; both cases are in the report, with each song's `Tags:` line and changed words.
+
 **Safety**
 
-- The original folder `accords/` is only read.
-- `apply` refuses to write into a folder that is not empty (use `--force` to rebuild it).
+- The original folder `accords/` and the Word exports in `.work/word/` are only read; `--out` must be separate
+  from both (not one of them, inside them or around them).
+- `apply` refuses to write into a folder that is not empty; `--force` deletes its `.txt` files first
+  (hidden entries like `.git` are kept).
 - It can be re-run as often as needed after editing the CSV.
 - `accords/` and `.work/` are in `.gitignore`: song files and names never go into the public app repo.
 
@@ -136,17 +153,20 @@ scripts/
 ├── requirements-dev.txt     ruff, mypy, pytest, pytest-cov
 ├── songs_prep/
 │   ├── __main__.py          command line: scan / apply
+│   ├── migrate.py           read the folder, scan → CSV, apply → songs + report (rules 1–7)
 │   ├── decode.py            bytes → text, code-page repairs (rules 1–3)
 │   ├── letters.py           look-alike letters (rules 5–6)
 │   ├── chords.py            chord-line detection, same rules as src/domain/chords.ts
 │   ├── names.py             Artist - Title, safe names, duplicates
 │   ├── tags.py              language, christmas, old/new
-│   ├── word_split.py        split the exported Songs.doc text into songs
+│   ├── word_split.py        split the exported Word text into songs
 │   └── report.py            report.md
 └── tests/                   pytest: one test file per module
 ```
 
-- Word files are exported once to UTF-8 text with Microsoft Word (installed on this PC) into `.work/word/`.
+- Word files are exported once to UTF-8 text with Microsoft Word (installed on this PC) into `.work/word/`:
+  open each file through Word automation and write `Document.Content.Text` as UTF-8
+  (Word's own "save as text" waits on a hidden dialog when automated).
 - Tests build broken files from normal strings (`"Прошу".encode("cp1251")`, KOI8-U letters, mixed alphabets),
   so **no real song is ever stored in the repo**.
 - Chord-line test cases come from `tests/fixtures/chord-lines.json`, shared with the TypeScript tests.
