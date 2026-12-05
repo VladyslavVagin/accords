@@ -33,15 +33,15 @@ File dates: 2001–2018 → 339 files, 2021–2026 → 38 files (used for `old` 
 
 ## 2. Repairs, in order
 
-| #   | Repair                                                                                                                                | Example                                                           |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 1   | Detect encoding: BOM (UTF-8 / UTF-16) → valid UTF-8 → otherwise Windows-1251                                                          | bytes `CA E0 EF EE` → `Капо`                                      |
-| 2   | Fix words garbled by a wrong code page (runs of `À–ÿ ¨ ¸ ² ³ ¯ ¿ ª º ´ ¥` in a Cyrillic song)                                         | `Ñìàéë` → `Смайл`                                                 |
-| 3   | Fix KOI8-U Ukrainian letters inside words and standing alone as the words `і І є` (only in files where one touches a Cyrillic letter) | `Твo§ oч¦ ¦ ти` → `Твої очі і ти`                                 |
-| 4   | Tabs → spaces, trailing spaces removed, LF line endings, no BOM                                                                       |                                                                   |
-| 5   | **Chord lines**: look-alike Cyrillic letters in chords → Latin                                                                        | `Еm  Вb  Аm` → `Em  Bb  Am`                                       |
-| 6   | **Lyric lines**: look-alike letters switched to the word's real alphabet                                                              | `пpoшy тeбя` → `прошу тебя`, `Приспiв` → `Приспів`, `sоs` → `sos` |
-| 7   | Add the tags line at the top                                                                                                          | `Tags: russian, old`                                              |
+| #   | Repair                                                                                                                                                                   | Example                                                           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| 1   | Detect encoding: BOM (UTF-8 / UTF-16) → valid UTF-8 → otherwise Windows-1251                                                                                             | bytes `CA E0 EF EE` → `Капо`                                      |
+| 2   | Fix words garbled by a wrong code page (runs of `À–ÿ ¨ ¸ ² ³ ¯ ¿ ª º ´ ¥` in a Cyrillic song)                                                                            | `Ñìàéë` → `Смайл`                                                 |
+| 3   | Fix KOI8-U Ukrainian letters, in words and alone (`¦ ¤ §§` → `і є її`), but not a sign before a number (`§ 5`, `¶ 2`); only in files where one touches a Cyrillic letter | `Твo§ oч¦ ¦ ти` → `Твої очі і ти`                                 |
+| 4   | Tabs → spaces, trailing spaces removed, LF line endings, no BOM                                                                                                          |                                                                   |
+| 5   | **Chord lines**: look-alike Cyrillic letters in chords → Latin                                                                                                           | `Еm  Вb  Аm` → `Em  Bb  Am`                                       |
+| 6   | **Lyric lines**: look-alike letters switched to the word's real alphabet                                                                                                 | `пpoшy тeбя` → `прошу тебя`, `Приспiв` → `Приспів`, `sоs` → `sos` |
+| 7   | Add the tags line at the top                                                                                                                                             | `Tags: russian, old`                                              |
 
 **How rule 6 decides** (per word that mixes alphabets):
 

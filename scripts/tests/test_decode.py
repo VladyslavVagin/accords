@@ -45,13 +45,14 @@ def test_rule_3_koi8u_letters_inside_words() -> None:
     assert fixed("Твo§ oч¦") == "Твoї oчі"
 
 
-def test_rule_3_one_letter_words() -> None:
-    text = "Тво§ очі ¦\tти, ¶ ми, так ¦ ¤.\r\nВ мене ¤\r\n"
-    assert fixed(text) == "Твої очі і\tти, І ми, так і є.\r\nВ мене є\r\n"
+def test_rule_3_koi8u_letters_standing_alone() -> None:
+    text = "Тво§ ¦\tти, ¶ ми, §§ ¦ ¤.\r\nВ мене ¤\r\n¦ 2 рази, так ¦\r\n2."
+    words = "Твої і\tти, І ми, її і є.\r\nВ мене є\r\nі 2 рази, так і\r\n2."
+    assert fixed(text) == words
 
 
-def test_rule_3_leaves_signs_outside_words() -> None:
-    assert fixed("Тво§ § 5, ¶ 2, § ми") == "Твої § 5, ¶ 2, § ми"
+def test_rule_3_leaves_a_sign_before_a_number() -> None:
+    assert fixed("Тво§ § 5, ¶ 2, ¶\t2, §  12") == "Твої § 5, ¶ 2, ¶\t2, §  12"
 
 
 def test_rule_3_only_in_files_with_koi8u_letters() -> None:
