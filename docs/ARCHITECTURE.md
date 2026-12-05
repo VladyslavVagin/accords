@@ -200,7 +200,8 @@ theme, text size, last filters and sort.
 
 All requests except `/api/login` need the login cookie: every Route Handler starts with `requireSession()` (401 otherwise).
 Bodies are JSON, checked with zod.
-Errors: `{ "error": "<code>", "message": "<text for humans>" }`.
+Errors: `{ "error": "<code>", "message": "<text for humans>" }`; any route answers 502 `github_unavailable` when GitHub refuses or is down.
+Song paths in the API are inside `SONGS_FOLDER` (`old/Song.txt`); the server adds the folder when it talks to GitHub.
 
 | Method and path          | Request                           | Success                                  | Errors                                                   |
 | ------------------------ | --------------------------------- | ---------------------------------------- | -------------------------------------------------------- |
@@ -213,9 +214,10 @@ Errors: `{ "error": "<code>", "message": "<text for humans>" }`.
 
 Server-side checks on every write:
 
-- `path`: ends with `.txt`, inside `SONGS_FOLDER`, no `..`, Unicode NFC, max 200 characters, and the same Windows-safe
-  name rules as `domain/song-name.ts` (no `\ : * ? " < > |` or control characters, no trailing dot or space,
-  no reserved names like `CON`), so the files can always be checked out on the PC.
+- `path`: ends with `.txt`, no `..`, Unicode NFC, max 200 characters, and the same Windows-safe
+  name rules as `domain/song-name.ts` for every folder and the file name (no `\ : * ? " < > |` or control characters,
+  no trailing dot or space, no reserved names like `CON`, also before a dot as in `CON.Live`),
+  so the files can always be checked out on the PC (`isSafeSongPath`).
 - `text`: max 256 KB.
 - Mutating requests must have `Content-Type: application/json` and an `Origin` equal to the app's own address (CSRF protection on top of the SameSite cookie).
 

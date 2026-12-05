@@ -88,3 +88,6 @@ export function checkWrite(request: Request) {
   }
   return null;
 }
+
+export const refuseWrite = async (request: Request) =>
+  (await requireSession(request)) ?? checkWrite(request);
