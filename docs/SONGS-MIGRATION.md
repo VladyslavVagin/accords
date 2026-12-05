@@ -46,9 +46,12 @@ File dates: 2001–2018 → 339 files, 2021–2026 → 38 files (used for `old` 
 **How rule 6 decides** (per word that mixes alphabets):
 
 - Letters that exist only in Cyrillic (`б д ж л п ш ы я …`) or only in Latin (`b d f g m s …`) show the word's real alphabet.
-- Look-alike letters are switched to it: `A/А B/В C/С E/Е H/Н K/К M/М O/О P/Р T/Т X/Х a/а c/с e/е o/о p/р x/х y/у i/і`.
+- Look-alike letters are switched to it: `A/А B/В C/С E/Е H/Н I/І K/К M/М O/О P/Р T/Т X/Х a/а c/с e/е o/о p/р x/х y/у i/і`.
 - A word made only of look-alikes (`He`, `Ha`, `a`) follows the rest of the line (`He cтpaшeн` → `Не страшен`).
-- Chord lines are never changed this way (they are always Latin). Small exception list: `Hey`, `OK`.
+- A word with letters that exist only in Cyrillic and letters that exist only in Latin (`Жdo`) is left as it is.
+- Chord lines are never changed this way (they are always Latin), only their label (`Приспiв: Am` → `Приспів: Am`).
+  Rule 5 needs at least one chord with a Latin letter, digit or `#` on the line, so `А-А-А!` stays a lyric.
+- Small exception list: `Hey`, `OK`.
 - Every changed word is listed in the report, so mistakes are easy to see.
 
 ---

@@ -9,6 +9,7 @@ def test_rule_1_utf8_with_bom() -> None:
 
 def test_rule_1_utf16_with_bom() -> None:
     assert decode("Капо 2".encode("utf-16")) == "Капо 2"
+    assert decode(codecs.BOM_UTF16_BE + "Капо 2".encode("utf-16-be")) == "Капо 2"
 
 
 def test_rule_1_valid_utf8_stays_as_it_is() -> None:
@@ -19,25 +20,34 @@ def test_rule_1_otherwise_windows_1251() -> None:
     assert decode(bytes.fromhex("CA E0 EF EE")) == "Капо"
 
 
-def test_rule_2_word_garbled_by_a_wrong_code_page() -> None:
-    garbled = "Смайл".encode("cp1251").decode("latin-1")
+def garbled(word: str) -> str:
+    return word.encode("cp1251").decode("latin-1")
 
-    assert fix_code_pages(f"Привет, {garbled}!") == "Привет, Смайл!"
+
+def test_rule_2_word_garbled_by_a_wrong_code_page() -> None:
+    assert fix_code_pages(f"Привет, {garbled('Смайл')}!") == "Привет, Смайл!"
+    assert (
+        fix_code_pages(f"Ой, {garbled('ёлка')} і {garbled('Їжак')}")
+        == "Ой, ёлка і Їжак"
+    )
 
 
 def test_rule_2_leaves_accents_alone() -> None:
-    garbled = "Смайл".encode("cp1251").decode("latin-1")
-
-    assert fix_code_pages(f"Hello {garbled}") == f"Hello {garbled}"
+    assert fix_code_pages(f"Hello {garbled('Смайл')}") == f"Hello {garbled('Смайл')}"
     assert fix_code_pages("Кафе café, aún") == "Кафе café, aún"
 
 
 def test_rule_3_koi8u_letters_inside_words() -> None:
     assert fix_code_pages("Тво§ оч¦, нагаду¤ ¶ван") == "Твої очі, нагадує Іван"
+    assert fix_code_pages("Твo§ oч¦") == "Твoї oчі"
 
 
 def test_rule_3_leaves_signs_outside_words() -> None:
-    assert fix_code_pages("§ 5, ¶ 2") == "§ 5, ¶ 2"
+    assert fix_code_pages("Пункт § 5, ¶ 2") == "Пункт § 5, ¶ 2"
+
+
+def test_rule_3_only_in_files_with_koi8u_letters() -> None:
+    assert fix_code_pages("Tom§ love ¦Am¦C¦") == "Tom§ love ¦Am¦C¦"
 
 
 def test_rule_4_tabs_line_endings_and_spaces() -> None:

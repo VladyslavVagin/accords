@@ -1,69 +1,77 @@
 import re
+import unicodedata
+from collections import Counter
 
 from songs_prep.chords import chords, token_chords
 
-LATIN_LOOK_ALIKES = "ABCEHKMOPTXaceopxyi"
-CYRILLIC_LOOK_ALIKES = "АВСЕНКМОРТХасеорхуі"
+LATIN_LOOK_ALIKES = "ABCEHIKMOPTXaceopxyi"
+CYRILLIC_LOOK_ALIKES = "АВСЕНІКМОРТХасеорхуі"
 TO_CYRILLIC = str.maketrans(LATIN_LOOK_ALIKES, CYRILLIC_LOOK_ALIKES)
 TO_LATIN = str.maketrans(CYRILLIC_LOOK_ALIKES, LATIN_LOOK_ALIKES)
 LOOK_ALIKES = set(LATIN_LOOK_ALIKES + CYRILLIC_LOOK_ALIKES)
 EXCEPTIONS = {"Hey", "OK"}
 WORD = re.compile(r"[^\W\d_]+")
 TOKEN = re.compile(r"\S+")
+LATIN_CHORD_MARK = re.compile(r"[A-Za-z0-9#]")
 
 Changes = list[tuple[str, str]]
 
 
-def _is_cyrillic(letter: str) -> bool:
-    return "Ѐ" <= letter <= "ӿ"
-
-
-def _script(word: str) -> str | None:
-    own = [_is_cyrillic(letter) for letter in word if letter not in LOOK_ALIKES]
-    if own and all(own):
-        return "cyrillic"
-    if own and not any(own):
-        return "latin"
-    return None
-
-
-def _fix_chord_line(line: str) -> str | None:
-    def latin(match: re.Match[str]) -> str:
-        token = match.group().translate(TO_LATIN)
-        return token if token_chords(token) else match.group()
-
-    fixed = TOKEN.sub(latin, line)
-    return fixed if chords(fixed) else None
-
-
-def _fix_words(line: str) -> tuple[str, Changes]:
-    scripts = [script for word in WORD.findall(line) if (script := _script(word))]
-    cyrillic = scripts.count("cyrillic")
-    latin = len(scripts) - cyrillic
-    line_script = (
-        "cyrillic" if cyrillic > latin else "latin" if latin > cyrillic else None
+def _alphabet(word: str, line_alphabet: str | None = None) -> str | None:
+    names = (
+        unicodedata.name(letter, "") for letter in word if letter not in LOOK_ALIKES
     )
+    own = {name.partition(" ")[0] for name in names} & {"CYRILLIC", "LATIN"}
+    if not own:
+        return line_alphabet
+    return own.pop() if len(own) == 1 else None
+
+
+def _line_alphabet(line: str) -> str | None:
+    counts = Counter(_alphabet(word) for word in WORD.findall(line))
+    cyrillic, latin = counts["CYRILLIC"], counts["LATIN"]
+    return "CYRILLIC" if cyrillic > latin else "LATIN" if latin > cyrillic else None
+
+
+def _fix_words(text: str, line_alphabet: str | None) -> tuple[str, Changes]:
     changes: Changes = []
 
     def fix(match: re.Match[str]) -> str:
         word = match.group()
-        script = _script(word) or line_script
-        if word in EXCEPTIONS or script is None:
+        alphabet = _alphabet(word, line_alphabet)
+        if word in EXCEPTIONS or alphabet is None:
             return word
-        fixed = word.translate(TO_CYRILLIC if script == "cyrillic" else TO_LATIN)
+        fixed = word.translate(TO_CYRILLIC if alphabet == "CYRILLIC" else TO_LATIN)
         if fixed != word:
             changes.append((word, fixed))
         return fixed
 
-    return WORD.sub(fix, line), changes
+    return WORD.sub(fix, text), changes
+
+
+def _fix_chord_line(line: str) -> tuple[str, Changes] | None:
+    changes: Changes = []
+    has_latin_chord = False
+
+    def fix(match: re.Match[str]) -> str:
+        nonlocal has_latin_chord
+        token = match.group()
+        latin = token.translate(TO_LATIN)
+        if not token_chords(latin):
+            fixed, word_changes = _fix_words(token, None)
+            changes.extend(word_changes)
+            return fixed
+        has_latin_chord = has_latin_chord or bool(LATIN_CHORD_MARK.search(token))
+        if latin != token:
+            changes.append((token, latin))
+        return latin
+
+    fixed = TOKEN.sub(fix, line)
+    return (fixed, changes) if has_latin_chord and chords(fixed) else None
 
 
 def fix_line(line: str) -> tuple[str, Changes]:
-    chord_line = _fix_chord_line(line)
-    if chord_line is None:
-        return _fix_words(line)
-    pairs = zip(line.split(), chord_line.split(), strict=True)
-    return chord_line, [(old, new) for old, new in pairs if old != new]
+    return _fix_chord_line(line) or _fix_words(line, _line_alphabet(line))
 
 
 def fix_letters(text: str) -> tuple[str, Changes]:

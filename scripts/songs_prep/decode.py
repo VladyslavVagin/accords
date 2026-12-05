@@ -6,8 +6,9 @@ BOMS = (
     (codecs.BOM_UTF16_LE, "utf-16"),
     (codecs.BOM_UTF16_BE, "utf-16"),
 )
-CYRILLIC = re.compile(r"[Ѐ-ӿ]")
-GARBLED = re.compile(r"(?<![^\W\d_])[À-ÿ]{2,}(?![^\W\d_])")
+CYRILLIC = re.compile(r"[\u0400-\u04ff]")
+GARBLED = re.compile(r"(?<![^\W\d_])[À-ÿ¨¸²³¯¿ª´¥º]{2,}(?![^\W\d_])")
+KOI8U_NEXT_TO_CYRILLIC = re.compile(r"[\u0400-\u04ff][¦§¤¶]|[¦§¤¶][\u0400-\u04ff]")
 KOI8U_IN_WORD = re.compile(r"(?<=[^\W\d_])[¦§¤¶]|[¦§¤¶](?=[^\W\d_])")
 KOI8U = str.maketrans("¦§¤¶", "іїєІ")
 
@@ -25,7 +26,9 @@ def decode(data: bytes) -> str:
 def fix_code_pages(text: str) -> str:
     if CYRILLIC.search(text):
         text = GARBLED.sub(lambda m: m.group().encode("latin-1").decode("cp1251"), text)
-    return KOI8U_IN_WORD.sub(lambda m: m.group().translate(KOI8U), text)
+    if KOI8U_NEXT_TO_CYRILLIC.search(text):
+        text = KOI8U_IN_WORD.sub(lambda m: m.group().translate(KOI8U), text)
+    return text
 
 
 def normalize(text: str) -> str:
