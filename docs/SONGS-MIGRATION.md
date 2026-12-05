@@ -129,14 +129,15 @@ python -m songs_prep apply ../accords --map ../.work/songs-map.csv --out ../../a
   before it, add 3 blank lines in the exported text by hand.
 - `apply` reads `,` or `;` (Excel saves with the separator of the PC's region). Excel can turn values like `1-2`
   into dates, so check such titles or edit the file in VS Code.
-- `apply` checks every row first: the action is one of the three above, every file is in the CSV, and the
-  new name is not empty and at most 200 characters.
+- `apply` checks every row first: the action is one of the three above, every file is in the CSV exactly once
+  and still exists, and the new name is not empty and at most 200 characters. Empty rows are ignored.
 - `apply` follows the CSV order: when a name is already used, the same text is skipped and a different text
   is written as `… (2).txt`; both cases are in the report, with each song's `Tags:` line and changed words.
 
 **Safety**
 
-- The original folder `accords/` is only read; `--out` must be outside it.
+- The original folder `accords/` and the Word exports in `.work/word/` are only read; `--out` must be separate
+  from both (not one of them, inside them or around them).
 - `apply` refuses to write into a folder that is not empty; `--force` deletes its `.txt` files first
   (hidden entries like `.git` are kept).
 - It can be re-run as often as needed after editing the CSV.

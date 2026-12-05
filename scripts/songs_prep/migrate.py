@@ -1,4 +1,5 @@
 import csv
+import io
 from dataclasses import astuple, dataclass, fields
 from datetime import datetime
 from pathlib import Path
@@ -72,8 +73,9 @@ def read_sources(src: Path, word: Path) -> list[Source]:
 
 
 def _is_title(line: str) -> bool:
-    has_letters = any(char.isalpha() for char in line)
-    return has_letters and not is_chord_line(line) and not line.endswith(":")
+    if sum(char.isalpha() for char in line) < 2 or "|" in line:
+        return False
+    return not is_chord_line(line) and not line.endswith(":")
 
 
 def scan(src: Path, word: Path) -> list[Row]:
@@ -111,11 +113,13 @@ def scan(src: Path, word: Path) -> list[Row]:
 def _check_row(row: Row, sources: dict[str, Source]) -> None:
     if row.action not in ACTIONS:
         raise ValueError(f"{row.source}: unknown action {row.action}")
+    source = sources.get(row.source)
+    if source is None:
+        raise ValueError(f"{row.source}: not found")
     if row.action != "keep":
         return
-    source = sources.get(row.source)
-    if source is None or source.skip:
-        raise ValueError(f"{row.source}: not found")
+    if source.skip:
+        raise ValueError(f"{row.source}: {source.skip}")
     if not row.title.strip():
         raise ValueError(f"{row.source}: title is empty")
     name = file_name(row.artist, row.title)
@@ -128,16 +132,22 @@ def _check_row(row: Row, sources: dict[str, Source]) -> None:
 
 
 def _prepare(
-    src: Path, rows: list[Row], sources: dict[str, Source], out: Path, force: bool
+    folders: tuple[Path, ...],
+    rows: list[Row],
+    sources: dict[str, Source],
+    out: Path,
+    force: bool,
 ) -> None:
-    song_folder, out_folder = src.resolve(), out.resolve()
-    inside = out_folder.is_relative_to(song_folder)
-    around = song_folder.is_relative_to(out_folder)
-    if inside or around:
-        raise ValueError(f"{out} must be outside the song folder {src}")
+    out_folder = out.resolve()
+    for folder in (path.resolve() for path in folders):
+        if out_folder.is_relative_to(folder) or folder.is_relative_to(out_folder):
+            raise ValueError(f"{out} must be separate from {folder}")
+    listed: set[str] = set()
     for row in rows:
+        if row.source in listed:
+            raise ValueError(f"{row.source}: listed twice")
+        listed.add(row.source)
         _check_row(row, sources)
-    listed = {row.source for row in rows}
     missing = [name for name in sources if name not in listed]
     if missing:
         raise ValueError(f"not in the CSV: {', '.join(missing)}")
@@ -152,7 +162,7 @@ def apply(
     src: Path, word: Path, rows: list[Row], out: Path, force: bool = False
 ) -> str:
     sources = {source.name: source for source in read_sources(src, word)}
-    _prepare(src, rows, sources, out, force)
+    _prepare((src, word), rows, sources, out, force)
     out.mkdir(parents=True, exist_ok=True)
     written: dict[str, tuple[str, str]] = {}
     entries = []
@@ -171,7 +181,7 @@ def apply(
                 entries.append(Entry(row.source, note=f"same text as {first}"))
                 continue
             name, note = unique(name, set(written)), f"same name as {first}: check both"
-        song_tags = ", ".join(tag.strip() for tag in row.tags.split(",") if tag.strip())
+        song_tags = ", ".join(row.tags.replace(",", " ").split())
         content = f"Tags: {song_tags}\n{text}" if song_tags else text
         (out / name).write_bytes(content.encode())
         written[name.casefold()] = (row.source, text)
@@ -190,14 +200,16 @@ def write_map(rows: list[Row], path: Path) -> None:
 
 
 def read_map(path: Path) -> list[Row]:
-    lines = path.read_text(encoding="utf-8-sig").splitlines(keepends=True)
-    header = lines[0] if lines else ""
+    text = path.read_text(encoding="utf-8-sig", newline="")
+    header = text.partition("\n")[0]
     delimiter = ";" if header.count(";") > header.count(",") else ","
-    reader = csv.reader(lines, delimiter=delimiter)
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
     if next(reader, []) != COLUMNS:
         raise ValueError(f"{path}: the columns must be {', '.join(COLUMNS)}")
     rows = []
     for values in reader:
+        if not any(values):
+            continue
         if len(values) != len(COLUMNS):
             count = len(values)
             raise ValueError(f"{path}: line {reader.line_num} has {count} columns")

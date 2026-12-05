@@ -28,7 +28,8 @@ def folders(tmp_path: Path) -> dict[str, Path]:
     write(src / "Ранок (2).txt", ranok)
     write(src / "Sunrise.txt", b"Jingle bells on the empty road\n", NEW)
     write(src / "Nb[bq dtxth.txt", "Мы идём домой\n".encode())
-    write(src / "Текстовый документ.txt", "Am  C\nВступ:\n1.\nЇде вітер\n".encode())
+    words = "Am  C\nВступ:\ne|-3--3-|\nx2\n1.\nЇде вітер\n"
+    write(src / "Текстовый документ.txt", words.encode())
     write(src / "empty.txt", b"")
     write(src / "card.htm", b"<html></html>")
     write(src / "Songs.doc", b"\xd0\xcf\x11\xe0")
@@ -127,8 +128,13 @@ def test_read_map_takes_either_separator_and_checks_columns(tmp_path: Path) -> N
     path.write_text("source;artist;title;tags;action;notes\na.txt;;A;;keep;\n", "utf-8")
     assert read_map(path) == [Row("a.txt", title="A")]
 
-    path.write_text("source,artist,title,tags,action,notes\na.txt,,A,,keep,\n", "utf-8")
+    text = "source,artist,title,tags,action,notes\na.txt,,A,,keep,\n,,,,,\n\n"
+    path.write_text(text, "utf-8")
     assert read_map(path) == [Row("a.txt", title="A")]
+
+    breaks = Row("a.txt", title="A", notes=f"a{chr(12)}b{chr(0x2028)}c")
+    write_map([breaks], path)
+    assert read_map(path) == [breaks]
 
     path.write_text("name,title\na.txt,A\n", "utf-8")
     with pytest.raises(ValueError, match="columns must be source, artist"):
@@ -145,7 +151,7 @@ def test_apply_writes_clean_songs_and_a_report(folders: dict[str, Path]) -> None
         if row.source == "Songs.doc #1":
             row.artist, row.title = "Тестовий гурт", "Ранок"
         if row.source == "Тестовий гурт - Ранок.txt":
-            row.tags = "russian,\n old , "
+            row.tags = "russian\n old , ,"
     write_map(rows, folders["map"])
     before = snapshot(folders["src"])
 
@@ -210,19 +216,20 @@ def test_apply_refuses_a_folder_that_is_not_empty(
     assert (folders["out"] / ".git").is_dir()
 
 
-def test_apply_never_writes_into_the_song_folder(
+def test_apply_never_writes_into_the_song_or_word_folder(
     folders: dict[str, Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
     scan(folders)
-    before = snapshot(folders["src"])
+    src, word = folders["src"], folders["word"]
+    before = snapshot(src), snapshot(word)
 
-    for out in (folders["src"], folders["src"] / "clean", folders["src"].parent):
+    for out in (src, src / "clean", src.parent, word):
         folders["out"] = out
         assert apply(folders, "--force") == 1
-        assert "must be outside the song folder" in capsys.readouterr().err
+        assert "must be separate from" in capsys.readouterr().err
 
-    assert snapshot(folders["src"]) == before
-    assert not (folders["src"] / "clean").exists()
+    assert (snapshot(src), snapshot(word)) == before
+    assert not (src / "clean").exists()
 
 
 def test_apply_checks_every_row_before_writing(
@@ -231,30 +238,30 @@ def test_apply_checks_every_row_before_writing(
     rows = scan(folders)
     folders["out"].mkdir()
     (folders["out"] / "old.txt").write_text("old", encoding="utf-8")
-    sunrise = next(row for row in rows if row.source == "Sunrise.txt")
-    others = [row for row in rows if row is not sunrise]
-    cases = [
-        ("", "Sunrise.txt: title is empty"),
-        ("???", "Sunrise.txt: the file name is empty"),
-        ("B" * 200, "Sunrise.txt: the file name is longer than 200 characters"),
-    ]
 
-    for title, error in cases:
-        sunrise.title = title
-        write_map(rows, folders["map"])
+    def error(*changed: Row) -> str:
+        names = {row.source for row in changed}
+        kept = [row for row in rows if row.source not in names]
+        write_map([*kept, *changed], folders["map"])
         assert apply(folders, "--force") == 1
-        assert error in capsys.readouterr().err
+        return capsys.readouterr().err
 
-    sunrise.title, sunrise.action = "Sunrise", "Keep"
-    write_map(rows, folders["map"])
-    assert apply(folders, "--force") == 1
-    assert "Sunrise.txt: unknown action Keep" in capsys.readouterr().err
+    sunrise = Row("Sunrise.txt", title="Sunrise")
+    assert "Sunrise.txt: title is empty" in error(Row("Sunrise.txt"))
+    assert "Sunrise.txt: the file name is empty" in error(
+        Row("Sunrise.txt", title="???")
+    )
+    assert "Sunrise.txt: the file name is longer than 200 characters" in error(
+        Row("Sunrise.txt", title="B" * 197)
+    )
+    assert "Sunrise.txt: unknown action Keep" in error(
+        Row("Sunrise.txt", title="Sunrise", action="Keep")
+    )
+    assert "Sunrise.txt: listed twice" in error(sunrise, sunrise)
+    assert "card.htm: not a song" in error(Row("card.htm", title="Card"))
+    assert "gone.htm: not found" in error(Row("gone.htm", action="skip"))
 
-    write_map([*others, Row("gone.txt", title="Gone")], folders["map"])
-    assert apply(folders, "--force") == 1
-    assert "gone.txt: not found" in capsys.readouterr().err
-
-    write_map(others, folders["map"])
+    write_map([row for row in rows if row.source != "Sunrise.txt"], folders["map"])
     assert apply(folders, "--force") == 1
     assert "not in the CSV: Sunrise.txt" in capsys.readouterr().err
     assert (folders["out"] / "old.txt").exists()
