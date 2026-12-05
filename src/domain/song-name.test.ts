@@ -26,6 +26,11 @@ describe("song names", () => {
       artist: "Band",
       title: "Song - Live",
     });
+    expect(parseSongPath("Ранок")).toEqual({
+      folder: "",
+      artist: "",
+      title: "Ранок",
+    });
   });
 
   it("builds the same path back", () => {

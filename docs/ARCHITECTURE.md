@@ -185,7 +185,7 @@ Schema changes later are done with IndexedDB version upgrades (migrations in `db
 
 ### 4.3 Derived in memory (rebuilt from the store)
 
-`SongSummary { path, title, artist, folder, tags[], key, capo, language, searchText }`
+`SongSummary { path, title, artist, folder, tags[], key, capo, languages[], searchText }`
 
 - MiniSearch index over title, artist, tags, lyrics (chord lines removed).
 

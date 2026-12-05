@@ -4,9 +4,11 @@ import { readMeta } from "./meta";
 // й and ї are letters of their own; every other mark is an accent.
 export const foldForSearch = (text: string) =>
   text
-    .normalize("NFC")
+    .normalize("NFD")
     .toLowerCase()
-    .replace(/[^йї]/gu, (char) => char.normalize("NFD").replace(/\p{M}/gu, ""));
+    .replace(/и\u0306/g, "й")
+    .replace(/і\u0308/g, "ї")
+    .replace(/\p{M}/gu, "");
 
 export const searchText = (text: string) =>
   foldForSearch(lyrics(readMeta(text).body));

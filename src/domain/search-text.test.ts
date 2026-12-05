@@ -3,6 +3,7 @@ import { foldForSearch, searchText } from "./search-text";
 
 const STRESS = String.fromCharCode(0x301);
 const BREVE = String.fromCharCode(0x306);
+const DIAERESIS = String.fromCharCode(0x308);
 
 describe("search text", () => {
   it("ignores capitals and accents, with ё as е", () => {
@@ -12,7 +13,9 @@ describe("search text", () => {
   });
 
   it("keeps й and ї, which are letters of their own", () => {
-    expect(foldForSearch(`Їжак ЙОГО Раи${BREVE}`)).toBe("їжак його рай");
+    expect(foldForSearch(`Їжак ЙОГО Раи${BREVE} І${DIAERESIS}ж`)).toBe(
+      "їжак його рай їж",
+    );
   });
 
   it("keeps only the lyrics of a song", () => {
