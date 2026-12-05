@@ -93,7 +93,7 @@ accords/
 │   │           └── file/route.ts    PUT / DELETE → save, create, delete
 │   │
 │   ├── domain/                  PURE TypeScript: no React, no Next, no browser, no network
-│   │   ├── chords.ts            chord recognition, transpose (from the draft docs/chords.js)
+│   │   ├── chords.ts            chord recognition, transpose
 │   │   ├── sheet-layout.ts      lines → display blocks, wrap chord+lyric pairs
 │   │   ├── chord-edit.ts        put / move / delete a chord above a letter (chord mode)
 │   │   ├── meta.ts              Key / Capo / Tags info lines: read and write
