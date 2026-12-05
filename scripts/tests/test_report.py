@@ -9,6 +9,7 @@ def test_report_lists_every_change_and_skip() -> None:
                 "Гурт - Ранок.txt",
                 "cp1251",
                 [("пpoшy", "прошу"), ("Еm", "Em")],
+                tags="russian, old",
             ),
             Entry("card.htm", note="not a song"),
         ]
@@ -24,6 +25,7 @@ def test_report_lists_every_change_and_skip() -> None:
         "### Гурт - Ранок.txt\n"
         "\n"
         "- From `old.txt`, cp1251\n"
+        "- Tags: russian, old\n"
         "- `пpoшy` → `прошу` (Cyrillic)\n"
         "- `Еm` → `Em` (Latin)\n"
         "\n"

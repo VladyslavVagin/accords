@@ -9,6 +9,7 @@ class Entry:
     encoding: str = ""
     changes: list[tuple[str, str]] = field(default_factory=list)
     note: str = ""
+    tags: str = ""
 
 
 def _alphabet(word: str) -> str:
@@ -30,6 +31,8 @@ def render(entries: list[Entry]) -> str:
             "",
             f"- From `{entry.source}`, {entry.encoding}",
         ]
+        if entry.tags:
+            lines.append(f"- Tags: {entry.tags}")
         if entry.note:
             lines.append(f"- {entry.note}")
         lines += [

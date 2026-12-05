@@ -3,6 +3,7 @@ from dataclasses import astuple, dataclass, fields
 from datetime import datetime
 from pathlib import Path
 
+from songs_prep.chords import is_chord_line
 from songs_prep.decode import decode, fix_code_pages, normalize
 from songs_prep.letters import fix_letters
 from songs_prep.names import file_name, guess, unique
@@ -11,6 +12,8 @@ from songs_prep.tags import tags
 from songs_prep.word_split import split_songs
 
 WORD = "Word"
+ACTIONS = ("keep", "skip", "duplicate")
+MAX_NAME = 200
 
 
 @dataclass
@@ -21,6 +24,9 @@ class Row:
     tags: str = ""
     action: str = "keep"
     notes: str = ""
+
+
+COLUMNS = [field.name for field in fields(Row)]
 
 
 @dataclass
@@ -65,6 +71,11 @@ def read_sources(src: Path, word: Path) -> list[Source]:
     return sources
 
 
+def _is_title(line: str) -> bool:
+    has_letters = any(char.isalpha() for char in line)
+    return has_letters and not is_chord_line(line) and not line.endswith(":")
+
+
 def scan(src: Path, word: Path) -> list[Row]:
     rows = []
     same_text: dict[str, list[Row]] = {}
@@ -73,12 +84,13 @@ def scan(src: Path, word: Path) -> list[Row]:
             rows.append(Row(source.name, action="skip", notes=source.skip))
             continue
         text, _ = repair(source.text)
-        first = next((line.strip() for line in text.split("\n") if line.strip()), "")
+        lines = [line.strip() for line in text.split("\n") if line.strip()]
+        first = lines[0] if lines else ""
         artist, title = (
             ("", "") if source.encoding == WORD else guess(Path(source.name).stem)
         )
         if not title:
-            artist, title = guess(first)
+            artist, title = guess(next(filter(_is_title, lines), first))
         song_tags = tags(text, source.year)
         notes = [f"first line: {first[:60]}"]
         if "christmas" in song_tags:
@@ -96,27 +108,51 @@ def scan(src: Path, word: Path) -> list[Row]:
     return rows
 
 
-def _check(rows: list[Row], sources: dict[str, Source], out: Path, force: bool) -> None:
+def _check_row(row: Row, sources: dict[str, Source]) -> None:
+    if row.action not in ACTIONS:
+        raise ValueError(f"{row.source}: unknown action {row.action}")
+    if row.action != "keep":
+        return
+    source = sources.get(row.source)
+    if source is None or source.skip:
+        raise ValueError(f"{row.source}: not found")
+    if not row.title.strip():
+        raise ValueError(f"{row.source}: title is empty")
+    name = file_name(row.artist, row.title)
+    if name == ".txt":
+        raise ValueError(f"{row.source}: the file name is empty")
+    if len(name) > MAX_NAME:
+        raise ValueError(
+            f"{row.source}: the file name is longer than {MAX_NAME} characters"
+        )
+
+
+def _prepare(
+    src: Path, rows: list[Row], sources: dict[str, Source], out: Path, force: bool
+) -> None:
+    song_folder, out_folder = src.resolve(), out.resolve()
+    inside = out_folder.is_relative_to(song_folder)
+    around = song_folder.is_relative_to(out_folder)
+    if inside or around:
+        raise ValueError(f"{out} must be outside the song folder {src}")
+    for row in rows:
+        _check_row(row, sources)
+    listed = {row.source for row in rows}
+    missing = [name for name in sources if name not in listed]
+    if missing:
+        raise ValueError(f"not in the CSV: {', '.join(missing)}")
     if out.exists() and any(not path.name.startswith(".") for path in out.iterdir()):
         if not force:
             raise ValueError(f"{out} is not empty: use --force to rebuild it")
         for path in out.glob("*.txt"):
             path.unlink()
-    for row in rows:
-        if row.action != "keep":
-            continue
-        source = sources.get(row.source)
-        if source is None or source.skip:
-            raise ValueError(f"{row.source}: not found")
-        if not row.title.strip():
-            raise ValueError(f"{row.source}: title is empty")
 
 
 def apply(
     src: Path, word: Path, rows: list[Row], out: Path, force: bool = False
 ) -> str:
     sources = {source.name: source for source in read_sources(src, word)}
-    _check(rows, sources, out, force)
+    _prepare(src, rows, sources, out, force)
     out.mkdir(parents=True, exist_ok=True)
     written: dict[str, tuple[str, str]] = {}
     entries = []
@@ -135,21 +171,35 @@ def apply(
                 entries.append(Entry(row.source, note=f"same text as {first}"))
                 continue
             name, note = unique(name, set(written)), f"same name as {first}: check both"
-        content = f"Tags: {row.tags}\n{text}" if row.tags.strip() else text
+        song_tags = ", ".join(tag.strip() for tag in row.tags.split(",") if tag.strip())
+        content = f"Tags: {song_tags}\n{text}" if song_tags else text
         (out / name).write_bytes(content.encode())
         written[name.casefold()] = (row.source, text)
-        entries.append(Entry(row.source, name, source.encoding, changes, note))
+        entries.append(
+            Entry(row.source, name, source.encoding, changes, note, song_tags)
+        )
     return render(entries)
 
 
 def write_map(rows: list[Row], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8-sig", newline="") as file:
-        writer = csv.writer(file, delimiter=";")
-        writer.writerow(field.name for field in fields(Row))
+        writer = csv.writer(file)
+        writer.writerow(COLUMNS)
         writer.writerows(astuple(row) for row in rows)
 
 
 def read_map(path: Path) -> list[Row]:
-    with path.open(encoding="utf-8-sig", newline="") as file:
-        return [Row(**row) for row in csv.DictReader(file, delimiter=";")]
+    lines = path.read_text(encoding="utf-8-sig").splitlines(keepends=True)
+    header = lines[0] if lines else ""
+    delimiter = ";" if header.count(";") > header.count(",") else ","
+    reader = csv.reader(lines, delimiter=delimiter)
+    if next(reader, []) != COLUMNS:
+        raise ValueError(f"{path}: the columns must be {', '.join(COLUMNS)}")
+    rows = []
+    for values in reader:
+        if len(values) != len(COLUMNS):
+            count = len(values)
+            raise ValueError(f"{path}: line {reader.line_num} has {count} columns")
+        rows.append(Row(*values))
+    return rows

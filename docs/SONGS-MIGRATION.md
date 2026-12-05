@@ -22,7 +22,7 @@ The folder `accords/` has **381 files**: 377 `.txt`, 1 `.doc`, 1 `.docx`, 1 `.ht
 | Windows line endings, trailing spaces                                                                                      | most             | Yes: LF, trimmed                                                               |
 | **Empty files (0 bytes)**: `ni4ego-ne-govori-rock-ostrova.txt`, `splin-novie-lyidi.txt`                                    | 2                | **No**: there is nothing inside to recover. These 2 songs must be added again. |
 | `Songs.doc` (Word 97, 2001) with **12 songs** inside                                                                       | 1                | Yes: exported with Word, split into 12 files                                   |
-| `ДЗЫН ДЗЫ.docx` with _9-й вал_ and 3 more songs (also has Latin letters inside words)                                      | 1                | Yes: exported with Word, split into 4 files                                    |
+| `ДЗЫН ДЗЫ.docx` with _9-й вал_ and 5 more songs (also has Latin letters inside words)                                      | 1                | Yes: exported with Word, split into 6 files (one break added by hand)          |
 | `url.htm` (a Google redirect to a greeting-card site), greeting-card `.gif`                                                | 2                | Not songs → skipped                                                            |
 
 File dates: 2001–2018 → 339 files, 2021–2026 → 38 files (used for `old` / `new`).
@@ -72,7 +72,7 @@ File dates: 2001–2018 → 339 files, 2021–2026 → 38 files (used for `old` 
   | `Ghjuekrf gj Jltcct.txt` (typed with the wrong keyboard layout) | `Прогулка по Одессе.txt` (artist added if known) |
   | `Cнежинка.txt` (Latin `C`)                                      | `Снежинка.txt`                                   |
 
-- Junk removed: `(3)`, `Текстовый документ`, `-netflix`, site names.
+- Junk removed: `(3)`, `Текстовый документ`, `-netflix`.
 - Wrong keyboard layout: an all-Latin name of 6+ letters with under 25 % vowels that has 30 % or more
   after switching to the Russian layout (`Ghjuekrf gj Jltcct`; English names stay).
 - If the artist is unknown: `Title.txt` (the app shows the song without an artist).
@@ -106,9 +106,9 @@ can get both language tags. Tags are written as the first line of the file
 ## 5. How the script is used
 
 ```text
-1. scan   →  .work/songs-map.csv   (one row per song: source; artist; title; tags; action; notes)
+1. scan   →  .work/songs-map.csv   (one row per song: source, artist, title, tags, action, notes)
 2. Claude fills in artist/title (song's own language) and checks christmas candidates
-3. You review the CSV (Excel or VS Code; UTF-8, ";"-separated) and change anything you like
+3. You review the CSV (VS Code or Excel; UTF-8, comma-separated) and change anything you like
 4. apply  →  new folder  ../accords-songs/   +   .work/report.md   (every change, per file)
 5. You check the report and a few songs, then the folder is pushed to the private repo
 ```
@@ -122,16 +122,21 @@ python -m songs_prep apply ../accords --map ../.work/songs-map.csv --out ../../a
 
 `action` column: `keep` (default) · `skip` (not a song) · `duplicate` (same song as another row).
 
-- `scan` proposes artist and title from the file name (or the first line), the tags, and `duplicate` for a second
-  file with the same text. `notes` has the song's first line and `christmas: check`.
+- `scan` proposes artist and title from the file name (or the first text line), the tags, and `duplicate` for a
+  second file with the same text. `notes` has the song's first line and `christmas: check`.
 - Word songs come from `.work/word/<file>.txt` and are named `Songs.doc #3` in `source`. A new song starts
-  after 2+ blank lines, unless the next line is chords (then it is the same song).
+  after 3+ blank lines, or after 2 when the next line is not chords. Where a song starts with no blank line
+  before it, add 3 blank lines in the exported text by hand.
+- `apply` reads `,` or `;` (Excel saves with the separator of the PC's region). Excel can turn values like `1-2`
+  into dates, so check such titles or edit the file in VS Code.
+- `apply` checks every row first: the action is one of the three above, every file is in the CSV, and the
+  new name is not empty and at most 200 characters.
 - `apply` follows the CSV order: when a name is already used, the same text is skipped and a different text
-  is written as `… (2).txt`; both cases are in the report.
+  is written as `… (2).txt`; both cases are in the report, with each song's `Tags:` line and changed words.
 
 **Safety**
 
-- The original folder `accords/` is only read.
+- The original folder `accords/` is only read; `--out` must be outside it.
 - `apply` refuses to write into a folder that is not empty; `--force` deletes its `.txt` files first
   (hidden entries like `.git` are kept).
 - It can be re-run as often as needed after editing the CSV.
