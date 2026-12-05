@@ -149,6 +149,14 @@ describe("changes on the phone", () => {
     expect(await phone()).toMatchObject({ "Ранок.txt": "synced: mine" });
   });
 
+  it("gives up on a request after 30 seconds", async () => {
+    const timeout = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(AbortSignal.abort());
+    expect(await run()).toBe("offline");
+    expect(timeout).toHaveBeenCalledWith(30_000);
+  });
+
   it("skips a song the server refuses and uploads the rest", async () => {
     await run();
     await songs().create("con.txt", "bad name");
@@ -164,7 +172,10 @@ describe("changes on the phone", () => {
     );
     expect(await run()).toBe("synced");
     expect(pc().read("Нова.txt")).toBe("new");
-    expect(await songs().get("con.txt")).toMatchObject({ state: "new" });
+    expect((await songs().outbox()).map((song) => song.path)).toEqual([
+      "con.txt",
+      "Велика.txt",
+    ]);
   });
 });
 

@@ -183,6 +183,7 @@ Store `songs`, key = `path`:
 `modified`, `new`, `deleted` together form the **outbox**: changes waiting for upload, oldest first.
 
 - Deleting a song that was never uploaded forgets it; any other song stays as `deleted` (hidden) until the delete is uploaded.
+  A song in `conflict` is an exception: deleting it drops only the phone's version (section 6.2).
 - Making a song again before its delete is uploaded is an edit (`modified`, same `baseSha`).
 - Saving a song in `conflict` keeps the conflict and GitHub's version until it is resolved.
 
@@ -279,8 +280,11 @@ Later syncs usually = 1 list request and nothing else.
 ### 6.2 Save an edit
 
 1. The editor remembers the `rev` and `baseSha` of the text it shows.
-2. Save picks the `baseSha`: if the song's `rev` is still the editor's one, the song's current `baseSha`
+2. Save picks the `baseSha`: if the song's `rev` and text are still the editor's, the song's current `baseSha`
    (it already includes the editor's own earlier uploads); if a sync pulled a newer version meanwhile, the editor's remembered one.
+   A change made on this phone that the editor has not seen (another tab: an edit not yet uploaded, or a delete) is never
+   saved over: the save is refused and the editor keeps its text. A song forgotten because it was deleted on GitHub is saved
+   again from the editor's copy.
    Then it writes to IndexedDB: `state=new` while there is no `baseSha` yet, otherwise `modified`; `rev + 1` → the UI updates at once.
    The change is now safe on this device until it is uploaded.
 3. If online: upload right away (same as the push step above). If offline: stays in the outbox, badge "not uploaded".
@@ -293,7 +297,8 @@ Later syncs usually = 1 list request and nothing else.
      comes back with the PC's version, unless that version is the phone's own (an answer was lost), which is then deleted.
      Deleting a song in conflict drops only the phone's version; delete it again to delete it on GitHub too.
    - A song the server refuses (`400` or `413`: a bad name or too large) stays waiting; the other songs are still uploaded.
-   - A song deleted or forgotten while it is open in the editor is saved again from the editor's copy, so no text is lost.
+   - A song deleted on GitHub while it is open in the editor is saved again from the editor's copy, so no text is lost;
+     the upload then ends in a conflict with GitHub's side deleted.
 5. `ok` → `baseSha` = the sha GitHub returned (`null` after a delete). If the song still holds what was uploaded (same `rev` and text), it is `synced`
    (or forgotten after a delete). Otherwise the newer change stays in the outbox with that `baseSha` and is uploaded next:
    - an edit is `modified`, or `new` when `baseSha` is `null` (the song was made again while its delete was being uploaded);
@@ -306,7 +311,8 @@ API answers 401 → the app shows the login screen **without** clearing local so
 After login the sync continues where it stopped.
 
 A sync ends with one of: `synced`, `offline` (no answer), `login` (401), or `unavailable` (GitHub down, or an answer
-that cannot be read); the songs and the outbox are kept in every case.
+that cannot be read); the songs and the outbox are kept in every case. A request gives up after 30 s (offline), so a stalled
+one cannot hold the sync lock; a write the server still finished is then caught by the lost-answer rules (section 5).
 
 ### 6.4 Search keystroke
 

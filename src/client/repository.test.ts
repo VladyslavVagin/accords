@@ -454,7 +454,7 @@ describe("conflicts", () => {
     await songs().remove("Ранок.txt");
     await songs().conflicted(await first(), { sha: B, text: "mine" });
     expect(await songs().outbox()).toEqual([
-      expect.objectContaining({ baseSha: B, state: "deleted" }),
+      expect.objectContaining({ baseSha: B, state: "deleted", rev: 4 }),
     ]);
   });
 });
@@ -471,7 +471,7 @@ describe("saving a song that changed under the editor", () => {
     });
   });
 
-  it("saves a song forgotten or deleted meanwhile from the editor's copy", async () => {
+  it("saves a song forgotten meanwhile from the editor's copy", async () => {
     await db.put("songs", synced("Ранок.txt", "Am"));
     const opened = (await songs().get("Ранок.txt"))!;
     await songs().forget(opened);
@@ -482,14 +482,18 @@ describe("saving a song that changed under the editor", () => {
       rev: 2,
       updatedAt: 1000,
     });
-    await songs().save("Ранок.txt", "again");
+  });
+
+  it("never saves over a change on this phone the editor has not seen", async () => {
+    await db.put("songs", synced("Ранок.txt", "Am"));
+    const opened = (await songs().get("Ранок.txt"))!;
+    await songs().save("Ранок.txt", "other tab");
+    expect(await songs().save("Ранок.txt", "mine", opened)).toBeUndefined();
     await songs().remove("Ранок.txt");
-    expect(await songs().save("Ранок.txt", "back", opened)).toMatchObject({
-      baseSha: SHA,
-      state: "modified",
-      text: "back",
-      rev: 5,
-    });
+    expect(await songs().save("Ранок.txt", "mine", opened)).toBeUndefined();
+    expect(await songs().outbox()).toEqual([
+      expect.objectContaining({ state: "deleted", text: "other tab" }),
+    ]);
   });
 });
 

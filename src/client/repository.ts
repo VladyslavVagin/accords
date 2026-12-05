@@ -83,18 +83,19 @@ export function repository(db: Db) {
         return song;
       }),
 
-    // seen is the song as the editor last had it. If the song changed since (a pull), the
+    // seen is the song as the editor last had it. If a pull changed the song since, the
     // editor's base stays, so the upload ends in a conflict instead of overwriting.
-    // A song forgotten or deleted meanwhile is saved again from the editor's copy.
+    // A change made on this phone that the editor has not seen (another tab) is never
+    // saved over: the save is refused. A song forgotten because it was deleted on GitHub
+    // is saved again from the editor's copy.
     save: (path: string, text: string, seen?: LocalSong) =>
       change(db, async (store) => {
-        const stored = await store.get(path);
-        const song = stored && stored.state !== "deleted" ? stored : seen;
-        if (!song) return undefined;
-        const baseSha =
-          !seen || unchanged(song, seen) ? song.baseSha : seen.baseSha;
-        const rev = Math.max(song.rev, stored?.rev ?? 0);
-        const saved = edited({ ...song, baseSha, rev }, text);
+        const song = (await store.get(path)) ?? seen;
+        if (!song || song.state === "deleted") return undefined;
+        const current = !seen || unchanged(song, seen);
+        if (!current && song.state !== "synced") return undefined;
+        const baseSha = current ? song.baseSha : seen!.baseSha;
+        const saved = edited({ ...song, baseSha }, text);
         await store.put(saved);
         return saved;
       }),
@@ -140,7 +141,7 @@ export function repository(db: Db) {
         if (!remote) return store.delete(sent.path);
         // GitHub's newer version is the phone's own (an answer was lost), so delete it.
         if (remote.text === song.text) {
-          return store.put({ ...song, baseSha: remote.sha });
+          return store.put(changed(song, "deleted", remote.sha));
         }
         await store.put(changed(song, "synced", remote.sha, remote.text));
       }),
