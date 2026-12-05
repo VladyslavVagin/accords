@@ -1,0 +1,12 @@
+# Private song files: they go to the private repo `accords-songs`, never into this repo
+/accords/
+
+# Work files of the song migration script (contain song names)
+/.work/
+
+# Personal Claude Code settings
+.claude/settings.local.json
+
+# Secrets
+.env*
+!.env.example
