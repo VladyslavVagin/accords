@@ -47,7 +47,11 @@ async function call(method: string, path: string, body?: object) {
 
 async function json<T>(response: Response): Promise<T> {
   if (!response.ok) throw new GitHubError(response.status);
-  return response.json() as Promise<T>;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new GitHubError(response.status, "GitHub's answer could not be read");
+  }
 }
 
 // Old songs from a PC may be UTF-16 or Windows-1251 rather than UTF-8.
@@ -94,7 +98,11 @@ export async function readBlob(sha: string) {
 export async function readFile(path: string) {
   const branch = encodeURIComponent(config().GITHUB_BRANCH);
   const response = await call("GET", `${contents(path)}?ref=${branch}`);
-  if (response.status === 404) return null;
+  if (response.status === 404) {
+    // GitHub answers 404 for a missing branch or repository too; only then is it trouble.
+    await json(await call("GET", `/git/trees/${branch}`));
+    return null;
+  }
   const file = await json<{ sha: string; content: string }>(response);
   return { sha: file.sha, text: fromBase64(file.content) };
 }

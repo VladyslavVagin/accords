@@ -57,9 +57,10 @@ describe("GitHub calls", () => {
       text: "Am\nРанок\n",
     });
     expect(await readFile("Нема.txt")).toBeNull();
-    expect(state.calls.at(-1)?.path).toBe(
+    expect(state.calls.slice(-2).map((call) => call.path)).toEqual([
       `/contents/${encodeURIComponent("Нема.txt")}?ref=main`,
-    );
+      "/git/trees/main",
+    ]);
   });
 
   it("saves, creates and deletes on the branch", async () => {
@@ -170,6 +171,13 @@ describe("GitHub trouble", () => {
       expect(await failure()).toEqual(new GitHubError(status));
       expect(calls).toBe(1);
     }
+  });
+
+  it("treats an answer that cannot be read as GitHub trouble", async () => {
+    server.use(
+      http.get(`${REPO_API}/git/trees/*`, () => new HttpResponse("<html>")),
+    );
+    expect(await failure()).toBeInstanceOf(GitHubError);
   });
 
   it("refuses a file list GitHub cut short", async () => {

@@ -194,6 +194,49 @@ describe("saving songs", () => {
   });
 });
 
+describe("songs gone from GitHub", () => {
+  it("answers a conflict with nothing when the song was deleted on GitHub", async () => {
+    const baseSha = await shaOf("Ранок.txt");
+    await remove(call("DELETE", { path: "Ранок.txt", baseSha }));
+    const [status, body] = await json(
+      await save(call("PUT", { path: "Ранок.txt", text: "mine", baseSha })),
+    );
+    expect(status).toBe(409);
+    expect(body).toMatchObject({ error: "conflict", remote: null });
+  });
+
+  it("answers 502, not 'deleted', when the branch or repository is missing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const baseSha = await shaOf("Ранок.txt");
+    server.use(
+      http.all(`${REPO_API}/*`, () =>
+        HttpResponse.json({ message: "Not Found" }, { status: 404 }),
+      ),
+    );
+    const song = { path: "Ранок.txt", baseSha };
+    expect((await remove(call("DELETE", song))).status).toBe(502);
+    expect((await save(call("PUT", { ...song, text: "mine" }))).status).toBe(
+      502,
+    );
+  });
+
+  it("tries only once more while GitHub keeps refusing", async () => {
+    let puts = 0;
+    server.use(
+      http.put(`${REPO_API}/contents/*`, () => {
+        puts++;
+        return HttpResponse.json({}, { status: 409 });
+      }),
+    );
+    const baseSha = await shaOf("Ранок.txt");
+    const answer = await save(
+      call("PUT", { path: "Ранок.txt", text: "mine", baseSha }),
+    );
+    expect(answer.status).toBe(409);
+    expect(puts).toBe(2);
+  });
+});
+
 describe("deleting songs", () => {
   it("deletes a song, also one that is already gone", async () => {
     const baseSha = await shaOf("Ранок.txt");
@@ -292,7 +335,7 @@ describe("refusals", () => {
     expect((await save(call("PUT", song))).status).toBe(200);
   });
 
-  it("names a missing setting instead of blaming GitHub", async () => {
+  it("fails with the name of a missing setting", async () => {
     vi.stubEnv("GITHUB_TOKEN", "");
     await expect(list(call("GET"))).rejects.toThrow("GITHUB_TOKEN");
   });

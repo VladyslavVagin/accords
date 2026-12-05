@@ -21,6 +21,7 @@ const safePart = (part: string) =>
 
 export const isSafeSongPath = (path: string) =>
   path.length <= 200 &&
+  path.isWellFormed() &&
   path.normalize("NFC") === path &&
   /[^/]\.txt$/.test(path) &&
   path.split("/").every(safePart);

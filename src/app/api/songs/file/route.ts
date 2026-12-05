@@ -7,7 +7,7 @@ import {
   type WriteOutcome,
 } from "@/server/songs-service";
 
-const written = (
+const answerWrite = (
   outcome: WriteOutcome,
   done: (sha: string | null) => Response,
 ) =>
@@ -28,7 +28,7 @@ export async function PUT(request: Request) {
   const body = await readBody(request, saveRequest);
   if (body instanceof Response) return body;
   return answer("PUT /api/songs/file", async () =>
-    written(await saveSong(body.path, body.text, body.baseSha), (sha) =>
+    answerWrite(await saveSong(body.path, body.text, body.baseSha), (sha) =>
       Response.json({ sha }),
     ),
   );
@@ -40,7 +40,7 @@ export async function DELETE(request: Request) {
   const body = await readBody(request, deleteRequest);
   if (body instanceof Response) return body;
   return answer("DELETE /api/songs/file", async () =>
-    written(
+    answerWrite(
       await deleteSong(body.path, body.baseSha),
       () => new Response(null, { status: 204 }),
     ),

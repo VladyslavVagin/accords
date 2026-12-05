@@ -58,6 +58,7 @@ describe("song names", () => {
     const bad = [
       "Ранок",
       "Ранок.TXT",
+      `${String.fromCharCode(0xd800)}.txt`,
       ".txt",
       "old/.txt",
       "/Ранок.txt",
