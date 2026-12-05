@@ -1,5 +1,10 @@
 import "client-only";
-import { type DBSchema, type IDBPDatabase, openDB } from "idb";
+import {
+  type DBSchema,
+  type IDBPDatabase,
+  type IDBPObjectStore,
+  openDB,
+} from "idb";
 import type { SongText } from "@/shared/api";
 
 export type SongState = "synced" | "modified" | "new" | "deleted" | "conflict";
@@ -19,6 +24,12 @@ interface AccordsDb extends DBSchema {
 }
 
 export type Db = IDBPDatabase<AccordsDb>;
+export type SongStore = IDBPObjectStore<
+  AccordsDb,
+  ["songs"],
+  "songs",
+  "readwrite"
+>;
 
 // Each version only adds to the one before, so a phone upgrades from any older version.
 export async function openDb() {

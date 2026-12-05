@@ -23,7 +23,12 @@ const filters = z.object({
 const prefs = z.object({
   favorites: z.array(z.string()).catch([]),
   recent: z.array(z.string()).catch([]),
-  songs: z.record(z.string(), song).catch({}),
+  songs: z
+    .record(
+      z.string(),
+      song.catch(() => song.parse({})),
+    )
+    .catch({}),
   theme: z.enum(["auto", "dark", "light"]).catch("auto"),
   textSize: z.number().catch(18),
   filters: filters.catch(() => filters.parse({})),

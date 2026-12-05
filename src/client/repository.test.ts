@@ -28,6 +28,7 @@ beforeEach(async () => {
 afterEach(() => {
   db.close();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("the songs store", () => {
@@ -66,10 +67,49 @@ describe("new songs", () => {
     expect(await songs().create("Ранок.txt", "C")).toBe(false);
     await db.put("songs", synced("Вечір.txt", "Dm"));
     expect(await songs().create("Вечір.txt", "C")).toBe(false);
+    const remote = { sha: "b".repeat(40), text: "G" };
+    await db.put("songs", {
+      ...synced("Ніч.txt", "E"),
+      state: "conflict",
+      remote,
+    });
+    expect(await songs().create("Ніч.txt", "C")).toBe(false);
     expect((await songs().list()).map((song) => song.text).sort()).toEqual([
       "Am",
       "Dm",
+      "E",
     ]);
+  });
+
+  it("lets only one of two songs made at the same moment win", async () => {
+    const made = await Promise.all([
+      songs().create("Ранок.txt", "Am"),
+      songs().create("Ранок.txt", "C"),
+    ]);
+    expect(made).toEqual([true, false]);
+    expect(await songs().get("Ранок.txt")).toMatchObject({
+      text: "Am",
+      rev: 1,
+    });
+  });
+
+  it("answers only once a change is stored", async () => {
+    const transaction = IDBDatabase.prototype.transaction;
+    let stored = 0;
+    vi.spyOn(IDBDatabase.prototype, "transaction").mockImplementation(function (
+      this: IDBDatabase,
+      ...args: Parameters<typeof transaction>
+    ) {
+      const tx = transaction.apply(this, args);
+      tx.addEventListener("complete", () => stored++);
+      return tx;
+    });
+    await songs().create("Ранок.txt", "Am");
+    expect(stored).toBe(1);
+    await songs().save("Ранок.txt", "C");
+    expect(stored).toBe(2);
+    await songs().remove("Ранок.txt");
+    expect(stored).toBe(3);
   });
 });
 
@@ -138,6 +178,7 @@ describe("deleting", () => {
       updatedAt: 1000,
     };
     expect(await songs().list()).toEqual([]);
+    expect(await songs().get("Ранок.txt")).toBeUndefined();
     expect(await songs().outbox()).toEqual([deleted]);
   });
 

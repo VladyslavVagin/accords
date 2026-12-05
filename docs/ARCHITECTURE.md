@@ -286,8 +286,11 @@ Later syncs usually = 1 list request and nothing else.
 4. GitHub checks `baseSha`: if the file changed on the PC meanwhile (even if a background sync already pulled it),
    the answer is `409` → `conflict` → banner in the song: **Keep mine** (upload again with GitHub's sha) / **Use GitHub version**.
    Never a silent overwrite.
-5. `ok` → `baseSha` = new sha; `synced` only if no newer save happened during the upload (`rev` unchanged),
-   otherwise it becomes `modified` (also a new song, now that it has a `baseSha`) and the newer text is uploaded next.
+5. `ok` → `baseSha` = the sha GitHub returned (`null` after a delete). If `rev` is unchanged, the song is `synced`
+   (or forgotten after a delete). Otherwise the newer change stays in the outbox with that `baseSha` and is uploaded next:
+   - an edit is `modified`, or `new` when `baseSha` is `null` (the song was made again after its delete was uploaded);
+   - a delete stays `deleted`, or is forgotten when `baseSha` is `null`;
+   - a song that is gone (a new song deleted during its first upload) is stored as `deleted` with the new `baseSha`.
 
 ### 6.3 Login expired
 

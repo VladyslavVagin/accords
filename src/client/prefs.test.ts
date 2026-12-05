@@ -51,13 +51,21 @@ describe("preferences", () => {
     const stored = JSON.stringify({
       favorites: ["Ранок.txt"],
       theme: "purple",
-      songs: { "Ранок.txt": { transpose: "x", fitWidth: true } },
+      songs: {
+        "Ранок.txt": { transpose: "x", fitWidth: true },
+        "Вечір.txt": { transpose: 2 },
+        "Ніч.txt": null,
+      },
       filters: { tags: ["old"], recent: 1 },
     });
     expect(readPrefs(memory(stored))).toEqual({
       ...DEFAULTS,
       favorites: ["Ранок.txt"],
-      songs: { "Ранок.txt": { transpose: 0, scrollSpeed: 1, fitWidth: true } },
+      songs: {
+        "Ранок.txt": { transpose: 0, scrollSpeed: 1, fitWidth: true },
+        "Вечір.txt": { transpose: 2, scrollSpeed: 1, fitWidth: false },
+        "Ніч.txt": { transpose: 0, scrollSpeed: 1, fitWidth: false },
+      },
       filters: { ...DEFAULTS.filters, tags: ["old"] },
     });
   });
