@@ -6,6 +6,7 @@ const githubPort = 3101;
 export default defineConfig({
   testDir: "tests/e2e",
   testMatch: "**/*.spec.ts",
+  reporter: [["list"], ["html", { open: "never" }]],
   use: { baseURL: `http://localhost:${appPort}` },
   projects: [
     { name: "iphone", use: { ...devices["iPhone 15"] } },
@@ -19,7 +20,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "node tests/e2e/fake-github/main.ts",
+      command: "npm run fake-github",
       url: `http://localhost:${githubPort}/`,
       env: { PORT: String(githubPort) },
     },

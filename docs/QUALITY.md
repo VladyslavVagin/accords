@@ -76,19 +76,19 @@ The app is deployed to production only from `main`, and `main` only accepts chan
 
 ### Makefile: one short command per task
 
-| Command          | What it runs                                                                                      |
-| ---------------- | ------------------------------------------------------------------------------------------------- |
-| `make install`   | `npm ci`, Python dev tools, Playwright browsers                                                   |
-| `make dev`       | The app locally against the fake GitHub server (no real token needed)                             |
-| `make lint`      | EditorConfig, Prettier check, ESLint, markdownlint, Ruff                                          |
-| `make typecheck` | TypeScript + mypy                                                                                 |
-| `make arch`      | Architecture import rules (dependency-cruiser)                                                    |
-| `make test`      | All fast tests: Vitest (unit, integration, component, benchmarks) + pytest, with coverage         |
-| `make e2e`       | Playwright end-to-end (iPhone WebKit, Desktop Chromium), report on failure                        |
-| `make check`     | lint + typecheck + arch + test + build: **run before every push**                                 |
-| `make ci`        | check + e2e: all tests and checks of CI (CI additionally runs actionlint, gitleaks and npm audit) |
-| `make fix`       | Auto-fix formatting and lint problems                                                             |
-| `make help`      | List all commands                                                                                 |
+| Command          | What it runs                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `make install`   | `npm ci`, Python dev tools, Playwright browsers                                                                     |
+| `make dev`       | The app locally against the fake GitHub server (no real token needed)                                               |
+| `make lint`      | EditorConfig, Prettier check, ESLint, markdownlint, Ruff                                                            |
+| `make typecheck` | TypeScript + mypy                                                                                                   |
+| `make arch`      | Architecture import rules (dependency-cruiser)                                                                      |
+| `make test`      | All fast tests: Vitest (unit, integration, component, benchmarks) + pytest, with coverage                           |
+| `make e2e`       | Production build, then Playwright end-to-end (iPhone WebKit, Desktop Chromium), HTML report in `playwright-report/` |
+| `make check`     | lint + typecheck + arch + test + build: **run before every push**                                                   |
+| `make ci`        | check + e2e: all tests and checks of CI (CI additionally runs actionlint, gitleaks and npm audit)                   |
+| `make fix`       | Auto-fix formatting and lint problems                                                                               |
+| `make help`      | List all commands                                                                                                   |
 
 The Makefile only calls npm scripts and Python tools, so the same commands work on the PC
 (GNU Make installed with winget) and in GitHub Actions.
@@ -122,7 +122,7 @@ push / pull request
         ├──► lint        make lint · make typecheck · make arch · actionlint                     (~1 min)
         ├──► unit        make test (vitest + pytest, coverage, benchmarks)                       (~1 min)
         ├──► security    gitleaks · npm audit                                                   (<1 min)
-        └──► e2e         make build · make e2e (fake GitHub, iPhone WebKit, Desktop Chromium,
+        └──► e2e         make e2e (build, fake GitHub, iPhone WebKit, Desktop Chromium,
                          axe accessibility) · screenshots + report as artifacts                   (~4 min)
                      │
                      ▼
