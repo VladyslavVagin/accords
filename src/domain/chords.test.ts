@@ -47,6 +47,8 @@ describe("chord recognition", () => {
     expect(analyzeLine("Ой у полі тихо").kind).toBe("text");
     expect(analyzeLine("Tags: ukrainian").kind).toBe("text");
     expect(analyzeLine("Capo: 2").kind).toBe("text");
+    expect(analyzeLine("one two three four: Am").kind).toBe("chords");
+    expect(analyzeLine("one two three four five: Am").kind).toBe("text");
     expect(analyzeLine("   ").kind).toBe("empty");
   });
 
@@ -130,6 +132,8 @@ describe("transpose a chord", () => {
     expect(transposeChord("Bb", 1, H)).toBe("H");
     expect(transposeChord("C", -2, H)).toBe("B");
     expect(transposeChord("C/H", 2, H)).toBe("D/C#");
+    expect(transposeChord("F/B", 1, H)).toBe("F#/H");
+    expect(transposeChord("Eb", 1, { hMode: true, useFlats: true })).toBe("E");
   });
 
   it("leaves anything that is not a chord", () => {

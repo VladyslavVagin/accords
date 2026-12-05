@@ -108,14 +108,15 @@ const STEP_OF: Record<string, number> = {
   H: 11,
 };
 
-const lines = (text: string) => text.replace(/\r\n?/g, "\n").split("\n");
+export const splitLines = (text: string) =>
+  text.replace(/\r\n?/g, "\n").split("\n");
 
 // H notation: H is B and a bare B is B flat.
 export function detectNotation(text: string): Notation {
   let hMode = false;
   let flats = 0;
   let sharps = 0;
-  for (const chord of lines(text).flatMap(lineChords)) {
+  for (const chord of splitLines(text).flatMap(lineChords)) {
     const [, root, accidental, , bass, bassAccidental] = CHORD.exec(chord)!;
     if (root === "H" || bass === "H") hMode = true;
     for (const sign of [accidental, bassAccidental]) {
@@ -152,8 +153,9 @@ export function transposeLine(
   steps: number,
   notation: Notation,
 ): string {
+  if (!steps) return line;
   const info = analyzeLine(line);
-  if (!steps || info.kind !== "chords") return line;
+  if (info.kind !== "chords") return line;
   let out = "";
   for (const token of info.tokens) {
     const text = token.parts
@@ -167,7 +169,7 @@ export function transposeLine(
   return out;
 }
 
-function expandTabs(line: string): string {
+export function expandTabs(line: string): string {
   let out = "";
   for (const char of line) {
     out += char === "\t" ? " ".repeat(8 - (out.length % 8)) : char;
@@ -178,10 +180,10 @@ function expandTabs(line: string): string {
 export function transposeText(text: string, steps: number): string {
   if (!steps) return text;
   const notation = detectNotation(text);
-  return lines(text)
+  return splitLines(text)
     .map((line) => transposeLine(expandTabs(line), steps, notation))
     .join("\n");
 }
 
 export const firstChord = (text: string): string | null =>
-  lines(text).flatMap(lineChords)[0] ?? null;
+  splitLines(text).flatMap(lineChords)[0] ?? null;
