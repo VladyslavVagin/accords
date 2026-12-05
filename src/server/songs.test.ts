@@ -220,7 +220,8 @@ describe("songs gone from GitHub", () => {
     );
   });
 
-  it("tries only once more while GitHub keeps refusing", async () => {
+  it("tries only once more, then blames GitHub while the song is unchanged there", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     let puts = 0;
     server.use(
       http.put(`${REPO_API}/contents/*`, () => {
@@ -232,7 +233,7 @@ describe("songs gone from GitHub", () => {
     const answer = await save(
       call("PUT", { path: "Ранок.txt", text: "mine", baseSha }),
     );
-    expect(answer.status).toBe(409);
+    expect(answer.status).toBe(502);
     expect(puts).toBe(2);
   });
 });

@@ -3,6 +3,7 @@ import type { SongRef, SongText } from "@/shared/api";
 import { config } from "./config";
 import {
   deleteFile,
+  GitHubError,
   listFiles,
   readBlob,
   readFile,
@@ -59,10 +60,10 @@ async function write(
     if (result.ok) return { sha: result.sha };
     const remote = await readFile(path);
     if ((remote?.text ?? null) === ours) return { sha: remote?.sha ?? null };
-    // The file is untouched, so another commit moved the branch at the same moment.
-    const untouched = (remote?.sha ?? null) === baseSha;
-    if (result.status === 409 && untouched && attempt === 0) continue;
-    return { conflict: remote };
+    if ((remote?.sha ?? null) !== baseSha) return { conflict: remote };
+    // Untouched: another commit moved the branch at the same moment, so try once more.
+    if (result.status === 409 && attempt === 0) continue;
+    throw new GitHubError(result.status);
   }
 }
 
