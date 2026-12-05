@@ -1,5 +1,16 @@
 import "client-only";
-import type { SongRef, SongText } from "@/shared/api";
+import { z } from "zod";
+import {
+  conflictAnswer,
+  savedAnswer,
+  type SongText,
+  songsAnswer,
+  textsAnswer,
+} from "@/shared/api";
+
+// A stalled request would otherwise hold the sync lock in every tab.
+const TIMEOUT = 30_000;
+const errorAnswer = z.object({ message: z.string() });
 
 // status 0: no answer at all (offline).
 export class ApiError extends Error {
@@ -14,50 +25,48 @@ export class ApiError extends Error {
 export type WriteAnswer =
   { sha: string | null } | { conflict: SongText | null };
 
-async function call(method: string, path: string, body?: object) {
+const body = (response: Response) => response.json().catch(() => null);
+
+async function read<T>(response: Response, schema: z.ZodType<T>) {
+  const answer = schema.safeParse(await body(response));
+  if (answer.success) return answer.data;
+  throw new ApiError(response.status, "The server's answer could not be read.");
+}
+
+async function call(method: string, path: string, json?: object) {
   const response = await fetch(new URL(path, location.origin), {
     method,
-    headers: body ? { "content-type": "application/json" } : {},
-    body: body && JSON.stringify(body),
+    headers: json ? { "content-type": "application/json" } : {},
+    body: json && JSON.stringify(json),
+    signal: AbortSignal.timeout(TIMEOUT),
   }).catch(() => {
     throw new ApiError(0, "No connection to the server.");
   });
   if (response.ok || response.status === 409) return response;
-  const { message } = await read<{ message?: string }>(response).catch(() => ({
-    message: undefined,
-  }));
+  const error = errorAnswer.safeParse(await body(response));
   throw new ApiError(
     response.status,
-    message ?? `The server answered ${response.status}.`,
+    error.success
+      ? error.data.message
+      : `The server answered ${response.status}.`,
   );
 }
 
-const read = <T>(response: Response): Promise<T> =>
-  response.json().catch(() => {
-    throw new ApiError(
-      response.status,
-      "The server's answer could not be read.",
-    );
-  });
-
 export async function listSongs() {
-  return (await read<{ songs: SongRef[] }>(await call("GET", "/api/songs")))
-    .songs;
+  return (await read(await call("GET", "/api/songs"), songsAnswer)).songs;
 }
 
 export async function readSongs(shas: string[]) {
   const response = await call("POST", "/api/songs/batch", { shas });
-  return (await read<{ songs: SongText[] }>(response)).songs;
+  return (await read(response, textsAnswer)).songs;
 }
 
 async function written(response: Response): Promise<WriteAnswer> {
   if (response.status === 204) return { sha: null };
   if (response.status === 409) {
-    return {
-      conflict: (await read<{ remote: SongText | null }>(response)).remote,
-    };
+    return { conflict: (await read(response, conflictAnswer)).remote };
   }
-  return { sha: (await read<{ sha: string }>(response)).sha };
+  return { sha: (await read(response, savedAnswer)).sha };
 }
 
 export const saveSong = async (

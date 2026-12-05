@@ -58,6 +58,15 @@ describe("reading songs", () => {
     ]);
   });
 
+  it("leaves out songs whose names it could not save", async () => {
+    state.github.pc.edit("What?.txt", "Am");
+    state.github.pc.edit("CON.txt", "Am");
+    expect((await songs()).map((song) => song.path)).toEqual([
+      "old/Old.txt",
+      "Ранок.txt",
+    ]);
+  });
+
   it("works inside the songs folder only", async () => {
     vi.stubEnv("SONGS_FOLDER", "old");
     expect(await songs()).toEqual([

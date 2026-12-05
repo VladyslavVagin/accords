@@ -141,13 +141,27 @@ describe("changes on the phone", () => {
     server.resetHandlers();
     server.use(http.get(`${APP}/api/songs`, () => new HttpResponse("<html>")));
     expect(await run()).toBe("unavailable");
+    server.resetHandlers();
+    server.use(
+      http.get(`${APP}/api/songs`, () => HttpResponse.json({ songs: "x" })),
+    );
+    expect(await run()).toBe("unavailable");
     expect(await phone()).toMatchObject({ "Ранок.txt": "synced: mine" });
   });
 
   it("skips a song the server refuses and uploads the rest", async () => {
     await run();
     await songs().create("con.txt", "bad name");
+    await songs().create("Велика.txt", "too large");
     await songs().create("Нова.txt", "new");
+    server.use(
+      http.put(`${APP}/api/songs/file`, async ({ request }) =>
+        ((await request.clone().json()) as { path: string }).path ===
+        "Велика.txt"
+          ? new HttpResponse("Request Entity Too Large", { status: 413 })
+          : forward(request),
+      ),
+    );
     expect(await run()).toBe("synced");
     expect(pc().read("Нова.txt")).toBe("new");
     expect(await songs().get("con.txt")).toMatchObject({ state: "new" });
@@ -249,6 +263,23 @@ describe("changes while a sync runs", () => {
     expect(await run()).toBe("synced");
     expect(pc().read("Ранок.txt")).toBe("v2");
     expect(await phone()).toMatchObject({ "Ранок.txt": "synced: v2" });
+  });
+
+  it("uploads a new song made again during its first upload", async () => {
+    await songs().create("Нова.txt", "v1");
+    server.use(
+      http.put(
+        `${APP}/api/songs/file`,
+        async ({ request }) => {
+          await songs().remove("Нова.txt");
+          await songs().create("Нова.txt", "v2");
+          return forward(request);
+        },
+        { once: true },
+      ),
+    );
+    expect(await run()).toBe("synced");
+    expect(pc().read("Нова.txt")).toBe("v2");
   });
 
   it("saves twice from the same editor without a false conflict", async () => {

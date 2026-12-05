@@ -208,6 +208,7 @@ All requests except `/api/login` need the login cookie: every Route Handler star
 Bodies are JSON, checked with zod.
 Errors: `{ "error": "<code>", "message": "<text for humans>" }`; any route answers 502 `github_unavailable` when GitHub refuses or is down.
 Song paths in the API are inside `SONGS_FOLDER` (`old/Song.txt`); the server adds the folder when it talks to GitHub.
+The list leaves out files whose names break the path rules below, since the API could not save them; rename them on the PC.
 
 | Method and path          | Request                           | Success                                  | Errors                                                   |
 | ------------------------ | --------------------------------- | ---------------------------------------- | -------------------------------------------------------- |
@@ -261,7 +262,7 @@ Phone (sync-engine)                     Server                      GitHub
   │ lock "accords-sync" (Web Locks: one sync at a time, also across tabs)
   │── push outbox, one at a time ──────►│── contents API + sha ─────►│
   │◄── ok {sha}  or  409 + remote ──────│◄───────────────────────────│
-  │   ok → baseSha=sha, state=synced only if rev unchanged;  409 → state=conflict, remote saved
+  │   ok → baseSha=sha, state=synced only if rev and text unchanged;  409 → state=conflict, remote saved
   │── GET /api/songs ──────────────────►│── git/trees ──────────────►│
   │◄── [{path, sha}] ───────────────────│◄───────────────────────────│
   │   compare with local: new or changed sha (only songs in state=synced)
@@ -289,8 +290,10 @@ Later syncs usually = 1 list request and nothing else.
    - **Keep mine**: uploads the phone's text over GitHub's version (as a new song if it was deleted there).
    - **Use GitHub version**: takes GitHub's text, or forgets the song if it was deleted there.
    - **A delete never wins over a newer version on GitHub**: a song deleted on the phone but edited on the PC
-     comes back with the PC's version. Deleting a song while it is in conflict deletes GitHub's version, which the user has seen.
-   - A song the server refuses (`400`: a bad name or too long) stays waiting; the other songs are still uploaded.
+     comes back with the PC's version, unless that version is the phone's own (an answer was lost), which is then deleted.
+     Deleting a song in conflict drops only the phone's version; delete it again to delete it on GitHub too.
+   - A song the server refuses (`400` or `413`: a bad name or too large) stays waiting; the other songs are still uploaded.
+   - A song deleted or forgotten while it is open in the editor is saved again from the editor's copy, so no text is lost.
 5. `ok` → `baseSha` = the sha GitHub returned (`null` after a delete). If the song still holds what was uploaded (same `rev` and text), it is `synced`
    (or forgotten after a delete). Otherwise the newer change stays in the outbox with that `baseSha` and is uploaded next:
    - an edit is `modified`, or `new` when `baseSha` is `null` (the song was made again while its delete was being uploaded);

@@ -12,16 +12,18 @@ import type { Repository } from "./repository";
 export type SyncResult = "synced" | "offline" | "login" | "unavailable";
 
 const BATCH = 100;
+const REFUSED = new Set([400, 413]);
+// rev alone repeats for a song forgotten and made again, so the text is part of the version.
+const version = (song: LocalSong) =>
+  JSON.stringify([song.path, song.rev, song.text]);
 
 // One song at a time, oldest first; a song saved again during its upload goes again.
 async function push(songs: Repository) {
   const sent = new Set<string>();
   const next = async () =>
-    (await songs.outbox()).find(
-      (song) => !sent.has(`${song.rev} ${song.path}`),
-    );
+    (await songs.outbox()).find((song) => !sent.has(version(song)));
   for (let song = await next(); song; song = await next()) {
-    sent.add(`${song.rev} ${song.path}`);
+    sent.add(version(song));
     try {
       const answer =
         song.state === "deleted"
@@ -30,8 +32,9 @@ async function push(songs: Repository) {
       if ("conflict" in answer) await songs.conflicted(song, answer.conflict);
       else await songs.uploaded(song, answer.sha);
     } catch (error) {
-      // The server refused this song (a bad name, too long): it stays waiting, the others go.
-      if (!(error instanceof ApiError && error.status === 400)) throw error;
+      // The server refused this song (a bad name, too large): it stays waiting, the others go.
+      if (!(error instanceof ApiError && REFUSED.has(error.status)))
+        throw error;
     }
   }
 }

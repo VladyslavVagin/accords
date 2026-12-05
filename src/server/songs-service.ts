@@ -1,4 +1,5 @@
 import "server-only";
+import { isSafeSongPath } from "@/domain/song-name";
 import type { SongRef, SongText } from "@/shared/api";
 import { config } from "./config";
 import {
@@ -23,8 +24,9 @@ function folder() {
 export async function listSongs(): Promise<SongRef[]> {
   const prefix = folder();
   return (await listFiles())
-    .filter(({ path }) => path.startsWith(prefix) && path.endsWith(".txt"))
-    .map(({ path, sha }) => ({ path: path.slice(prefix.length), sha }));
+    .filter(({ path }) => path.startsWith(prefix))
+    .map(({ path, sha }) => ({ path: path.slice(prefix.length), sha }))
+    .filter(({ path }) => isSafeSongPath(path));
 }
 
 export async function readSongs(shas: string[]): Promise<SongText[]> {

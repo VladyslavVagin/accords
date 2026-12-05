@@ -31,6 +31,12 @@ const changed = (
 const unchanged = (song: LocalSong, sent: LocalSong) =>
   song.rev === sent.rev && song.text === sent.text;
 
+async function takeGitHub(store: SongStore, song: LocalSong) {
+  if (!song.remote) return store.delete(song.path);
+  const { sha, text } = song.remote;
+  await store.put(changed(song, "synced", sha, text));
+}
+
 // Answers only once the change is stored: a full disk fails the commit, not the put.
 async function change<T>(db: Db, apply: (store: SongStore) => Promise<T>) {
   const tx = db.transaction("songs", "readwrite");
@@ -79,26 +85,28 @@ export function repository(db: Db) {
 
     // seen is the song as the editor last had it. If the song changed since (a pull), the
     // editor's base stays, so the upload ends in a conflict instead of overwriting.
+    // A song forgotten or deleted meanwhile is saved again from the editor's copy.
     save: (path: string, text: string, seen?: LocalSong) =>
       change(db, async (store) => {
-        const song = await store.get(path);
-        if (!song || song.state === "deleted") return undefined;
+        const stored = await store.get(path);
+        const song = stored && stored.state !== "deleted" ? stored : seen;
+        if (!song) return undefined;
         const baseSha =
-          !seen || seen.rev === song.rev ? song.baseSha : seen.baseSha;
-        const saved = edited({ ...song, baseSha }, text);
+          !seen || unchanged(song, seen) ? song.baseSha : seen.baseSha;
+        const rev = Math.max(song.rev, stored?.rev ?? 0);
+        const saved = edited({ ...song, baseSha, rev }, text);
         await store.put(saved);
         return saved;
       }),
 
-    // Deleting a song in conflict deletes GitHub's version, which the user has seen.
+    // A delete never wins over a newer version on GitHub: in a conflict it drops only the phone's.
     remove: (path: string) =>
       change(db, async (store) => {
         const song = await store.get(path);
         if (!song || song.state === "deleted") return;
-        const baseSha =
-          song.state === "conflict" ? (song.remote?.sha ?? null) : song.baseSha;
-        if (baseSha === null) return store.delete(path);
-        await store.put(changed(song, "deleted", baseSha));
+        if (song.state === "conflict") return takeGitHub(store, song);
+        if (song.baseSha === null) return store.delete(path);
+        await store.put(changed(song, "deleted", song.baseSha));
       }),
 
     uploaded: (sent: LocalSong, sha: string | null) =>
@@ -130,6 +138,10 @@ export function repository(db: Db) {
           return store.put({ ...song, state: "conflict", remote });
         }
         if (!remote) return store.delete(sent.path);
+        // GitHub's newer version is the phone's own (an answer was lost), so delete it.
+        if (remote.text === song.text) {
+          return store.put({ ...song, baseSha: remote.sha });
+        }
         await store.put(changed(song, "synced", remote.sha, remote.text));
       }),
 
@@ -170,10 +182,7 @@ export function repository(db: Db) {
     useGitHub: (path: string) =>
       change(db, async (store) => {
         const song = await store.get(path);
-        if (song?.state !== "conflict") return;
-        if (!song.remote) return store.delete(path);
-        const { sha, text } = song.remote;
-        await store.put(changed(song, "synced", sha, text));
+        if (song?.state === "conflict") await takeGitHub(store, song);
       }),
   };
 }

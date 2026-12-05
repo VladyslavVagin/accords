@@ -430,7 +430,7 @@ describe("conflicts", () => {
     expect(await songs().all()).toEqual([synced("Ранок.txt", "Am")]);
   });
 
-  it("deletes GitHub's version when a song in conflict is deleted", async () => {
+  it("drops only the phone's version when a song in conflict is deleted", async () => {
     await db.put("songs", {
       ...synced("Ранок.txt", "Am"),
       state: "conflict",
@@ -444,14 +444,52 @@ describe("conflicts", () => {
     await songs().remove("Ранок.txt");
     await songs().remove("Вечір.txt");
     expect(await songs().all()).toEqual([
-      {
-        ...synced("Ранок.txt", "Am"),
-        baseSha: B,
-        state: "deleted",
-        rev: 2,
-        updatedAt: 1000,
-      },
+      { ...synced("Ранок.txt", "PC"), baseSha: B, rev: 2, updatedAt: 1000 },
     ]);
+  });
+
+  it("deletes again when the newer version on GitHub is the phone's own", async () => {
+    await db.put("songs", synced("Ранок.txt", "Am"));
+    await songs().save("Ранок.txt", "mine");
+    await songs().remove("Ранок.txt");
+    await songs().conflicted(await first(), { sha: B, text: "mine" });
+    expect(await songs().outbox()).toEqual([
+      expect.objectContaining({ baseSha: B, state: "deleted" }),
+    ]);
+  });
+});
+
+describe("saving a song that changed under the editor", () => {
+  it("ends in a conflict when the song was forgotten and pulled again", async () => {
+    await db.put("songs", synced("Ранок.txt", "Am"));
+    const opened = (await songs().get("Ранок.txt"))!;
+    await songs().forget(opened);
+    await songs().pulled(undefined, "Ранок.txt", pc);
+    expect(await songs().save("Ранок.txt", "mine", opened)).toMatchObject({
+      baseSha: SHA,
+      state: "modified",
+    });
+  });
+
+  it("saves a song forgotten or deleted meanwhile from the editor's copy", async () => {
+    await db.put("songs", synced("Ранок.txt", "Am"));
+    const opened = (await songs().get("Ранок.txt"))!;
+    await songs().forget(opened);
+    expect(await songs().save("Ранок.txt", "mine", opened)).toEqual({
+      ...opened,
+      text: "mine",
+      state: "modified",
+      rev: 2,
+      updatedAt: 1000,
+    });
+    await songs().save("Ранок.txt", "again");
+    await songs().remove("Ранок.txt");
+    expect(await songs().save("Ранок.txt", "back", opened)).toMatchObject({
+      baseSha: SHA,
+      state: "modified",
+      text: "back",
+      rev: 5,
+    });
   });
 });
 
