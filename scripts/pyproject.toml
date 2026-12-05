@@ -5,6 +5,7 @@ requires-python = ">=3.13"
 
 [tool.ruff.lint]
 extend-select = ["B", "I", "RUF", "SIM", "UP"]
+ignore = ["RUF001", "RUF002", "RUF003"]
 
 [tool.mypy]
 strict = true
