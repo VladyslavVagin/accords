@@ -45,18 +45,22 @@ def test_rule_3_koi8u_letters_inside_words() -> None:
     assert fixed("Твo§ oч¦") == "Твoї oчі"
 
 
+def test_rule_3_one_letter_words() -> None:
+    assert fixed("Тво§ очі ¦ ти,\t¶ ми, ¤ сіль") == "Твої очі і ти,\tІ ми, є сіль"
+
+
 def test_rule_3_leaves_signs_outside_words() -> None:
-    assert fixed("Тво§ § 5, ¶ 2") == "Твої § 5, ¶ 2"
+    assert fixed("Тво§ § 5, ¶ 2, § ми") == "Твої § 5, ¶ 2, § ми"
 
 
 def test_rule_3_only_in_files_with_koi8u_letters() -> None:
-    assert fixed("Tom§ love ¦Am¦C¦") == "Tom§ love ¦Am¦C¦"
+    assert fixed("Tom§ love ¦Am¦C¦ ¦ me") == "Tom§ love ¦Am¦C¦ ¦ me"
 
 
 def test_code_page_changes_are_listed() -> None:
-    assert fix_code_pages(f"{garbled('Смайл')} тво§ оч¦") == (
-        "Смайл твої очі",
-        [(garbled("Смайл"), "Смайл"), ("тво§", "твої"), ("оч¦", "очі")],
+    assert fix_code_pages(f"{garbled('Смайл')} тво§ оч¦ ¦ ти") == (
+        "Смайл твої очі і ти",
+        [(garbled("Смайл"), "Смайл"), ("тво§", "твої"), ("оч¦", "очі"), ("¦", "і")],
     )
 
 
