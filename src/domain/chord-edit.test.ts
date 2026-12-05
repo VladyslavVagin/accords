@@ -81,7 +81,18 @@ describe("change, move and delete a chord", () => {
     expect(deleteChord("Am\nТихо в полі", 0, 1)).toBe("Тихо в полі");
     expect(deleteChord("Am     N.C.\nТихо в полі", 0, 0)).toBe("Тихо в полі");
     expect(deleteChord("| Am |\nла", 0, 2)).toBe("ла");
+  });
+
+  it("keeps the label of a line that has no chord left", () => {
     expect(deleteChord("Intro: Am\nла", 0, 7)).toBe("Intro:\nла");
+    expect(deleteChord("Intro: Am x2\nла", 0, 7)).toBe("Intro:\nла");
+    expect(deleteChord("Capo on 2nd fret: Am\nla", 0, 18)).toBe(
+      "Capo on 2nd fret:\nla",
+    );
+  });
+
+  it("never drops a line when a chord is changed", () => {
+    expect(replaceChord("Am  C\nла", 0, 0, "Ам")).toBe("Ам  C\nла");
   });
 
   it("leaves the text alone when there is nothing to do", () => {

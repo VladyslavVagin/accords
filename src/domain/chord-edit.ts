@@ -14,10 +14,11 @@ const tokensOf = (line: string): Token[] => {
 
 function chordAt(tokens: Token[], column: number) {
   for (const token of tokens) {
-    const span = chordParts(token).find(
+    const spans = chordParts(token);
+    const k = spans.findIndex(
       ({ start, end }) => start <= column && column < end,
     );
-    if (span) return { token, ...span };
+    if (k >= 0) return { token, spans, k, ...spans[k]! };
   }
   return null;
 }
@@ -60,20 +61,22 @@ function shiftChord(line: string, column: number, by: number): string {
 }
 
 // A chord in a group like Am-G-C goes with the separators next to it.
+// A line left without chords keeps only its label, such as "Intro:".
 function removeChord(line: string, column: number): string {
-  const hit = chordAt(tokensOf(line), column);
+  const tokens = tokensOf(line);
+  const hit = chordAt(tokens, column);
   if (!hit) return line;
-  const spans = chordParts(hit.token);
-  const k = spans.findIndex((span) => span.index === hit.index);
-  const before = spans[k - 1];
-  const after = spans[k + 1];
+  const before = hit.spans[hit.k - 1];
+  const after = hit.spans[hit.k + 1];
   const from = before ? before.end : after ? hit.start : hit.token.start;
   const to = after ? after.start : before ? hit.end : hit.token.end;
-  return (
-    line.slice(0, from) +
-    " ".repeat(to - from) +
-    line.slice(to)
-  ).trimEnd();
+  const rest = line.slice(0, from) + " ".repeat(to - from) + line.slice(to);
+  if (analyzeLine(rest).kind === "chords") return rest.trimEnd();
+  const firstChord = tokens.findIndex((token) => chordParts(token).length);
+  const label = tokens
+    .slice(0, firstChord)
+    .findLast((token) => token.text.endsWith(":"));
+  return label ? line.slice(0, label.end) : "";
 }
 
 function editChordLine(
@@ -85,9 +88,7 @@ function editChordLine(
   const chords = expandTabs(lines[line] ?? "");
   const edited = edit(chords);
   if (edited === chords) return text;
-  const kind = analyzeLine(edited).kind;
-  const keep = kind === "chords" || kind === "section";
-  lines.splice(line, 1, ...(keep ? [edited] : []));
+  lines.splice(line, 1, ...(edited ? [edited] : []));
   return lines.join("\n");
 }
 
