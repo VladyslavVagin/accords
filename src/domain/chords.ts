@@ -156,15 +156,23 @@ export function transposeLine(
   if (!steps) return line;
   const info = analyzeLine(line);
   if (info.kind !== "chords") return line;
+  return buildLine(
+    info.tokens.map((token) => ({
+      start: token.start,
+      text: token.parts
+        .map((part) =>
+          part.chord ? transposeChord(part.text, steps, notation) : part.text,
+        )
+        .join(""),
+    })),
+  );
+}
+
+// Each text at its column, or one space after the text before it when it needs the room.
+export function buildLine(items: { start: number; text: string }[]): string {
   let out = "";
-  for (const token of info.tokens) {
-    const text = token.parts
-      .map((part) =>
-        part.chord ? transposeChord(part.text, steps, notation) : part.text,
-      )
-      .join("");
-    const column = out ? Math.max(token.start, out.length + 1) : token.start;
-    out = out.padEnd(column) + text;
+  for (const { start, text } of items) {
+    out = out.padEnd(out ? Math.max(start, out.length + 1) : start) + text;
   }
   return out;
 }
