@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "lint:editorconfig": "editorconfig-checker",
     "lint:md": "markdownlint-cli2",
-    "prepare": "husky"
+    "prepare": "husky",
+    "arch": "depcruise src --config .dependency-cruiser.cjs --output-type err-long"
   },
   "dependencies": {
     "client-only": "^0.0.1",
@@ -28,6 +29,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dependency-cruiser": "^18.9.0",
     "editorconfig-checker": "^7.0.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.0",
