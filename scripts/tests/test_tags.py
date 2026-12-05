@@ -1,28 +1,27 @@
+import json
+from pathlib import Path
+from typing import TypedDict
+
+import pytest
+
 from songs_prep.tags import tags
 
-UKRAINIAN = "Їде вітер через гай,\nє у мене рідний край.\n"
-RUSSIAN = "Мы идём по тихой улице,\nэтот вечер с нами.\n"
+
+class Case(TypedDict):
+    text: str
+    languages: list[str]
+
+
+FIXTURE = Path(__file__).parents[2] / "tests" / "fixtures" / "languages.json"
+CASES: list[Case] = json.loads(FIXTURE.read_text(encoding="utf-8"))
+LANGUAGES = {"ukrainian", "russian", "english"}
 ENGLISH = "Walking down the empty road\nunder the evening sky\n"
-SPANISH = "Camino por la orilla del río,\nla canción está aquí.\n"
 
 
-def test_language_from_the_lyrics() -> None:
-    assert tags(UKRAINIAN, 2010) == ["ukrainian", "old"]
-    assert tags(RUSSIAN, 2010) == ["russian", "old"]
-    assert tags(ENGLISH, 2010) == ["english", "old"]
-
-
-def test_a_song_in_two_languages_gets_both() -> None:
-    assert tags(UKRAINIAN + ENGLISH, 2010) == ["ukrainian", "english", "old"]
-
-
-def test_no_language_tag_for_spanish_or_unclear_cyrillic() -> None:
-    assert tags(SPANISH, 2010) == ["old"]
-    assert tags("Там за рекою\n", 2010) == ["old"]
-
-
-def test_chord_lines_do_not_count() -> None:
-    assert tags("Am  C  G  F\nEm  Am  Dm  E\n" + RUSSIAN, 2010) == ["russian", "old"]
+@pytest.mark.parametrize("case", CASES, ids=[str(i) for i in range(len(CASES))])
+def test_languages_match_the_shared_fixture(case: Case) -> None:
+    found = [tag for tag in tags(case["text"], 2010) if tag in LANGUAGES]
+    assert found == case["languages"]
 
 
 def test_christmas_is_proposed() -> None:

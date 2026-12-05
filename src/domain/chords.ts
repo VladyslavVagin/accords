@@ -187,3 +187,8 @@ export function transposeText(text: string, steps: number): string {
 
 export const firstChord = (text: string): string | null =>
   splitLines(text).flatMap(lineChords)[0] ?? null;
+
+export const lyrics = (text: string) =>
+  splitLines(text)
+    .filter((line) => analyzeLine(line).kind !== "chords")
+    .join("\n");

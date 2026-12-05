@@ -1,3 +1,9 @@
+import json
+from pathlib import Path
+from typing import TypedDict
+
+import pytest
+
 from songs_prep.names import file_name, fix_layout, guess, unique
 
 
@@ -32,17 +38,19 @@ def test_fix_layout_leaves_real_latin_names() -> None:
     assert fix_layout("Ранок") is None
 
 
-def test_file_name_is_artist_dash_title() -> None:
-    assert file_name("Гурт", "Ранок") == "Гурт - Ранок.txt"
-    assert file_name("", "Ранок") == "Ранок.txt"
+class Case(TypedDict):
+    artist: str
+    title: str
+    name: str
 
 
-def test_file_name_is_windows_safe() -> None:
-    assert file_name("AC/DC", 'What? "Yes": <no> | *') == "ACDC - What Yes no.txt"
-    assert file_name("", "Ранок...") == "Ранок.txt"
-    assert file_name("", "Ранок\tу\x01 горах ") == "Ранок у горах.txt"
-    assert file_name("", "con") == "con_.txt"
-    assert file_name("", "Раи\u0306") == "Рай.txt"
+FIXTURE = Path(__file__).parents[2] / "tests" / "fixtures" / "file-names.json"
+CASES: list[Case] = json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("case", CASES, ids=[case["name"] for case in CASES])
+def test_file_names_match_the_shared_fixture(case: Case) -> None:
+    assert file_name(case["artist"], case["title"]) == case["name"]
 
 
 def test_unique_adds_a_number() -> None:

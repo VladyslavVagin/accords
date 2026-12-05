@@ -6,6 +6,7 @@ import {
   firstChord,
   isChord,
   lineChords,
+  lyrics,
   transposeChord,
   transposeLine,
   transposeText,
@@ -161,6 +162,12 @@ describe("transpose a song", () => {
     const song = "Key: Am\nH7\tE\r\nОй у полі\r\nAm\n";
     expect(transposeText(song, 1)).toBe("Key: Bm\nC7      F\nОй у полі\nBm\n");
     expect(transposeText(song, 0)).toBe(song);
+  });
+
+  it("keeps the lyrics without the chord lines", () => {
+    expect(lyrics("[Chorus]\r\nAm  C\nla la\n\nKey: Am\n(G) x2")).toBe(
+      "[Chorus]\nla la\n",
+    );
   });
 
   it("finds the first chord of a song", () => {

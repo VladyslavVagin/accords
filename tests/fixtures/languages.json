@@ -1,0 +1,46 @@
+[
+  {
+    "text": "Їде вітер через гай,\nє у мене рідний край.\n",
+    "languages": ["ukrainian"]
+  },
+  {
+    "text": "Мы идём по тихой улице,\nэтот вечер с нами.\n",
+    "languages": ["russian"]
+  },
+  {
+    "text": "Walking down the empty road\nunder the evening sky\n",
+    "languages": ["english"]
+  },
+  {
+    "text": "Їде вітер через гай,\nє у мене рідний край.\nWalking down the empty road\nunder the evening sky\n",
+    "languages": ["ukrainian", "english"]
+  },
+  {
+    "text": "Camino por la orilla del río,\nla canción está aquí.\n",
+    "languages": []
+  },
+  {
+    "text": "Там за рекою\n",
+    "languages": []
+  },
+  {
+    "text": "Am  C  G  F\nEm  Am  Dm  E\nМы идём по тихой улице,\nэтот вечер с нами.\n",
+    "languages": ["russian"]
+  },
+  {
+    "text": "Мы идём по тихой улице,\nэтот вечер с нами.\nOh yeah, baby\n",
+    "languages": ["russian"]
+  },
+  {
+    "text": "Мо́ре і хви́лі\n",
+    "languages": ["ukrainian"]
+  },
+  {
+    "text": "Am  C\n\n",
+    "languages": []
+  },
+  {
+    "text": "",
+    "languages": []
+  }
+]
