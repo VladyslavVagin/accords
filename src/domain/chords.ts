@@ -66,19 +66,19 @@ export function analyzeLine(line: string): LineInfo {
   const tokens = chordTokens(words);
   if (tokens) return { kind: "chords", tokens };
 
-  const labelEnd = words.findIndex(
+  const labelIndex = words.findIndex(
     (word, i) => i < 4 && word.text.endsWith(":"),
   );
-  if (labelEnd >= 0 && labelEnd < words.length - 1) {
-    const rest = chordTokens(words.slice(labelEnd + 1));
+  if (labelIndex >= 0 && labelIndex < words.length - 1) {
+    const rest = chordTokens(words.slice(labelIndex + 1));
     if (rest) {
       const label = words
-        .slice(0, labelEnd + 1)
+        .slice(0, labelIndex + 1)
         .map((word) => ({ ...word, parts: [{ text: word.text }] }));
       return {
         kind: "chords",
         tokens: [...label, ...rest],
-        labelEnd: words[labelEnd]!.end,
+        labelEnd: words[labelIndex]!.end,
       };
     }
   }

@@ -101,6 +101,8 @@ describe("change, move and delete a chord", () => {
     for (const text of ["Am  C\nла", "Am-G  C\nла"]) {
       expect(replaceChord(text, 0, 2, "G")).toBe(text);
       expect(deleteChord(text, 1, 0)).toBe(text);
+      expect(deleteChord(text, 0, 2)).toBe(text);
+      expect(replaceChord(text, 1, 0, "G")).toBe(text);
       expect(deleteChord(text, 9, 0)).toBe(text);
       expect(moveChord(text, 0, 2, 1)).toBe(text);
     }
