@@ -89,6 +89,8 @@ describe("change, move and delete a chord", () => {
     expect(deleteChord("Capo on 2nd fret: Am\nla", 0, 18)).toBe(
       "Capo on 2nd fret:\nla",
     );
+    expect(deleteChord("Intro: |: Am :|\nla", 0, 10)).toBe("Intro:\nla");
+    expect(deleteChord("|: Am :|\nla", 0, 3)).toBe("la");
   });
 
   it("never drops a line when a chord is changed", () => {

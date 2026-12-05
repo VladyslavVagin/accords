@@ -1,7 +1,8 @@
 export type Part = { text: string; chord?: true };
 export type Token = { start: number; end: number; text: string; parts: Part[] };
 export type LineInfo =
-  { kind: "chords"; tokens: Token[] } | { kind: "section" | "text" | "empty" };
+  | { kind: "chords"; tokens: Token[]; labelEnd?: number }
+  | { kind: "section" | "text" | "empty" };
 
 // H is the German and Slavic name for B, common in Ukrainian and Russian songbooks.
 const CHORD =
@@ -74,7 +75,11 @@ export function analyzeLine(line: string): LineInfo {
       const label = words
         .slice(0, labelEnd + 1)
         .map((word) => ({ ...word, parts: [{ text: word.text }] }));
-      return { kind: "chords", tokens: [...label, ...rest] };
+      return {
+        kind: "chords",
+        tokens: [...label, ...rest],
+        labelEnd: words[labelEnd]!.end,
+      };
     }
   }
 

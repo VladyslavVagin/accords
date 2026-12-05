@@ -12,7 +12,7 @@ export type Span = [start: number, end: number];
 export type Piece = {
   chords: string;
   lyrics: string;
-  // Column in the laid-out line; the same as in the text only when steps is 0.
+  // Column in the laid-out line; the same as in the tab-expanded text only when steps is 0.
   offset: number;
   spans: Span[];
   cont: boolean;

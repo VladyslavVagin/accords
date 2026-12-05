@@ -61,10 +61,11 @@ function shiftChord(line: string, column: number, by: number): string {
 }
 
 // A chord in a group like Am-G-C goes with the separators next to it.
-// A line left without chords keeps only its label, such as "Intro:".
+// A line left without chords keeps its label, so the section name stays.
 function removeChord(line: string, column: number): string {
-  const tokens = tokensOf(line);
-  const hit = chordAt(tokens, column);
+  const info = analyzeLine(line);
+  if (info.kind !== "chords") return line;
+  const hit = chordAt(info.tokens, column);
   if (!hit) return line;
   const before = hit.spans[hit.k - 1];
   const after = hit.spans[hit.k + 1];
@@ -72,11 +73,7 @@ function removeChord(line: string, column: number): string {
   const to = after ? after.start : before ? hit.end : hit.token.end;
   const rest = line.slice(0, from) + " ".repeat(to - from) + line.slice(to);
   if (analyzeLine(rest).kind === "chords") return rest.trimEnd();
-  const firstChord = tokens.findIndex((token) => chordParts(token).length);
-  const label = tokens
-    .slice(0, firstChord)
-    .findLast((token) => token.text.endsWith(":"));
-  return label ? line.slice(0, label.end) : "";
+  return line.slice(0, info.labelEnd ?? 0);
 }
 
 function editChordLine(
