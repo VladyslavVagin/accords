@@ -2,7 +2,7 @@ import re
 import unicodedata
 from collections import Counter
 
-from songs_prep.chords import chords, token_chords
+from songs_prep.chords import CHORD, chords, token_chords
 
 LATIN_LOOK_ALIKES = "ABCEHIKMOPTXaceopxyi"
 CYRILLIC_LOOK_ALIKES = "АВСЕНІКМОРТХасеорхуі"
@@ -23,7 +23,7 @@ def _alphabet(word: str, line_alphabet: str | None = None) -> str | None:
     )
     own = {name.partition(" ")[0] for name in names} & {"CYRILLIC", "LATIN"}
     if not own:
-        return line_alphabet
+        return None if "I" in word else line_alphabet
     return own.pop() if len(own) == 1 else None
 
 
@@ -52,9 +52,10 @@ def _fix_words(text: str, line_alphabet: str | None) -> tuple[str, Changes]:
 def _fix_chord_line(line: str) -> tuple[str, Changes] | None:
     changes: Changes = []
     has_latin_chord = False
+    bare_chords = 0
 
     def fix(match: re.Match[str]) -> str:
-        nonlocal has_latin_chord
+        nonlocal has_latin_chord, bare_chords
         token = match.group()
         latin = token.translate(TO_LATIN)
         if not token_chords(latin):
@@ -62,12 +63,14 @@ def _fix_chord_line(line: str) -> tuple[str, Changes] | None:
             changes.extend(word_changes)
             return fixed
         has_latin_chord = has_latin_chord or bool(LATIN_CHORD_MARK.search(token))
+        bare_chords += bool(CHORD.fullmatch(latin))
         if latin != token:
             changes.append((token, latin))
         return latin
 
     fixed = TOKEN.sub(fix, line)
-    return (fixed, changes) if has_latin_chord and chords(fixed) else None
+    sure = has_latin_chord or bare_chords >= 2
+    return (fixed, changes) if sure and chords(fixed) else None
 
 
 def fix_line(line: str) -> tuple[str, Changes]:

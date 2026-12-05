@@ -7,6 +7,8 @@ def test_rule_5_cyrillic_look_alikes_in_chords() -> None:
         [("Еm", "Em"), ("Вb", "Bb"), ("Аm", "Am")],
     )
     assert fix_line("Е7 А") == ("E7 A", [("Е7", "E7"), ("А", "A")])
+    assert fix_line("А  Е  С") == ("A  E  C", [("А", "A"), ("Е", "E"), ("С", "C")])
+    assert fix_line("Приспів: А Е") == ("Приспів: A E", [("А", "A"), ("Е", "E")])
 
 
 def test_rule_5_keeps_the_label_and_repeats_of_a_chord_line() -> None:
@@ -36,8 +38,13 @@ def test_rule_6_look_alike_words_follow_the_line() -> None:
         "Не страшен",
         [("He", "Не"), ("cтpaшeн", "страшен")],
     )
-    assert fix_line("I знову я тут") == ("І знову я тут", [("I", "І")])
     assert fix_line("He was here, I know") == ("He was here, I know", [])
+
+
+def test_rule_6_latin_capital_i_only_inside_cyrillic_words() -> None:
+    assert fix_line("Iван прийшов") == ("Іван прийшов", [("Iван", "Іван")])
+    assert fix_line("I love you, я люблю тебя") == ("I love you, я люблю тебя", [])
+    assert fix_line("Пётр I и Карл XII") == ("Пётр I и Карл XII", [])
 
 
 def test_rule_6_exceptions_and_mixed_words_stay() -> None:

@@ -43,7 +43,7 @@ def test_rule_3_koi8u_letters_inside_words() -> None:
 
 
 def test_rule_3_leaves_signs_outside_words() -> None:
-    assert fix_code_pages("Пункт § 5, ¶ 2") == "Пункт § 5, ¶ 2"
+    assert fix_code_pages("Тво§ § 5, ¶ 2") == "Твої § 5, ¶ 2"
 
 
 def test_rule_3_only_in_files_with_koi8u_letters() -> None:
