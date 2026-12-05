@@ -12,8 +12,8 @@ The app is deployed to production only from `main`, and `main` only accepts chan
 |---|---|---|---|---|
 | **Unit** | Vitest | `domain/*`: chord recognition, transpose, line wrapping, chord mode editing, info lines, file names, language detection, search normalisation | `src/**/*.test.ts` next to the code | < 5 s |
 | **Unit** (Python) | pytest | Song repair script: encodings, look-alike letters, renaming, tags, duplicates | `scripts/tests/` | < 5 s |
-| **Integration** | Vitest + MSW (fake network) | Server: Route Handlers + songs service against a mocked GitHub (409 conflict and retry when another file was committed at the same moment, 422 create-existing, 404 delete-missing, writes one at a time, 401, validation incl. Windows-unsafe names, retries) | `src/server/**/*.test.ts` | < 10 s |
-| **Integration** | Vitest + fake-indexeddb | Client: repository, outbox, sync engine (offline → online, conflicts, deleted on GitHub, **edit while a sync pulls the same song**, **save again during an upload**) | `src/client/**/*.test.ts` | < 10 s |
+| **Integration** | Vitest + MSW (fake network) | Server: Route Handlers + songs service against a mocked GitHub (409 conflict and retry when another file was committed at the same moment, 422 create-existing, 404 delete-missing, conflict with our own text = success, writes one at a time, 401 without session, validation incl. Windows-unsafe names, retries) | `src/server/**/*.test.ts` | < 10 s |
+| **Integration** | Vitest + fake-indexeddb | Client: repository, outbox, sync engine (offline → online, conflicts, deleted on GitHub, **edit while a sync pulls the same song**, **save again during an upload**, **save twice without closing the editor**) | `src/client/**/*.test.ts` | < 10 s |
 | **Component** | Vitest + Testing Library (happy-dom) | Chord picker, chord mode, filter chips, conflict banner | `src/ui/**/*.test.tsx` | < 10 s |
 | **End-to-end** | Playwright | Whole app in a real browser: **iPhone (WebKit)** and **Desktop (Chromium, 1440×900)**, against the **fake GitHub server** | `tests/e2e/` | 2–4 min |
 | **Accessibility** | axe-core in Playwright | Every screen: contrast, labels, button names | `tests/e2e/a11y.spec.ts` | in e2e |
@@ -24,7 +24,8 @@ The app is deployed to production only from `main`, and `main` only accepts chan
 1. Login: wrong password refused, right password → library.
 2. First sync: songs from the fake GitHub appear; Cyrillic names and Windows-1251 files display correctly.
 3. Search while typing (title, artist, lyrics, small typo); filters (artist, key, tags, favorites) and their combination.
-4. Open a song: chords highlighted, transpose +2/−2, text size, fit to width, auto-scroll starts and stops.
+4. Open a song: chords highlighted, transpose +2/−2, text size, fit to width, auto-scroll starts and stops;
+   Refresh keeps the song open, Back returns to the list.
 5. Create a song in chord mode: paste lyrics, tap letters, pick chords → saved file on the fake GitHub has the chords in the right columns.
 6. Edit in text mode and save → new commit on the fake GitHub.
 7. Offline: switch the browser offline → edit → "not uploaded" badge → online again → uploaded.
@@ -82,7 +83,7 @@ The app is deployed to production only from `main`, and `main` only accepts chan
 | `make lint` | EditorConfig, Prettier check, ESLint, markdownlint, Ruff |
 | `make typecheck` | TypeScript + mypy |
 | `make arch` | Architecture import rules (dependency-cruiser) |
-| `make test` | All fast tests: Vitest (unit, integration, component) + pytest, with coverage |
+| `make test` | All fast tests: Vitest (unit, integration, component, benchmarks) + pytest, with coverage |
 | `make e2e` | Playwright end-to-end (iPhone WebKit, Desktop Chromium), report on failure |
 | `make check` | lint + typecheck + arch + test + build: **run before every push** |
 | `make ci` | check + e2e: all tests and checks of CI (CI additionally runs actionlint, gitleaks and npm audit) |
@@ -168,7 +169,7 @@ feature branch ──push──► CI + Vercel preview deploy (own test address,
 | gitleaks | Free for personal accounts |
 | All tools (Vitest, Playwright, ESLint, Prettier, Ruff, mypy, pytest…) | Free, open source |
 
-If the `accords` repo were private on GitHub Free: 2,000 CI minutes per month (~400 runs), no rulesets,
+If the `accords` repo were private on GitHub Free: 2,000 CI minutes per month (about 280 runs), no rulesets,
 no CodeQL. This is why the plan keeps the **app repo public** and only the **songs repo private**.
 
 ---

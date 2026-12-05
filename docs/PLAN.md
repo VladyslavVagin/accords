@@ -159,7 +159,7 @@ Sort: A–Z by title, by artist, recently opened. Counter `12 of 128 songs`, **C
 ## 6. Creating songs in the app
 
 1. **+** → title and artist (→ `Artist - Title.txt`), optional key and tags.
-   The tag `new` and the language (detected from the lyrics) are filled in already and can be changed.
+   The tag `new` is filled in already; the language tag is added from the lyrics on save. Both can be changed.
 2. Type or **paste** the lyrics.
 3. Add chords:
    - **Chord mode**: tap a letter → chord picker → the chord appears exactly above that letter (the app writes the spaces).
@@ -182,6 +182,8 @@ Also: **Import** a `.txt` from the iPhone Files app, **Duplicate** a song.
    Menu `⋮`: Fit to width, Save new key to file, Edit tags, Duplicate, Delete. Conflict banner when needed.
 4. **Edit / New song**: Chord mode ↔ Text mode, chord picker, section buttons, Cancel / Save.
 5. **Settings**: theme (auto / dark / light), default text size, "Download all songs again", "Log out".
+
+The open screen is part of the address (e.g. `/#/song/…`), so Back, Refresh and bookmarks keep the song.
 
 **On the desktop** (window wider than ~1024 px) the same app shows **two panes**: library with search and filters
 on the left, the open song (or the editor) on the right. Text size with Ctrl + mouse wheel or the buttons.
@@ -210,14 +212,14 @@ Quality comes first: the checks and CI exist **before** the features, so every s
 | 2 | **Song repair script** (Python) + run it: scan → CSV → your review → apply | Ruff, mypy, pytest (in CI jobs `lint` and `unit`) | Clean UTF-8 files `Artist - Title.txt` with tags, report |
 | 3 | You create `accords-songs` (private) and the clean files are pushed there; GitHub variables added in Vercel | – | Songs on GitHub |
 | 4 | **Domain logic**: chords, transpose, wrapping, chord mode editing, info lines, names, language | Unit tests, shared fixtures with Python, coverage ≥ 95 % | Logic done and proven |
-| 5 | **Server**: config, login + `proxy.ts`, GitHub client, songs API | Integration tests with mocked GitHub | Secure API |
+| 5 | **Server**: config, login (checked in every API route), GitHub client, songs API | Integration tests with mocked GitHub | Secure API |
 | 6 | **Phone data**: IndexedDB, outbox, sync engine, conflicts | Integration tests with fake IndexedDB | Offline-first sync |
 | 7 | **Library + Song screens**, settings, **desktop two-pane layout + keyboard shortcuts** | Component tests, first e2e scenarios (phone + desktop) | Usable app on iPhone and desktop |
 | 8 | **Search + filters** | Unit tests + speed benchmark | Instant search |
 | 9 | **Create / edit**: text mode, chord mode, chord picker, import, duplicate | Component + e2e tests | Songs made on the phone |
 | 10 | **PWA**: manifest, service worker, icons, offline start | e2e offline scenarios | Home-screen app |
 | 11 | **Hardening**: security headers, accessibility checks | Full e2e suite on iPhone (WebKit) + Desktop (Chromium) | Ready for daily use |
-| 12 | README; production deploy with the real songs; **you**: install on the iPhone and the desktop | – | App on the home screen and the desktop |
+| 12 | README; final check of the production app with the real songs; **you**: install on the iPhone and the desktop | – | App on the home screen and the desktop |
 
 ---
 

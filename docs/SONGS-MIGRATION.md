@@ -68,7 +68,8 @@ File dates: 2001–2018 → 339 files, 2021–2026 → 38 files (used for `old` 
 
 - Junk removed: `(3)`, `Текстовый документ`, `-netflix`, site names.
 - If the artist is unknown: `Title.txt` (the app shows the song without an artist).
-- Characters Windows/iPhone do not allow in names are removed: `\ / : * ? " < > |`.
+- Names follow the same Windows-safe rules as the app ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-server-api)):
+  `\ / : * ? " < > |` and control characters removed, no trailing dot or space, no reserved names like `CON`.
 - **Duplicates** (same artist and title): same text → keep one; different text → keep both as `… (2).txt`
   and list them in the report for you to choose. Already seen, for example:
   `Agata Kristi - Kak na voyne` + `Агата Кристи - Как на войне`,
