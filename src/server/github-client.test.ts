@@ -136,6 +136,9 @@ describe("GitHub trouble", () => {
 
     answers(503, 503, 503);
     expect(await failure()).toEqual(new GitHubError(503));
+
+    answers(0, 0, 0);
+    expect(await failure()).toEqual(new GitHubError(0));
   });
 
   it("tries again on a rate limit", async () => {
