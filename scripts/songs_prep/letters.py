@@ -1,6 +1,5 @@
 import re
 import unicodedata
-from collections import Counter
 
 from songs_prep.chords import CHORD, chords, token_chords
 
@@ -23,14 +22,13 @@ def _alphabet(word: str, line_alphabet: str | None = None) -> str | None:
     )
     own = {name.partition(" ")[0] for name in names} & {"CYRILLIC", "LATIN"}
     if not own:
-        return None if "I" in word else line_alphabet
+        return line_alphabet
     return own.pop() if len(own) == 1 else None
 
 
 def _line_alphabet(line: str) -> str | None:
-    counts = Counter(_alphabet(word) for word in WORD.findall(line))
-    cyrillic, latin = counts["CYRILLIC"], counts["LATIN"]
-    return "CYRILLIC" if cyrillic > latin else "LATIN" if latin > cyrillic else None
+    alphabets = {_alphabet(word) for word in WORD.findall(line)} - {None}
+    return alphabets.pop() if len(alphabets) == 1 else None
 
 
 def _fix_words(text: str, line_alphabet: str | None) -> tuple[str, Changes]:
