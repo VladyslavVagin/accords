@@ -1,4 +1,4 @@
-const testFiles = "\\.(test|spec|bench)\\.tsx?$";
+const testCode = "\\.(test|spec|bench)\\.tsx?$|^tests/";
 
 /** @type {import("dependency-cruiser").IConfiguration} */
 module.exports = {
@@ -15,14 +15,14 @@ module.exports = {
       comment:
         "domain is plain TypeScript: no other layer, no packages (React, Next.js), no Node or browser modules.",
       severity: "error",
-      from: { path: "^src/domain/" },
+      from: { path: "^src/domain/", pathNot: testCode },
       to: { pathNot: "^src/domain/" },
     },
     {
       name: "shared-only-domain-and-zod",
       comment: "shared may import only domain and zod.",
       severity: "error",
-      from: { path: "^src/shared/" },
+      from: { path: "^src/shared/", pathNot: testCode },
       to: { pathNot: "^(src/shared/|src/domain/|node_modules/zod/)" },
     },
     {
@@ -49,10 +49,10 @@ module.exports = {
     },
     {
       name: "no-test-code-in-app",
-      comment: "App code never imports test files.",
+      comment: "App code never imports test files or anything in tests/.",
       severity: "error",
-      from: { pathNot: testFiles },
-      to: { path: testFiles },
+      from: { pathNot: testCode },
+      to: { path: testCode },
     },
   ],
   options: {
