@@ -269,14 +269,14 @@ Later syncs usually = 1 list request and nothing else.
 1. The editor remembers the `rev` and `baseSha` of the text it shows.
 2. Save picks the `baseSha`: if the song's `rev` is still the editor's one, the song's current `baseSha`
    (it already includes the editor's own earlier uploads); if a sync pulled a newer version meanwhile, the editor's remembered one.
-   Then it writes to IndexedDB: `state=modified` (or `new`), `rev + 1` → the UI updates at once.
+   Then it writes to IndexedDB: `state=new` while there is no `baseSha` yet, otherwise `modified`; `rev + 1` → the UI updates at once.
    The change is now safe on this device until it is uploaded.
 3. If online: upload right away (same as the push step above). If offline: stays in the outbox, badge "not uploaded".
 4. GitHub checks `baseSha`: if the file changed on the PC meanwhile (even if a background sync already pulled it),
    the answer is `409` → `conflict` → banner in the song: **Keep mine** (upload again with GitHub's sha) / **Use GitHub version**.
    Never a silent overwrite.
 5. `ok` → `baseSha` = new sha; `synced` only if no newer save happened during the upload (`rev` unchanged),
-   otherwise it stays `modified` and the newer text is uploaded next.
+   otherwise it becomes `modified` (also a new song, now that it has a `baseSha`) and the newer text is uploaded next.
 
 ### 6.3 Login expired
 
