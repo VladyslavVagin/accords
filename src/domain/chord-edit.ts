@@ -59,18 +59,16 @@ function shiftChord(line: string, column: number, by: number): string {
   );
 }
 
-// A chord in a group like Am-G goes with the separator next to it.
+// A chord in a group like Am-G-C goes with the separators next to it.
 function removeChord(line: string, column: number): string {
   const hit = chordAt(tokensOf(line), column);
   if (!hit) return line;
   const spans = chordParts(hit.token);
   const k = spans.findIndex((span) => span.index === hit.index);
-  const [from, to] =
-    spans.length === 1
-      ? [hit.token.start, hit.token.end]
-      : k > 0
-        ? [spans[k - 1]!.end, hit.end]
-        : [hit.start, spans[1]!.start];
+  const before = spans[k - 1];
+  const after = spans[k + 1];
+  const from = before ? before.end : after ? hit.start : hit.token.start;
+  const to = after ? after.start : before ? hit.end : hit.token.end;
   return (
     line.slice(0, from) +
     " ".repeat(to - from) +
@@ -87,7 +85,9 @@ function editChordLine(
   const chords = expandTabs(lines[line] ?? "");
   const edited = edit(chords);
   if (edited === chords) return text;
-  lines.splice(line, 1, ...(edited ? [edited] : []));
+  const kind = analyzeLine(edited).kind;
+  const keep = kind === "chords" || kind === "section";
+  lines.splice(line, 1, ...(keep ? [edited] : []));
   return lines.join("\n");
 }
 
@@ -98,6 +98,7 @@ export function putChord(
   chord: string,
 ): string {
   const lines = splitLines(text);
+  if (lines[line] === undefined || column < 0) return text;
   const above = lines[line - 1];
   if (above !== undefined && analyzeLine(above).kind === "chords") {
     lines[line - 1] = setChord(expandTabs(above), column, chord);

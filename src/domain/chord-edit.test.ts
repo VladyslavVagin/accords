@@ -9,6 +9,9 @@ describe("put a chord above a letter", () => {
       "Тихо в полі\n  Am\nвітер грає",
     );
     expect(putChord("Тихо в полі", 0, 5, "C")).toBe("     C\nТихо в полі");
+    expect(putChord("[Приспів]\nТихо в полі", 1, 2, "Am")).toBe(
+      "[Приспів]\n  Am\nТихо в полі",
+    );
   });
 
   it("adds it to the chord line above, other chords keep their columns", () => {
@@ -18,6 +21,9 @@ describe("put a chord above a letter", () => {
     );
     expect(putChord("Am      C   F\nТихо в", 1, 3, "E")).toBe(
       "Am E    C   F\nТихо в",
+    );
+    expect(putChord("Intro: Am  G\nТихо в полі вітер", 1, 14, "C")).toBe(
+      "Intro: Am  G  C\nТихо в полі вітер",
     );
   });
 
@@ -68,10 +74,14 @@ describe("change, move and delete a chord", () => {
     expect(deleteChord("(Am)  C\nла", 0, 1)).toBe("      C\nла");
     expect(deleteChord("Am-G\nла", 0, 3)).toBe("Am\nла");
     expect(deleteChord("Am-G\nла", 0, 0)).toBe("   G\nла");
+    expect(deleteChord("Am-G-C\nла", 0, 3)).toBe("Am   C\nла");
   });
 
-  it("removes a chord line that becomes empty", () => {
+  it("removes a chord line that has no chord left", () => {
     expect(deleteChord("Am\nТихо в полі", 0, 1)).toBe("Тихо в полі");
+    expect(deleteChord("Am     N.C.\nТихо в полі", 0, 0)).toBe("Тихо в полі");
+    expect(deleteChord("| Am |\nла", 0, 2)).toBe("ла");
+    expect(deleteChord("Intro: Am\nла", 0, 7)).toBe("Intro:\nла");
   });
 
   it("leaves the text alone when there is nothing to do", () => {
@@ -84,5 +94,14 @@ describe("change, move and delete a chord", () => {
     expect(moveChord("Am  C\nла", 0, 4, -2)).toBe("Am  C\nла");
     expect(moveChord("Am  C\nла", 0, 0, 2)).toBe("Am  C\nла");
     expect(moveChord("Am  C\nла", 0, 0, -1)).toBe("Am  C\nла");
+    expect(replaceChord("(Am)  x2\nла", 0, 0, "G")).toBe("(Am)  x2\nла");
+    expect(replaceChord("(Am)  x2\nла", 0, 6, "G")).toBe("(Am)  x2\nла");
+    for (const [line, column] of [
+      [5, 0],
+      [-1, 0],
+      [1, -1],
+    ] as const) {
+      expect(putChord("Тихо\nла", line, column, "C")).toBe("Тихо\nла");
+    }
   });
 });
