@@ -1,7 +1,8 @@
 export type Part = { text: string; chord?: true };
 export type Token = { start: number; end: number; text: string; parts: Part[] };
 export type LineInfo =
-  { kind: "chords"; tokens: Token[] } | { kind: "section" | "text" | "empty" };
+  | { kind: "chords"; tokens: Token[]; labelEnd?: number }
+  | { kind: "section" | "text" | "empty" };
 
 // H is the German and Slavic name for B, common in Ukrainian and Russian songbooks.
 const CHORD =
@@ -65,16 +66,20 @@ export function analyzeLine(line: string): LineInfo {
   const tokens = chordTokens(words);
   if (tokens) return { kind: "chords", tokens };
 
-  const labelEnd = words.findIndex(
+  const labelIndex = words.findIndex(
     (word, i) => i < 4 && word.text.endsWith(":"),
   );
-  if (labelEnd >= 0 && labelEnd < words.length - 1) {
-    const rest = chordTokens(words.slice(labelEnd + 1));
+  if (labelIndex >= 0 && labelIndex < words.length - 1) {
+    const rest = chordTokens(words.slice(labelIndex + 1));
     if (rest) {
       const label = words
-        .slice(0, labelEnd + 1)
+        .slice(0, labelIndex + 1)
         .map((word) => ({ ...word, parts: [{ text: word.text }] }));
-      return { kind: "chords", tokens: [...label, ...rest] };
+      return {
+        kind: "chords",
+        tokens: [...label, ...rest],
+        labelEnd: words[labelIndex]!.end,
+      };
     }
   }
 
@@ -83,6 +88,16 @@ export function analyzeLine(line: string): LineInfo {
     SECTION.test(trimmed) ||
     (words.length <= 3 && trimmed.endsWith(":"));
   return { kind: isSection ? "section" : "text" };
+}
+
+// The chord parts of a token, with their columns.
+export function chordParts(token: Token) {
+  let start = token.start;
+  return token.parts.flatMap((part, index) => {
+    const span = { index, start, end: start + part.text.length };
+    start = span.end;
+    return part.chord ? [span] : [];
+  });
 }
 
 export function lineChords(line: string): string[] {
@@ -156,15 +171,23 @@ export function transposeLine(
   if (!steps) return line;
   const info = analyzeLine(line);
   if (info.kind !== "chords") return line;
+  return buildLine(
+    info.tokens.map((token) => ({
+      start: token.start,
+      text: token.parts
+        .map((part) =>
+          part.chord ? transposeChord(part.text, steps, notation) : part.text,
+        )
+        .join(""),
+    })),
+  );
+}
+
+// Each text at its column, or one space after the text before it when it needs the room.
+export function buildLine(items: { start: number; text: string }[]): string {
   let out = "";
-  for (const token of info.tokens) {
-    const text = token.parts
-      .map((part) =>
-        part.chord ? transposeChord(part.text, steps, notation) : part.text,
-      )
-      .join("");
-    const column = out ? Math.max(token.start, out.length + 1) : token.start;
-    out = out.padEnd(column) + text;
+  for (const { start, text } of items) {
+    out = out.padEnd(out ? Math.max(start, out.length + 1) : start) + text;
   }
   return out;
 }

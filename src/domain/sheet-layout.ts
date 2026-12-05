@@ -1,5 +1,6 @@
 import {
   analyzeLine,
+  chordParts,
   detectNotation,
   expandTabs,
   splitLines,
@@ -11,26 +12,29 @@ export type Span = [start: number, end: number];
 export type Piece = {
   chords: string;
   lyrics: string;
+  // Column in the laid-out line; the same as in the tab-expanded text only when steps is 0.
+  offset: number;
   spans: Span[];
   cont: boolean;
 };
 export type Block =
-  | { type: "pair"; pieces: Piece[] }
-  | { type: "line"; kind: LineInfo["kind"]; text: string; spans: Span[] };
+  | { type: "pair"; line: number; pieces: Piece[] }
+  | {
+      type: "line";
+      line: number;
+      kind: LineInfo["kind"];
+      text: string;
+      spans: Span[];
+    };
 
 function spansOf(info: LineInfo) {
-  const chordSpans: Span[] = [];
-  const tokenSpans: Span[] = [];
-  if (info.kind !== "chords") return { chordSpans, tokenSpans };
-  for (const token of info.tokens) {
-    tokenSpans.push([token.start, token.end]);
-    let at = token.start;
-    for (const part of token.parts) {
-      if (part.chord) chordSpans.push([at, at + part.text.length]);
-      at += part.text.length;
-    }
-  }
-  return { chordSpans, tokenSpans };
+  const tokens = info.kind === "chords" ? info.tokens : [];
+  return {
+    chordSpans: tokens.flatMap((token) =>
+      chordParts(token).map(({ start, end }): Span => [start, end]),
+    ),
+    tokenSpans: tokens.map((token): Span => [token.start, token.end]),
+  };
 }
 
 // Prefer a space in the lyrics in the last two thirds of the width; never cut a chord.
@@ -71,6 +75,7 @@ function wrapPair(
   const piece = (chordText: string, lyricText: string, at: number): Piece => ({
     chords: chordText.trimEnd(),
     lyrics: lyricText.trimEnd(),
+    offset: at,
     spans: chordSpans
       .filter(([start, end]) => start >= at && end <= at + chordText.length)
       .map(([start, end]): Span => [start - at, end - at]),
@@ -113,12 +118,19 @@ export function layoutSong(
     if (info.kind === "chords" && infos[i + 1]?.kind === "text") {
       blocks.push({
         type: "pair",
+        line: i,
         pieces: wrapPair(lines[i]!, lines[i + 1]!, info, width),
       });
       i++;
     } else {
       const spans = spansOf(info).chordSpans;
-      blocks.push({ type: "line", kind: info.kind, text: lines[i]!, spans });
+      blocks.push({
+        type: "line",
+        line: i,
+        kind: info.kind,
+        text: lines[i]!,
+        spans,
+      });
     }
   }
   return blocks;

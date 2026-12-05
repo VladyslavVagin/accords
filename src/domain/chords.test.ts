@@ -80,6 +80,7 @@ describe("chord recognition", () => {
   it("keeps a label before the chords as plain text", () => {
     expect(analyzeLine("Key: Am")).toEqual({
       kind: "chords",
+      labelEnd: 4,
       tokens: [
         { start: 0, end: 4, text: "Key:", parts: [{ text: "Key:" }] },
         { start: 5, end: 7, text: "Am", parts: [{ text: "Am", chord: true }] },
