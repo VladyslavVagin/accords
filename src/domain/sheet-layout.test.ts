@@ -64,6 +64,16 @@ function checkWrapping(song: string, maxCols: number) {
       const width = Math.max(piece.chords.length, piece.lyrics.length);
       expect(width).toBeLessThanOrEqual(maxCols);
     }
+    const words = (text: string) => text.split(/\s+/).filter(Boolean);
+    expect(pieces.flatMap((piece) => words(piece.lyrics))).toEqual(
+      words(lyrics),
+    );
+    const hanging = pieces.filter(
+      (piece, k) =>
+        pieces[k + 1]?.lyrics &&
+        piece.spans.some(([start]) => start >= piece.lyrics.length),
+    );
+    expect(hanging).toEqual([]);
   });
   return wrapped.flat().length - wrapped.length;
 }
@@ -182,14 +192,23 @@ describe("sheet layout", () => {
     });
   });
 
-  it("moves a chord above the space before a break down with the next word", () => {
-    const [pair] = layoutSong("C   A\nabcd efgh", { maxCols: 6 });
-    expect(pair).toMatchObject({
-      pieces: [
-        { chords: "C", lyrics: "abcd" },
-        { chords: "A", lyrics: " efgh" },
-      ],
-    });
+  it("moves a chord above the spaces before a break down with the next word", () => {
+    const pieces = (song: string, maxCols: number) =>
+      layoutSong(song, { maxCols }).flatMap((block) =>
+        block.type === "pair" ? block.pieces : [],
+      );
+    expect(pieces("C   A\nabcd efgh", 6)).toMatchObject([
+      { chords: "C", lyrics: "abcd" },
+      { chords: "A", lyrics: " efgh" },
+    ]);
+    expect(pieces("C   A\nabcd  efgh", 6)).toMatchObject([
+      { chords: "C", lyrics: "abcd" },
+      { chords: "A", lyrics: "  efgh" },
+    ]);
+    expect(pieces(" G\na bcdef", 6)).toMatchObject([
+      { chords: "", lyrics: "a" },
+      { chords: "G", lyrics: " bcdef" },
+    ]);
   });
 
   it.each([30, 40, 60])(
