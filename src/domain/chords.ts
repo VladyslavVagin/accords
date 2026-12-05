@@ -1,0 +1,187 @@
+export type Part = { text: string; chord?: true };
+export type Token = { start: number; end: number; text: string; parts: Part[] };
+export type LineInfo =
+  { kind: "chords"; tokens: Token[] } | { kind: "section" | "text" | "empty" };
+
+// H is the German and Slavic name for B, common in Ukrainian and Russian songbooks.
+const CHORD =
+  /^([A-H])([#b]?)((?:maj|min|m|M|dim|aug|sus|add|°|ø|\+|-|\d|[#b](?=\d)|\(|\))*)(?:\/([A-H])([#b]?))?$/;
+const EXTRA =
+  /^(?:[xх×*]\d+|\d+[xх×]|n\.?c\.?|[|:]+|\/+|[-–—~]+|\.+|…|%|\d+)$/i;
+const SEPARATOR = /([-–—|,])/;
+const SECTION =
+  /^(?:\d+\s*[.)]?\s*)?(?:verse|chorus|pre-?chorus|bridge|intro|outro|solo|interlude|instrumental|refrain|coda|ending|куплет|приспів|припів|припев|вступ|вступление|програш|проигрыш|кода|бридж|соло|аутро|інтро|интро|кінцівка|концовка)(?:\s*\d+)?\s*[:.]?\s*(?:\(.*\))?$/iu;
+
+export const isChord = (text: string) => CHORD.test(text);
+
+const count = (text: string, char: string) => text.split(char).length - 1;
+
+function tokenParts(token: string): Part[] | null {
+  const before = /^[([{]*/.exec(token)![0];
+  let core = token.slice(before.length);
+  let after = /[)\]},.;:!?]*$/.exec(core)![0];
+  core = core.slice(0, core.length - after.length);
+  while (after.startsWith(")") && count(core, "(") > count(core, ")")) {
+    core += ")";
+    after = after.slice(1);
+  }
+  const parts: Part[] = before ? [{ text: before }] : [];
+  if (EXTRA.test(core)) {
+    parts.push({ text: core });
+  } else if (isChord(core)) {
+    parts.push({ text: core, chord: true });
+  } else {
+    for (const piece of core.split(SEPARATOR).filter(Boolean)) {
+      if (SEPARATOR.test(piece)) parts.push({ text: piece });
+      else if (isChord(piece)) parts.push({ text: piece, chord: true });
+      else return null;
+    }
+  }
+  if (after) parts.push({ text: after });
+  return parts;
+}
+
+function chordTokens(words: Omit<Token, "parts">[]): Token[] | null {
+  const tokens: Token[] = [];
+  for (const word of words) {
+    const parts = tokenParts(word.text);
+    if (!parts) return null;
+    tokens.push({ ...word, parts });
+  }
+  const hasChord = tokens.some((token) =>
+    token.parts.some((part) => part.chord),
+  );
+  return hasChord ? tokens : null;
+}
+
+export function analyzeLine(line: string): LineInfo {
+  const trimmed = line.trim();
+  if (!trimmed) return { kind: "empty" };
+  const words = [...line.matchAll(/\S+/g)].map((match) => ({
+    start: match.index,
+    end: match.index + match[0].length,
+    text: match[0],
+  }));
+  const tokens = chordTokens(words);
+  if (tokens) return { kind: "chords", tokens };
+
+  const labelEnd = words.findIndex(
+    (word, i) => i < 4 && word.text.endsWith(":"),
+  );
+  if (labelEnd >= 0 && labelEnd < words.length - 1) {
+    const rest = chordTokens(words.slice(labelEnd + 1));
+    if (rest) {
+      const label = words
+        .slice(0, labelEnd + 1)
+        .map((word) => ({ ...word, parts: [{ text: word.text }] }));
+      return { kind: "chords", tokens: [...label, ...rest] };
+    }
+  }
+
+  const isSection =
+    /^\[.*\]$/.test(trimmed) ||
+    SECTION.test(trimmed) ||
+    (words.length <= 3 && trimmed.endsWith(":"));
+  return { kind: isSection ? "section" : "text" };
+}
+
+export function lineChords(line: string): string[] {
+  const info = analyzeLine(line);
+  if (info.kind !== "chords") return [];
+  return info.tokens.flatMap((token) =>
+    token.parts.filter((part) => part.chord).map((part) => part.text),
+  );
+}
+
+export type Notation = { hMode: boolean; useFlats: boolean };
+
+const SHARP_NAMES = "C C# D D# E F F# G G# A A# B".split(" ");
+const FLAT_NAMES = "C Db D Eb E F Gb G Ab A Bb B".split(" ");
+const STEP_OF: Record<string, number> = {
+  C: 0,
+  D: 2,
+  E: 4,
+  F: 5,
+  G: 7,
+  A: 9,
+  B: 11,
+  H: 11,
+};
+
+const lines = (text: string) => text.replace(/\r\n?/g, "\n").split("\n");
+
+// H notation: H is B and a bare B is B flat.
+export function detectNotation(text: string): Notation {
+  let hMode = false;
+  let flats = 0;
+  let sharps = 0;
+  for (const chord of lines(text).flatMap(lineChords)) {
+    const [, root, accidental, , bass, bassAccidental] = CHORD.exec(chord)!;
+    if (root === "H" || bass === "H") hMode = true;
+    for (const sign of [accidental, bassAccidental]) {
+      if (sign === "b") flats++;
+      if (sign === "#") sharps++;
+    }
+  }
+  return { hMode, useFlats: flats > sharps };
+}
+
+export function transposeChord(
+  chord: string,
+  steps: number,
+  notation: Notation,
+): string {
+  const match = CHORD.exec(chord);
+  if (!match || !steps) return chord;
+  const [, root = "", accidental, quality = "", bass, bassAccidental] = match;
+  const note = (name: string, sign: string | undefined) => {
+    let step = name === "B" && notation.hMode && !sign ? 10 : STEP_OF[name]!;
+    if (sign === "#") step++;
+    if (sign === "b") step--;
+    step = (((step + steps) % 12) + 12) % 12;
+    if (notation.hMode && step === 11) return "H";
+    if (notation.hMode && step === 10) return "B";
+    return (notation.useFlats ? FLAT_NAMES : SHARP_NAMES)[step];
+  };
+  const slash = bass ? `/${note(bass, bassAccidental)}` : "";
+  return note(root, accidental) + quality + slash;
+}
+
+export function transposeLine(
+  line: string,
+  steps: number,
+  notation: Notation,
+): string {
+  const info = analyzeLine(line);
+  if (!steps || info.kind !== "chords") return line;
+  let out = "";
+  for (const token of info.tokens) {
+    const text = token.parts
+      .map((part) =>
+        part.chord ? transposeChord(part.text, steps, notation) : part.text,
+      )
+      .join("");
+    const column = out ? Math.max(token.start, out.length + 1) : token.start;
+    out = out.padEnd(column) + text;
+  }
+  return out;
+}
+
+function expandTabs(line: string): string {
+  let out = "";
+  for (const char of line) {
+    out += char === "\t" ? " ".repeat(8 - (out.length % 8)) : char;
+  }
+  return out;
+}
+
+export function transposeText(text: string, steps: number): string {
+  if (!steps) return text;
+  const notation = detectNotation(text);
+  return lines(text)
+    .map((line) => transposeLine(expandTabs(line), steps, notation))
+    .join("\n");
+}
+
+export const firstChord = (text: string): string | null =>
+  lines(text).flatMap(lineChords)[0] ?? null;
