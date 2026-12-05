@@ -131,8 +131,9 @@ push / pull request
 
 Separate workflows:
 
-- `codeql.yml`: CodeQL for JavaScript/TypeScript, Python and Actions, on push to `main` and weekly.
-- `.github/dependabot.yml`: weekly update PRs for npm, pip and GitHub Actions (grouped, so not too many PRs).
+- `codeql.yml`: CodeQL for JavaScript/TypeScript and Actions (Python from #9), on push to `main` and weekly.
+- `.github/dependabot.yml`: weekly update PRs for npm and GitHub Actions, pip from #9 (grouped, so not too many PRs).
+- Repository settings: Dependabot alerts and security updates, secret scanning with push protection.
 
 Details:
 
