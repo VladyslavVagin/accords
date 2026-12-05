@@ -1,0 +1,75 @@
+import "client-only";
+import { z } from "zod";
+
+const KEY = "accords.prefs";
+const RECENT = 30;
+
+// Each value falls back to its default alone, so one damaged value never resets the rest.
+const song = z.object({
+  transpose: z.int().catch(0),
+  scrollSpeed: z.number().catch(1),
+  fitWidth: z.boolean().catch(false),
+});
+
+const filters = z.object({
+  favorites: z.boolean().catch(false),
+  recent: z.boolean().catch(false),
+  artists: z.array(z.string()).catch([]),
+  keys: z.array(z.string()).catch([]),
+  tags: z.array(z.string()).catch([]),
+  unsynced: z.boolean().catch(false),
+});
+
+const prefs = z.object({
+  favorites: z.array(z.string()).catch([]),
+  recent: z.array(z.string()).catch([]),
+  songs: z
+    .record(
+      z.string(),
+      song.catch(() => song.parse({})),
+    )
+    .catch({}),
+  theme: z.enum(["auto", "dark", "light"]).catch("auto"),
+  textSize: z.number().catch(18),
+  filters: filters.catch(() => filters.parse({})),
+  sort: z.enum(["title", "artist", "recent"]).catch("title"),
+});
+
+export type Prefs = z.infer<typeof prefs>;
+export type SongPrefs = z.infer<typeof song>;
+type Store = Pick<Storage, "getItem" | "setItem">;
+
+export function readPrefs(storage: Store = localStorage): Prefs {
+  try {
+    return prefs.parse(JSON.parse(storage.getItem(KEY) ?? "{}"));
+  } catch {
+    return prefs.parse({});
+  }
+}
+
+export const writePrefs = (value: Prefs, storage: Store = localStorage) =>
+  storage.setItem(KEY, JSON.stringify(value));
+
+export const toggleFavorite = (value: Prefs, path: string): Prefs => ({
+  ...value,
+  favorites: value.favorites.includes(path)
+    ? value.favorites.filter((p) => p !== path)
+    : [...value.favorites, path],
+});
+
+export const opened = (value: Prefs, path: string): Prefs => ({
+  ...value,
+  recent: [path, ...value.recent.filter((p) => p !== path)].slice(0, RECENT),
+});
+
+export const songPrefs = (value: Prefs, path: string): SongPrefs =>
+  value.songs[path] ?? song.parse({});
+
+export const setSongPrefs = (
+  value: Prefs,
+  path: string,
+  change: Partial<SongPrefs>,
+): Prefs => ({
+  ...value,
+  songs: { ...value.songs, [path]: { ...songPrefs(value, path), ...change } },
+});
