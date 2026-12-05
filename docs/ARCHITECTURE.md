@@ -279,10 +279,11 @@ Later syncs usually = 1 list request and nothing else.
 
 ### 6.2 Save an edit
 
-1. The editor remembers the `rev` and `baseSha` of the text it shows.
+1. The editor remembers the song it shows (its `seen`): the song as opened, then the one its last save, **Keep mine** or
+   **Use GitHub version** returned. Its saves run one after another.
 2. Save picks the `baseSha`: if the song's `rev` and text are still the editor's, the song's current `baseSha`
    (it already includes the editor's own earlier uploads); if a sync pulled a newer version meanwhile, the editor's remembered one.
-   A change made on this phone that the editor has not seen (another tab: an edit not yet uploaded, or a delete) is never
+   A change made on this phone that the editor has not seen (another tab: an edit or a delete not yet uploaded) is never
    saved over: the save is refused and the editor keeps its text. A song forgotten because it was deleted on GitHub is saved
    again from the editor's copy.
    Then it writes to IndexedDB: `state=new` while there is no `baseSha` yet, otherwise `modified`; `rev + 1` → the UI updates at once.
@@ -297,8 +298,8 @@ Later syncs usually = 1 list request and nothing else.
      comes back with the PC's version, unless that version is the phone's own (an answer was lost), which is then deleted.
      Deleting a song in conflict drops only the phone's version; delete it again to delete it on GitHub too.
    - A song the server refuses (`400` or `413`: a bad name or too large) stays waiting; the other songs are still uploaded.
-   - A song deleted on GitHub while it is open in the editor is saved again from the editor's copy, so no text is lost;
-     the upload then ends in a conflict with GitHub's side deleted.
+   - A song deleted on GitHub while it is open in the editor is saved again from the editor's copy, so no text is lost.
+     The upload then ends in a conflict with GitHub's side deleted, unless the editor's copy had no `baseSha` yet: then it is made again.
 5. `ok` → `baseSha` = the sha GitHub returned (`null` after a delete). If the song still holds what was uploaded (same `rev` and text), it is `synced`
    (or forgotten after a delete). Otherwise the newer change stays in the outbox with that `baseSha` and is uploaded next:
    - an edit is `modified`, or `new` when `baseSha` is `null` (the song was made again while its delete was being uploaded);

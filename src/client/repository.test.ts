@@ -533,3 +533,38 @@ describe("pulling", () => {
     ]);
   });
 });
+
+describe("resolving a conflict in the editor", () => {
+  it("gives the editor the song to save on from", async () => {
+    await db.put("songs", {
+      ...synced("Ранок.txt", "Am"),
+      state: "conflict",
+      remote: pc,
+    });
+    const mine = await songs().keepMine("Ранок.txt");
+    expect(mine).toEqual(await db.get("songs", "Ранок.txt"));
+    expect(await songs().save("Ранок.txt", "C", mine)).toMatchObject({
+      baseSha: B,
+      state: "modified",
+      text: "C",
+    });
+    await db.put("songs", {
+      ...synced("Вечір.txt", "Dm"),
+      state: "conflict",
+      remote: pc,
+    });
+    const theirs = await songs().useGitHub("Вечір.txt");
+    expect(theirs).toEqual(await db.get("songs", "Вечір.txt"));
+    expect(await songs().save("Вечір.txt", "D", theirs)).toMatchObject({
+      baseSha: B,
+      state: "modified",
+      text: "D",
+    });
+    await db.put("songs", {
+      ...synced("Ніч.txt", "E"),
+      state: "conflict",
+      remote: null,
+    });
+    expect(await songs().useGitHub("Ніч.txt")).toBeUndefined();
+  });
+});

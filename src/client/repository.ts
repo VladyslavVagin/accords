@@ -32,9 +32,14 @@ const unchanged = (song: LocalSong, sent: LocalSong) =>
   song.rev === sent.rev && song.text === sent.text;
 
 async function takeGitHub(store: SongStore, song: LocalSong) {
-  if (!song.remote) return store.delete(song.path);
+  if (!song.remote) {
+    await store.delete(song.path);
+    return undefined;
+  }
   const { sha, text } = song.remote;
-  await store.put(changed(song, "synced", sha, text));
+  const taken = changed(song, "synced", sha, text);
+  await store.put(taken);
+  return taken;
 }
 
 // Answers only once the change is stored: a full disk fails the commit, not the put.
@@ -105,7 +110,10 @@ export function repository(db: Db) {
       change(db, async (store) => {
         const song = await store.get(path);
         if (!song || song.state === "deleted") return;
-        if (song.state === "conflict") return takeGitHub(store, song);
+        if (song.state === "conflict") {
+          await takeGitHub(store, song);
+          return;
+        }
         if (song.baseSha === null) return store.delete(path);
         await store.put(changed(song, "deleted", song.baseSha));
       }),
@@ -172,18 +180,21 @@ export function repository(db: Db) {
         }
       }),
 
+    // Both answer the song as stored, the editor's seen for its next save.
     keepMine: (path: string) =>
       change(db, async (store) => {
         const song = await store.get(path);
-        if (song?.state !== "conflict") return;
+        if (song?.state !== "conflict") return undefined;
         const baseSha = song.remote?.sha ?? null;
-        await store.put(changed(song, baseSha ? "modified" : "new", baseSha));
+        const kept = changed(song, baseSha ? "modified" : "new", baseSha);
+        await store.put(kept);
+        return kept;
       }),
 
     useGitHub: (path: string) =>
       change(db, async (store) => {
         const song = await store.get(path);
-        if (song?.state === "conflict") await takeGitHub(store, song);
+        return song?.state === "conflict" ? takeGitHub(store, song) : undefined;
       }),
   };
 }
