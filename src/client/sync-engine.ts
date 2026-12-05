@@ -1,0 +1,95 @@
+import "client-only";
+import {
+  ApiError,
+  deleteSong,
+  listSongs,
+  readSongs,
+  saveSong,
+} from "./api-client";
+import type { LocalSong } from "./db";
+import type { Repository } from "./repository";
+
+export type SyncResult = "synced" | "offline" | "login" | "unavailable";
+
+const BATCH = 100;
+
+// One song at a time, oldest first; a song saved again during its upload goes again.
+async function push(songs: Repository) {
+  const sent = new Set<string>();
+  const next = async () =>
+    (await songs.outbox()).find(
+      (song) => !sent.has(`${song.rev} ${song.path}`),
+    );
+  for (let song = await next(); song; song = await next()) {
+    sent.add(`${song.rev} ${song.path}`);
+    try {
+      const answer =
+        song.state === "deleted"
+          ? await deleteSong(song.path, song.baseSha!)
+          : await saveSong(song.path, song.text, song.baseSha);
+      if ("conflict" in answer) await songs.conflicted(song, answer.conflict);
+      else await songs.uploaded(song, answer.sha);
+    } catch (error) {
+      // The server refused this song (a bad name, too long): it stays waiting, the others go.
+      if (!(error instanceof ApiError && error.status === 400)) throw error;
+    }
+  }
+}
+
+async function pull(songs: Repository) {
+  const remote = await listSongs();
+  const local = new Map<string, LocalSong>(
+    (await songs.all()).map((song) => [song.path, song]),
+  );
+  const changed = remote.filter(({ path, sha }) => {
+    const song = local.get(path);
+    return !song || (song.state === "synced" && song.baseSha !== sha);
+  });
+  for (let i = 0; i < changed.length; i += BATCH) {
+    const group = changed.slice(i, i + BATCH);
+    const shas = [...new Set(group.map((song) => song.sha))];
+    const texts = new Map(
+      (await readSongs(shas)).map((song) => [song.sha, song.text]),
+    );
+    for (const { path, sha } of group) {
+      const text = texts.get(sha);
+      if (text !== undefined) {
+        await songs.pulled(local.get(path), path, { sha, text });
+      }
+    }
+  }
+  const paths = new Set(remote.map((song) => song.path));
+  for (const song of local.values()) {
+    if (song.state === "synced" && !paths.has(song.path)) {
+      await songs.forget(song);
+    }
+  }
+}
+
+// One sync at a time, also across tabs.
+export async function sync(songs: Repository): Promise<SyncResult> {
+  return navigator.locks.request("accords-sync", async () => {
+    try {
+      await push(songs);
+      await pull(songs);
+      return "synced";
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      if (error.status === 0) return "offline";
+      return error.status === 401 ? "login" : "unavailable";
+    }
+  });
+}
+
+// App start, back online and app visible again; the Refresh button calls sync itself.
+export function syncWhenNeeded(start: () => unknown) {
+  const run = () => void start();
+  const visible = () => document.visibilityState === "visible" && run();
+  window.addEventListener("online", run);
+  document.addEventListener("visibilitychange", visible);
+  run();
+  return () => {
+    window.removeEventListener("online", run);
+    document.removeEventListener("visibilitychange", visible);
+  };
+}
