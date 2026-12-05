@@ -1,6 +1,7 @@
 import {
   analyzeLine,
   buildLine,
+  chordParts,
   expandTabs,
   splitLines,
   type Token,
@@ -11,18 +12,9 @@ const tokensOf = (line: string): Token[] => {
   return info.kind === "chords" ? info.tokens : [];
 };
 
-function chordSpans(token: Token) {
-  let start = token.start;
-  return token.parts.flatMap((part, index) => {
-    const span = { index, start, end: start + part.text.length };
-    start = span.end;
-    return part.chord ? [span] : [];
-  });
-}
-
 function chordAt(tokens: Token[], column: number) {
   for (const token of tokens) {
-    const span = chordSpans(token).find(
+    const span = chordParts(token).find(
       ({ start, end }) => start <= column && column < end,
     );
     if (span) return { token, ...span };
@@ -71,7 +63,7 @@ function shiftChord(line: string, column: number, by: number): string {
 function removeChord(line: string, column: number): string {
   const hit = chordAt(tokensOf(line), column);
   if (!hit) return line;
-  const spans = chordSpans(hit.token);
+  const spans = chordParts(hit.token);
   const k = spans.findIndex((span) => span.index === hit.index);
   const [from, to] =
     spans.length === 1

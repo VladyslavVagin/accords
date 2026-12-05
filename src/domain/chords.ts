@@ -85,6 +85,16 @@ export function analyzeLine(line: string): LineInfo {
   return { kind: isSection ? "section" : "text" };
 }
 
+// The chord parts of a token, with their columns.
+export function chordParts(token: Token) {
+  let start = token.start;
+  return token.parts.flatMap((part, index) => {
+    const span = { index, start, end: start + part.text.length };
+    start = span.end;
+    return part.chord ? [span] : [];
+  });
+}
+
 export function lineChords(line: string): string[] {
   const info = analyzeLine(line);
   if (info.kind !== "chords") return [];

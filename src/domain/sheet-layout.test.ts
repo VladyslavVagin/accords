@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { analyzeLine, lineChords } from "./chords";
-import { layoutSong, longestLine, type Piece } from "./sheet-layout";
+import { layoutSong, longestLine } from "./sheet-layout";
 
 const fixture = "../../tests/fixtures/songs/John Newton - Amazing Grace.txt";
 const amazingGrace = readFileSync(new URL(fixture, import.meta.url), "utf8");
@@ -32,21 +32,6 @@ const piecesOf = (song: string, maxCols: number) =>
     block.type === "pair" ? block.pieces : [],
   );
 
-// Where each piece starts in the original lines: the same slice of both, in order.
-function pieceOffsets(pieces: Piece[], chords: string, lyrics: string) {
-  const offsets: number[] = [];
-  let at = 0;
-  for (const piece of pieces) {
-    const fits = () =>
-      chords.slice(at, at + piece.chords.length) === piece.chords &&
-      lyrics.slice(at, at + piece.lyrics.length) === piece.lyrics;
-    while (at <= Math.max(chords.length, lyrics.length) && !fits()) at++;
-    offsets.push(at);
-    at += Math.max(piece.chords.length, piece.lyrics.length, 1);
-  }
-  return offsets;
-}
-
 function checkWrapping(song: string, maxCols: number) {
   const wrapped = layoutSong(song, { maxCols }).flatMap((block) =>
     block.type === "pair" ? [block.pieces] : [],
@@ -56,9 +41,12 @@ function checkWrapping(song: string, maxCols: number) {
 
   original.forEach(({ chords, lyrics }, i) => {
     const pieces = wrapped[i]!;
-    const end = Math.max(chords.length, lyrics.length);
-    for (const offset of pieceOffsets(pieces, chords, lyrics)) {
-      expect(offset).toBeLessThanOrEqual(end);
+    let end = 0;
+    for (const { chords: top, lyrics: bottom, offset } of pieces) {
+      expect(offset).toBeGreaterThanOrEqual(end);
+      expect(chords.slice(offset, offset + top.length)).toBe(top);
+      expect(lyrics.slice(offset, offset + bottom.length)).toBe(bottom);
+      end = offset + Math.max(top.length, bottom.length);
     }
     const joined = (key: "chords" | "lyrics") =>
       letters(pieces.map((piece) => piece[key]).join(""));
@@ -91,13 +79,15 @@ function checkWrapping(song: string, maxCols: number) {
 describe("sheet layout", () => {
   it("turns lines into chord and lyric pairs, sections and plain lines", () => {
     expect(layoutSong("[Chorus]\nAm  C\nla la\n\n(G) x2")).toEqual([
-      { type: "line", kind: "section", text: "[Chorus]", spans: [] },
+      { type: "line", line: 0, kind: "section", text: "[Chorus]", spans: [] },
       {
         type: "pair",
+        line: 1,
         pieces: [
           {
             chords: "Am  C",
             lyrics: "la la",
+            offset: 0,
             spans: [
               [0, 2],
               [4, 5],
@@ -106,8 +96,14 @@ describe("sheet layout", () => {
           },
         ],
       },
-      { type: "line", kind: "empty", text: "", spans: [] },
-      { type: "line", kind: "chords", text: "(G) x2", spans: [[1, 2]] },
+      { type: "line", line: 3, kind: "empty", text: "", spans: [] },
+      {
+        type: "line",
+        line: 4,
+        kind: "chords",
+        text: "(G) x2",
+        spans: [[1, 2]],
+      },
     ]);
   });
 
@@ -115,10 +111,12 @@ describe("sheet layout", () => {
     const [pair] = layoutSong("H7\tE  \r\nОй\tу полі ", { steps: 1 });
     expect(pair).toEqual({
       type: "pair",
+      line: 0,
       pieces: [
         {
           chords: "C7      F",
           lyrics: "Ой      у полі",
+          offset: 0,
           spans: [
             [0, 2],
             [8, 9],
@@ -134,18 +132,32 @@ describe("sheet layout", () => {
     const [pair] = layoutSong(song, { maxCols: 12 });
     expect(pair).toEqual({
       type: "pair",
+      line: 0,
       pieces: [
-        { chords: "C", lyrics: "One two", spans: [[0, 1]], cont: false },
+        {
+          chords: "C",
+          lyrics: "One two",
+          offset: 0,
+          spans: [[0, 1]],
+          cont: false,
+        },
         {
           chords: "G       Am",
           lyrics: "three four",
+          offset: 8,
           spans: [
             [0, 1],
             [8, 10],
           ],
           cont: true,
         },
-        { chords: "", lyrics: "five six", spans: [], cont: true },
+        {
+          chords: "",
+          lyrics: "five six",
+          offset: 19,
+          spans: [],
+          cont: true,
+        },
       ],
     });
   });
@@ -164,10 +176,32 @@ describe("sheet layout", () => {
     const [pair] = layoutSong("Am7sus4\nla", { maxCols: 5 });
     expect(pair).toEqual({
       type: "pair",
+      line: 0,
       pieces: [
-        { chords: "Am7sus4", lyrics: "la", spans: [[0, 7]], cont: false },
+        {
+          chords: "Am7sus4",
+          lyrics: "la",
+          offset: 0,
+          spans: [[0, 7]],
+          cont: false,
+        },
       ],
     });
+  });
+
+  it("tells the line and column each block and piece start at", () => {
+    const song = "[Chorus]\nAm          C\nТихо в полі вітер грає";
+    expect(layoutSong(song, { maxCols: 12 })).toMatchObject([
+      { type: "line", line: 0 },
+      {
+        type: "pair",
+        line: 1,
+        pieces: [
+          { chords: "Am", lyrics: "Тихо в полі", offset: 0 },
+          { chords: "C", lyrics: "вітер грає", offset: 12 },
+        ],
+      },
+    ]);
   });
 
   it("breaks inside a long word when no space is near the edge", () => {
