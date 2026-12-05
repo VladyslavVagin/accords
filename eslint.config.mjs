@@ -12,5 +12,14 @@ export default defineConfig([
     rules: jsxA11y.flatConfigs.recommended.rules,
   },
   prettier,
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "coverage/**",
+    "test-results/**",
+    "playwright-report/**",
+    "blob-report/**",
+    "next-env.d.ts",
+  ]),
 ]);

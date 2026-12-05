@@ -16,7 +16,10 @@
     "lint:editorconfig": "editorconfig-checker",
     "lint:md": "markdownlint-cli2",
     "prepare": "husky",
-    "arch": "depcruise src --config .dependency-cruiser.cjs --output-type err-long"
+    "arch": "depcruise src --config .dependency-cruiser.cjs --output-type err-long",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "client-only": "^0.0.1",
@@ -26,20 +29,29 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "^5.1.2",
     "dependency-cruiser": "^18.9.0",
     "editorconfig-checker": "^7.0.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.0",
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-jsx-a11y": "^6.10.2",
+    "fake-indexeddb": "^6.2.9",
+    "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
     "markdownlint-cli2": "^0.24.2",
+    "msw": "^3.0.9",
     "prettier": "^3.10.2",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
     "*.{js,mjs,ts,tsx}": [
@@ -51,5 +63,6 @@
       "markdownlint-cli2",
       "prettier --write"
     ]
-  }
+  },
+  "type": "module"
 }
