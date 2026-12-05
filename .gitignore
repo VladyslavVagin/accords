@@ -4,8 +4,11 @@
 # Work files of the song migration script (contain song names)
 /.work/
 
-# Personal Claude Code settings
-.claude/settings.local.json
+# Claude Code files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.superpowers/
 
 # Secrets
 .env*
