@@ -1,0 +1,27 @@
+[
+  { "line": "Am  C  G  F", "chords": ["Am", "C", "G", "F"] },
+  {
+    "line": "Em7   A7sus4   Dmaj7   F#m7b5",
+    "chords": ["Em7", "A7sus4", "Dmaj7", "F#m7b5"]
+  },
+  { "line": "C/G  Am/E  D/F#", "chords": ["C/G", "Am/E", "D/F#"] },
+  { "line": "H7  Hm  E", "chords": ["H7", "Hm", "E"] },
+  { "line": "Bb  Eb  Ab", "chords": ["Bb", "Eb", "Ab"] },
+  { "line": "C#m  G#  F#", "chords": ["C#m", "G#", "F#"] },
+  { "line": "Am C G x2", "chords": ["Am", "C", "G"] },
+  { "line": "Am C G х2", "chords": ["Am", "C", "G"] },
+  { "line": "| Am | C | G |", "chords": ["Am", "C", "G"] },
+  { "line": "(Am) C", "chords": ["Am", "C"] },
+  { "line": "Am-Dm-E", "chords": ["Am", "Dm", "E"] },
+  { "line": "Cm(maj7), Fsus2", "chords": ["Cm(maj7)", "Fsus2"] },
+  { "line": "Intro: Am C G", "chords": ["Am", "C", "G"] },
+  { "line": "Приспів (x2): Am Dm", "chords": ["Am", "Dm"] },
+  { "line": "A", "chords": ["A"] },
+  { "line": "N.C.", "chords": [] },
+  { "line": "Am I wrong", "chords": [] },
+  { "line": "Walking down the empty road", "chords": [] },
+  { "line": "Ой у полі тихо, тихо", "chords": [] },
+  { "line": "[Chorus]", "chords": [] },
+  { "line": "Приспів:", "chords": [] },
+  { "line": "", "chords": [] }
+]
