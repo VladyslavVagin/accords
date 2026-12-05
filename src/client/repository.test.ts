@@ -111,6 +111,19 @@ describe("new songs", () => {
     await songs().remove("Ранок.txt");
     expect(stored).toBe(3);
   });
+
+  it("reports a change the phone could not store", async () => {
+    await songs().create("Ранок.txt", "Am");
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
+      this: IDBObjectStore,
+      value: unknown,
+    ) {
+      return this.add(value);
+    });
+    await expect(songs().save("Ранок.txt", "C")).rejects.toThrow();
+    vi.restoreAllMocks();
+    expect(await songs().get("Ранок.txt")).toMatchObject({ text: "Am" });
+  });
 });
 
 describe("saving", () => {

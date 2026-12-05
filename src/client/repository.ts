@@ -15,8 +15,7 @@ const edited = (song: LocalSong, text: string): LocalSong => ({
 // Answers only once the change is stored: a full disk fails the commit, not the put.
 async function change<T>(db: Db, apply: (store: SongStore) => Promise<T>) {
   const tx = db.transaction("songs", "readwrite");
-  const result = await apply(tx.store);
-  await tx.done;
+  const [result] = await Promise.all([apply(tx.store), tx.done]);
   return result;
 }
 

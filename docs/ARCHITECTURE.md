@@ -170,15 +170,15 @@ and the GitHub token can never end up in the phone's code (`server-only` makes t
 
 Store `songs`, key = `path`:
 
-| Field       | Meaning                                                                                                                                                        |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `path`      | id, e.g. `Океан Ельзи - Обійми.txt`                                                                                                                            |
-| `baseSha`   | last version known from GitHub (`null` for a new song)                                                                                                         |
-| `text`      | current text on the phone                                                                                                                                      |
-| `state`     | `synced` · `modified` · `new` · `deleted` · `conflict`                                                                                                         |
-| `rev`       | +1 on every local change (a save, a delete, or a version pulled from GitHub); an upload marks the song `synced` only if `rev` did not change during the upload |
-| `remote`    | only in conflict: GitHub's `{sha, text}` (or `null` if deleted there)                                                                                          |
-| `updatedAt` | time of the last local change                                                                                                                                  |
+| Field       | Meaning                                                                                                                                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`      | id, e.g. `Океан Ельзи - Обійми.txt`                                                                                                                                                                                                 |
+| `baseSha`   | last version known from GitHub (`null` for a new song)                                                                                                                                                                              |
+| `text`      | current text on the phone                                                                                                                                                                                                           |
+| `state`     | `synced` · `modified` · `new` · `deleted` · `conflict`                                                                                                                                                                              |
+| `rev`       | +1 on every local change (a save, a delete, or a version pulled from GitHub); an upload marks the song `synced` only if `rev` and `text` did not change during the upload (a song forgotten and made again starts again at `rev` 1) |
+| `remote`    | only in conflict: GitHub's `{sha, text}` (or `null` if deleted there)                                                                                                                                                               |
+| `updatedAt` | time of the last local change                                                                                                                                                                                                       |
 
 `modified`, `new`, `deleted` together form the **outbox**: changes waiting for upload, oldest first.
 
@@ -286,9 +286,9 @@ Later syncs usually = 1 list request and nothing else.
 4. GitHub checks `baseSha`: if the file changed on the PC meanwhile (even if a background sync already pulled it),
    the answer is `409` → `conflict` → banner in the song: **Keep mine** (upload again with GitHub's sha) / **Use GitHub version**.
    Never a silent overwrite.
-5. `ok` → `baseSha` = the sha GitHub returned (`null` after a delete). If `rev` is unchanged, the song is `synced`
+5. `ok` → `baseSha` = the sha GitHub returned (`null` after a delete). If the song still holds what was uploaded (same `rev` and text), it is `synced`
    (or forgotten after a delete). Otherwise the newer change stays in the outbox with that `baseSha` and is uploaded next:
-   - an edit is `modified`, or `new` when `baseSha` is `null` (the song was made again after its delete was uploaded);
+   - an edit is `modified`, or `new` when `baseSha` is `null` (the song was made again while its delete was being uploaded);
    - a delete stays `deleted`, or is forgotten when `baseSha` is `null`;
    - a song that is gone (a new song deleted during its first upload) is stored as `deleted` with the new `baseSha`.
 
