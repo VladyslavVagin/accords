@@ -2,8 +2,10 @@ import { expect, type Page, test } from "@playwright/test";
 import { expectAccessible, logIn, putSong, songOnGitHub } from "./app";
 
 // Each test has a song of its own, so the two projects running side by side never meet.
+const nameOf = (title: string) => `${title} ${test.info().project.name}`;
+
 async function openNewSong(page: Page, title: string, text: string) {
-  const name = `${title} ${test.info().project.name}`;
+  const name = nameOf(title);
   const path = `E2E - ${name}.txt`;
   await putSong(path, text);
   await logIn(page);
@@ -78,4 +80,48 @@ test("edits the tags on GitHub", async ({ page }) => {
   await expect
     .poll(() => songOnGitHub(path))
     .toBe("Tags: e2e, christmas\n\nG\nla la\n");
+});
+
+test("deletes the song on GitHub", async ({ page, isMobile }) => {
+  const path = await openNewSong(page, "Delete", "G\nla la\n");
+  page.once("dialog", (dialog) => void dialog.accept());
+  await choose(page, "Delete");
+  await expect(
+    isMobile
+      ? page.getByRole("heading", { name: "Songs" })
+      : page.getByText("Choose a song."),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: nameOf("Delete") })).toHaveCount(
+    0,
+  );
+  await expect.poll(() => songOnGitHub(path)).toBeUndefined();
+});
+
+// The song changes on the PC while the phone saves it in a new key.
+async function conflict(page: Page, title: string) {
+  const path = await openNewSong(page, title, "Key: Am\n\nAm\nla la\n");
+  await putSong(path, "Key: Am\n\nAm\nla la from the PC\n");
+  await page.getByRole("button", { name: "Key up" }).click();
+  await page.getByRole("button", { name: "Key up" }).click();
+  await choose(page, "Save new key to file");
+  const banner = page.getByRole("alert").filter({ hasText: "GitHub" });
+  await expect(banner).toHaveText(/This song was changed on GitHub too/);
+  return { path, banner };
+}
+
+test("keeps the phone's version over the PC's", async ({ page }) => {
+  const { path, banner } = await conflict(page, "Mine");
+  await expectAccessible(page);
+  await banner.getByRole("button", { name: "Keep mine" }).click();
+  await expect(banner).toBeHidden();
+  await expect.poll(() => songOnGitHub(path)).toBe("Key: Bm\n\nBm\nla la\n");
+});
+
+test("takes the PC's version instead", async ({ page }) => {
+  const { path, banner } = await conflict(page, "Theirs");
+  await banner.getByRole("button", { name: "Use GitHub version" }).click();
+  await expect(banner).toBeHidden();
+  await expect(page.getByText("la la from the PC")).toBeVisible();
+  await expect(page.getByText("Key Am", { exact: true })).toBeVisible();
+  expect(await songOnGitHub(path)).toBe("Key: Am\n\nAm\nla la from the PC\n");
 });

@@ -38,11 +38,28 @@ function repository(text: string | null) {
       rev: seen.rev + 1,
     }),
   );
-  return { get, save } as unknown as Repository & {
+  const remove = vi.fn(async () => {});
+  const keepMine = vi.fn(async (): Promise<LocalSong | undefined> => undefined);
+  const useGitHub = vi.fn(
+    async (): Promise<LocalSong | undefined> => undefined,
+  );
+  return { get, save, remove, keepMine, useGitHub } as unknown as Repository & {
     get: typeof get;
     save: typeof save;
+    remove: typeof remove;
+    keepMine: typeof keepMine;
+    useGitHub: typeof useGitHub;
   };
 }
+
+// The phone's version of TEXT, and GitHub's newer one (null: deleted there).
+const conflict = (remote: LocalSong["remote"]): LocalSong => ({
+  ...stored(TEXT),
+  baseSha: "s1",
+  state: "conflict",
+  remote,
+});
+const GITHUB = { sha: "s2", text: "G\nНова версія\n" };
 
 // Each menu item closes the menu, so each choice opens it again.
 function choose(name: string) {
@@ -491,5 +508,138 @@ describe("Song", () => {
     fireEvent.click(button("Save"));
     await screen.findByText("This song could not be saved.");
     expect(screen.getByRole("textbox", { name: "Tags" })).toBeDefined();
+  });
+});
+
+describe("a song in conflict, or deleted", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the phone's version over GitHub's newer one", async () => {
+    const songs = repository(TEXT);
+    songs.get.mockResolvedValue(conflict(GITHUB));
+    songs.keepMine.mockResolvedValue({
+      ...stored(TEXT),
+      baseSha: "s2",
+      state: "modified",
+      rev: 2,
+    });
+    const onChanged = vi.fn();
+    render(<Song songs={songs} path={PATH} syncs={0} onChanged={onChanged} />);
+    expect(await screen.findByRole("alert")).toHaveProperty(
+      "textContent",
+      expect.stringContaining("This song was changed on GitHub too."),
+    );
+    // A delete in a conflict would drop only the phone's version.
+    fireEvent.click(button("More"));
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    fireEvent.click(button("Keep mine"));
+    await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(songs.keepMine).toHaveBeenCalledWith(PATH);
+    expect(onChanged).toHaveBeenCalledOnce();
+    expect(screen.getByText("Ранок тихо")).toBeDefined();
+  });
+
+  it("takes GitHub's version instead", async () => {
+    const songs = repository(TEXT);
+    songs.get.mockResolvedValue(conflict(GITHUB));
+    songs.useGitHub.mockResolvedValue({
+      ...stored(GITHUB.text),
+      baseSha: "s2",
+      rev: 2,
+    });
+    const onChanged = vi.fn();
+    render(<Song songs={songs} path={PATH} syncs={0} onChanged={onChanged} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Use GitHub version" }),
+    );
+    await screen.findByText("Нова версія");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(onChanged).toHaveBeenCalledOnce();
+  });
+
+  it("shows the song as it is when another tab chose meanwhile", async () => {
+    const songs = repository(TEXT);
+    songs.get.mockResolvedValueOnce(conflict(GITHUB));
+    render(<Song songs={songs} path={PATH} syncs={0} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Keep mine" }));
+    await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(screen.getByText("Ранок тихо")).toBeDefined();
+  });
+
+  it("puts back a song deleted on GitHub, or deletes it here too and closes", async () => {
+    const songs = repository(TEXT);
+    songs.get.mockResolvedValue(conflict(null));
+    const onClose = vi.fn();
+    render(<Song songs={songs} path={PATH} syncs={0} onClose={onClose} />);
+    expect(await screen.findByRole("alert")).toHaveProperty(
+      "textContent",
+      expect.stringContaining("This song was deleted on GitHub."),
+    );
+    expect(button("Keep mine")).toBeDefined();
+    songs.get.mockResolvedValue(undefined);
+    fireEvent.click(button("Delete here too"));
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(songs.useGitHub).toHaveBeenCalledWith(PATH);
+  });
+
+  it("deletes the song once asked, and closes", async () => {
+    const songs = repository(TEXT);
+    const onChanged = vi.fn();
+    const onClose = vi.fn();
+    const ask = vi.fn(() => false);
+    vi.stubGlobal("confirm", ask);
+    render(
+      <Song
+        songs={songs}
+        path={PATH}
+        syncs={0}
+        onChanged={onChanged}
+        onClose={onClose}
+      />,
+    );
+    await screen.findByText(/Key Am/);
+    choose("Delete");
+    expect(ask).toHaveBeenCalledWith(
+      "Delete “Ранок”? It is deleted on GitHub too.",
+    );
+    expect(songs.remove).not.toHaveBeenCalled();
+    ask.mockReturnValue(true);
+    choose("Delete");
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(songs.remove).toHaveBeenCalledWith(PATH);
+    expect(onChanged).toHaveBeenCalledOnce();
+  });
+
+  it("says so when the song cannot be deleted or chosen", async () => {
+    const songs = repository(TEXT);
+    songs.get.mockResolvedValue(conflict(GITHUB));
+    songs.useGitHub.mockRejectedValue(new Error("QuotaExceededError"));
+    songs.remove.mockRejectedValue(new Error("QuotaExceededError"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal("confirm", () => true);
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <Toasts>
+        <Song songs={songs} path={PATH} syncs={0} onClose={onClose} />
+      </Toasts>,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Use GitHub version" }),
+    );
+    await screen.findByText("This song could not be saved.");
+    songs.get.mockResolvedValue(stored(TEXT));
+    rerender(
+      <Toasts>
+        <Song songs={songs} path={PATH} syncs={1} onClose={onClose} />
+      </Toasts>,
+    );
+    await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    choose("Delete");
+    await screen.findByText("This song could not be deleted.");
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

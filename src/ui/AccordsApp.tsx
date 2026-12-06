@@ -9,7 +9,7 @@ import { Toasts } from "./components/Toasts";
 import { useLayout } from "./hooks/useLayout";
 import { updatePrefs, usePrefs } from "./hooks/usePrefs";
 import { useSongStore, useSync } from "./hooks/useSongs";
-import { back, useRoute } from "./router";
+import { back, go, useRoute } from "./router";
 import { Library } from "./screens/Library";
 import { Login } from "./screens/Login";
 import { Song } from "./screens/Song";
@@ -81,6 +81,7 @@ function App() {
       syncs={syncs}
       onBack={layout === "one" ? back : undefined}
       onChanged={() => void run()}
+      onClose={layout === "one" ? back : () => go({ screen: "library" })}
     />
   );
 

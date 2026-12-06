@@ -91,12 +91,29 @@
   color: var(--text);
 }
 
-.tags button {
+.tags button,
+.conflict button {
   padding: 6px 12px;
   border: 1px solid var(--field-line);
   border-radius: 8px;
   background: var(--surface);
   color: var(--text);
+}
+
+/* Under the header, so it scrolls away with the song. */
+.conflict {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid var(--chord);
+  border-radius: 8px;
+}
+
+.conflict p {
+  flex: 1 1 100%;
+  margin: 0;
 }
 
 .info {

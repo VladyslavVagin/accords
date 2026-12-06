@@ -29,6 +29,8 @@ type Props = {
   onBack?: () => void;
   // After a change is stored on this device, so that it is uploaded.
   onChanged?: () => void;
+  // Once the song is gone from this device by the user's choice.
+  onClose?: () => void;
 };
 
 const SIZES = { min: 12, max: 36, step: 2 };
@@ -41,7 +43,14 @@ const clamp = ({ min, max }: typeof SIZES, value: number) =>
 const within = (range: typeof SIZES, value: number) =>
   clamp(range, Math.round(value / range.step) * range.step);
 
-export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
+export function Song({
+  songs,
+  path,
+  syncs,
+  onBack,
+  onChanged,
+  onClose,
+}: Props) {
   // undefined while it loads, null when the song is not on this device.
   const [song, setSong] = useState<LocalSong | null>();
   const { title, artist } = parseSongPath(path);
@@ -155,6 +164,31 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
     }
     setSavingTags(false);
   };
+  // Keep mine or Use GitHub version; when another tab chose meanwhile, the song as it is now.
+  const settle = async (
+    choice: (path: string) => Promise<LocalSong | undefined>,
+  ) => {
+    try {
+      const chosen = (await choice(path)) ?? (await songs.get(path));
+      onChanged?.();
+      if (chosen) setSong(chosen);
+      else onClose?.();
+    } catch (error) {
+      console.error(error);
+      toast("This song could not be saved.");
+    }
+  };
+  const remove = async () => {
+    if (!confirm(`Delete “${title}”? It is deleted on GitHub too.`)) return;
+    try {
+      await songs.remove(path);
+      onChanged?.();
+      onClose?.();
+    } catch (error) {
+      console.error(error);
+      toast("This song could not be deleted.");
+    }
+  };
 
   return (
     <section
@@ -208,6 +242,10 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
                       ? tagsInput.current?.focus()
                       : setEditingTags(true),
                 },
+                // In a conflict a delete would drop only the phone's version.
+                ...(song.state === "conflict"
+                  ? []
+                  : [{ label: "Delete", run: () => void remove() }]),
               ]}
             />
           )}
@@ -245,6 +283,21 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
           )
         )}
       </header>
+      {song?.state === "conflict" && (
+        <div className={styles.conflict} role="alert">
+          <p>
+            {song.remote
+              ? "This song was changed on GitHub too."
+              : "This song was deleted on GitHub."}
+          </p>
+          <button type="button" onClick={() => void settle(songs.keepMine)}>
+            Keep mine
+          </button>
+          <button type="button" onClick={() => void settle(songs.useGitHub)}>
+            {song.remote ? "Use GitHub version" : "Delete here too"}
+          </button>
+        </div>
+      )}
       {song === null && (
         <p className={styles.note}>This song is not on this device.</p>
       )}
