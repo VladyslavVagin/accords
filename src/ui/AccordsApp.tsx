@@ -9,7 +9,7 @@ import { Toasts } from "./components/Toasts";
 import { useLayout } from "./hooks/useLayout";
 import { updatePrefs, usePrefs } from "./hooks/usePrefs";
 import { useSongStore, useSync } from "./hooks/useSongs";
-import { back, useRoute } from "./router";
+import { back, go, useRoute } from "./router";
 import { Library } from "./screens/Library";
 import { Login } from "./screens/Login";
 import { Song } from "./screens/Song";
@@ -45,9 +45,17 @@ function App() {
     }
   }, [route]);
 
+  // A change stored here shows in the list at once, not only when the sync it starts ends.
+  const [changes, setChanges] = useState(0);
   useEffect(() => {
     songs?.list().then(setList, console.error);
-  }, [songs, syncs]);
+  }, [songs, syncs, changes]);
+
+  // Two panes keep the library, so its title takes the focus from a song gone from the phone.
+  const closeSong = () => {
+    go({ screen: "library" }, { replace: true });
+    document.querySelector<HTMLElement>("main h1")?.focus();
+  };
 
   if (failed) {
     return (
@@ -80,7 +88,11 @@ function App() {
       path={route.path}
       syncs={syncs}
       onBack={layout === "one" ? back : undefined}
-      onChanged={() => void run()}
+      onChanged={() => {
+        setChanges((count) => count + 1);
+        void run();
+      }}
+      onClose={layout === "one" ? back : closeSong}
     />
   );
 

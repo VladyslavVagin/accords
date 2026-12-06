@@ -31,7 +31,7 @@ export function Login({ onLoggedIn }: Props) {
   return (
     <section className={styles.screen}>
       <form className={styles.login} onSubmit={(event) => void submit(event)}>
-        <h1>Accords</h1>
+        <h1 tabIndex={-1}>Accords</h1>
         <label htmlFor="password">Password</label>
         <input
           id="password"

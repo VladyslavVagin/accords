@@ -32,9 +32,12 @@ function subscribe(listener: () => void) {
 }
 
 // Entries the app made are marked, so Back returns to them instead of leaving the app.
-export function go(route: Route) {
+// replace takes the open screen's place, for one that is gone.
+export function go(route: Route, { replace = false } = {}) {
   if (location.hash === routeHref(route)) return;
-  history.pushState({ accords: true }, "", routeHref(route));
+  const entry = { accords: true };
+  if (replace) history.replaceState(entry, "", routeHref(route));
+  else history.pushState(entry, "", routeHref(route));
   changed();
 }
 

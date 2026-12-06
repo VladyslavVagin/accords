@@ -54,4 +54,14 @@ describe("moving between screens", () => {
     expect(result.current).toEqual({ screen: "library" });
     expect(history.length).toBe(entries);
   });
+
+  it("can take the open screen's place, so Back skips it", () => {
+    go(song);
+    const { result } = renderHook(useRoute);
+    const entries = history.length;
+    act(() => go({ screen: "library" }, { replace: true }));
+    expect(result.current).toEqual({ screen: "library" });
+    expect(history.length).toBe(entries);
+    expect(history.state).toEqual({ accords: true });
+  });
 });
