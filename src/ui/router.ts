@@ -33,6 +33,7 @@ function subscribe(listener: () => void) {
 
 // Entries the app made are marked, so Back returns to them instead of leaving the app.
 export function go(route: Route) {
+  if (location.hash === routeHref(route)) return;
   history.pushState({ accords: true }, "", routeHref(route));
   changed();
 }

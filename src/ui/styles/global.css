@@ -6,6 +6,7 @@
   --text: light-dark(#18181b, #ececf0);
   --muted: light-dark(#5c5c66, #a0a0ab);
   --line: light-dark(#e2e2e7, #2e2f35);
+  --field-line: light-dark(#8a8a94, #6e6f78);
   --accent: light-dark(#1c5fd4, #8ab4ff);
   --chord: light-dark(#b42318, #ff8f80);
   --toast-bg: light-dark(#26272b, #ececf0);
@@ -28,6 +29,7 @@
   box-sizing: border-box;
 }
 
+/* Keeps iOS from enlarging the text in landscape; the build adds the -webkit- form (ios_saf in browserslist). */
 html {
   text-size-adjust: 100%;
 }

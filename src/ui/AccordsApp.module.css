@@ -1,4 +1,7 @@
+/* One screen scrolls the whole page, which runs under the notch. */
 .one {
+  --sticky-top: env(safe-area-inset-top);
+
   max-width: 720px;
   margin: 0 auto;
 }
@@ -20,4 +23,9 @@
 .empty {
   margin: auto;
   color: var(--muted);
+}
+
+.problem {
+  margin: 15vh 16px 0;
+  text-align: center;
 }

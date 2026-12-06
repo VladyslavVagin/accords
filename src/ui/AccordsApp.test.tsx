@@ -1,13 +1,20 @@
 import "fake-indexeddb/auto";
 import { forceCloseDatabase, IDBFactory } from "fake-indexeddb";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { openDB, unwrap } from "idb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, login } from "@/client/api-client";
 import { type Db, type LocalSong, openDb } from "@/client/db";
 import { keepStorage } from "@/client/platform";
 import { readPrefs, writePrefs } from "@/client/prefs";
-import { sync } from "@/client/sync-engine";
+import { sync, type SyncResult } from "@/client/sync-engine";
 import { AccordsApp } from "./AccordsApp";
 import { routeHref } from "./router";
 
@@ -93,6 +100,34 @@ describe("logging in", () => {
     expect(screen.getByLabelText("Password")).toBeDefined();
   });
 
+  it("keeps the password being typed while a sync runs", async () => {
+    vi.mocked(sync).mockResolvedValue("login");
+    render(<AccordsApp />);
+    fireEvent.change(await screen.findByLabelText("Password"), {
+      target: { value: "secret" },
+    });
+    let answer!: (result: SyncResult) => void;
+    vi.mocked(sync).mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    act(() => window.dispatchEvent(new Event("online")));
+    expect(sync).toHaveBeenCalledTimes(2);
+    const typed = () =>
+      screen.getByLabelText<HTMLInputElement>("Password").value;
+    expect(typed()).toBe("secret");
+    await act(async () => answer("login"));
+    expect(typed()).toBe("secret");
+  });
+
+  it("shows the login beside an open song on a desktop", async () => {
+    screenWidth(1280);
+    vi.mocked(sync).mockResolvedValue("login");
+    history.replaceState(null, "", routeHref({ screen: "song", path: PATH }));
+    render(<AccordsApp />);
+    await screen.findByLabelText("Password");
+    expect(screen.getByRole("heading", { name: "Ранок" })).toBeDefined();
+  });
+
   it("gives the login the whole window on a desktop", async () => {
     screenWidth(1280);
     vi.mocked(sync).mockResolvedValue("login");
@@ -116,13 +151,30 @@ describe("moving between screens", () => {
   it("opens a song from the library and goes back", async () => {
     render(<AccordsApp />);
     fireEvent.click(await songLink());
-    expect(
-      (await screen.findByRole("heading", { name: "Ранок" })).tagName,
-    ).toBe("H1");
+    const title = await screen.findByRole("heading", { name: "Ранок" });
+    expect(title.tagName).toBe("H1");
     expect(location.hash).toBe(routeHref({ screen: "song", path: PATH }));
+    // A screen reader announces the new screen.
+    expect(document.activeElement).toBe(title);
+    expect(document.title).toBe("Ранок – Accords");
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    await screen.findByRole("heading", { name: "Songs" });
+    const library = await screen.findByRole("heading", { name: "Songs" });
     expect(screen.queryByRole("heading", { name: "Ранок" })).toBeNull();
+    expect(document.activeElement).toBe(library);
+    expect(document.title).toBe("Accords");
+  });
+
+  it("leaves Ctrl and Cmd clicks to the browser, for a new tab", async () => {
+    render(<AccordsApp />);
+    const link = await songLink();
+    for (const key of [{ ctrlKey: true }, { metaKey: true }]) {
+      const click = createEvent.click(link, key);
+      fireEvent(link, click);
+      expect(click.defaultPrevented).toBe(false);
+    }
+    const click = createEvent.click(link);
+    fireEvent(link, click);
+    expect(click.defaultPrevented).toBe(true);
   });
 
   it("shows the open song again after a refresh", async () => {
@@ -192,6 +244,16 @@ describe("the frame", () => {
       ),
     );
     expect(screen.getByRole("button", { name: "Reload" })).toBeDefined();
+    act(() => window.dispatchEvent(new Event("online")));
+    expect(sync).toHaveBeenCalledOnce();
+  });
+
+  it("offers a reload when a newer version already changed the songs", async () => {
+    vi.mocked(openDb).mockRejectedValueOnce(
+      new DOMException("older version", "VersionError"),
+    );
+    render(<AccordsApp />);
+    await screen.findByRole("button", { name: "Reload" });
   });
 
   it("opens the songs again when the browser drops them", async () => {
@@ -208,10 +270,9 @@ describe("the frame", () => {
   it("says when this browser cannot keep songs", async () => {
     vi.mocked(openDb).mockRejectedValueOnce(new Error("blocked"));
     render(<AccordsApp />);
-    await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toBe(
-        "This browser does not let Accords keep songs.",
-      ),
+    const message = await screen.findByText(
+      /Accords cannot keep songs in this browser/,
     );
+    expect(message.closest("main")).not.toBeNull();
   });
 });

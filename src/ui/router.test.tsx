@@ -38,6 +38,13 @@ describe("moving between screens", () => {
     expect(location.hash).toBe("");
   });
 
+  it("adds no step to Back when the screen is already open", () => {
+    const entries = history.length;
+    go(song);
+    go(song);
+    expect(history.length).toBe(entries + 1);
+  });
+
   it("goes to the library from a song opened by its address", () => {
     history.replaceState(null, "", routeHref(song));
     const { result } = renderHook(useRoute);

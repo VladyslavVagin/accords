@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { LocalSong } from "@/client/db";
 import type { Repository } from "@/client/repository";
 import { parseSongPath } from "@/domain/song-name";
+import { useScreen } from "../hooks/useScreen";
 import styles from "./screen.module.css";
 
 type Props = { songs: Repository; path: string; onBack?: () => void };
@@ -10,6 +11,7 @@ export function Song({ songs, path, onBack }: Props) {
   // undefined while it loads, null when the song is not on this device.
   const [song, setSong] = useState<LocalSong | null>();
   const { title, artist } = parseSongPath(path);
+  const heading = useScreen(`${title} – Accords`);
 
   useEffect(() => {
     let current = true;
@@ -29,7 +31,9 @@ export function Song({ songs, path, onBack }: Props) {
             <span aria-hidden="true">‹</span> Back
           </button>
         )}
-        <h1>{title}</h1>
+        <h1 ref={heading} tabIndex={-1}>
+          {title}
+        </h1>
         {artist && <p className={styles.artist}>{artist}</p>}
       </header>
       {song === null && (

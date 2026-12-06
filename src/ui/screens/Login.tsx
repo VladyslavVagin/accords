@@ -2,7 +2,8 @@ import { type FormEvent, useState } from "react";
 import { login } from "@/client/api-client";
 import styles from "./screen.module.css";
 
-export function Login({ onLoggedIn }: { onLoggedIn: () => void }) {
+// onLoggedIn runs the sync; this screen stays until that sync no longer asks for a login.
+export function Login({ onLoggedIn }: { onLoggedIn: () => Promise<void> }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -13,11 +14,11 @@ export function Login({ onLoggedIn }: { onLoggedIn: () => void }) {
     setError("");
     try {
       await login(password);
-      onLoggedIn();
+      await onLoggedIn();
     } catch (failed) {
       setError((failed as Error).message);
-      setBusy(false);
     }
+    setBusy(false);
   }
 
   return (

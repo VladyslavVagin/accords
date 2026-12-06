@@ -21,8 +21,8 @@ export function AccordsApp() {
 }
 
 function App() {
-  const songs = useSongStore();
-  const [status, run] = useSync(songs);
+  const { songs, closed, failed } = useSongStore();
+  const { result, syncs, run } = useSync(closed ? undefined : songs);
   const [list, setList] = useState<LocalSong[]>([]);
   const route = useRoute();
   const layout = useLayout();
@@ -33,17 +33,23 @@ function App() {
 
   useEffect(() => {
     songs?.list().then(setList, console.error);
-  }, [songs, status]);
+  }, [songs, syncs]);
 
+  if (failed) {
+    return (
+      <main className={styles.one}>
+        <p className={styles.problem}>
+          Accords cannot keep songs in this browser. Private browsing or a full
+          disk can cause this.
+        </p>
+      </main>
+    );
+  }
   if (!songs) return null;
 
   // The login takes the library's place, so a song open on stage stays in front.
   const library =
-    status === "login" ? (
-      <Login onLoggedIn={() => void run()} />
-    ) : (
-      <Library songs={list} />
-    );
+    result === "login" ? <Login onLoggedIn={run} /> : <Library songs={list} />;
   const song = route.screen === "song" && (
     <Song
       key={route.path}
@@ -53,7 +59,7 @@ function App() {
     />
   );
 
-  if (layout === "one" || (status === "login" && !song)) {
+  if (layout === "one" || (result === "login" && !song)) {
     return <main className={styles.one}>{song || library}</main>;
   }
   return (

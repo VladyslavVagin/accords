@@ -57,5 +57,12 @@
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
-  "type": "module"
+  "type": "module",
+  "browserslist": [
+    "chrome 111",
+    "edge 111",
+    "firefox 111",
+    "safari 16.4",
+    "ios_saf 16.4"
+  ]
 }
