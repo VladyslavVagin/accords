@@ -46,6 +46,49 @@ describe("arrange", () => {
     ]);
   });
 
+  it("keeps letters with marks apart, each after its plain letter", () => {
+    const names = [
+      "Їде.txt",
+      "Іней.txt",
+      "Ґанок.txt",
+      "Гора.txt",
+      "Ёлка.txt",
+      "Ель.txt",
+      "Émile.txt",
+      "Every.txt",
+    ];
+    const groups = arrange(
+      names.map((path) => ({ path })),
+      "title",
+      [],
+    );
+    expect(groups.map((group) => group.label)).toEqual([
+      "E",
+      "É",
+      "Г",
+      "Ґ",
+      "Е",
+      "Ё",
+      "І",
+      "Ї",
+    ]);
+  });
+
+  it("groups a title starting with a small letter under the capital", () => {
+    const [group] = arrange([{ path: "ой.txt" }], "title", []);
+    expect(group!.label).toBe("О");
+  });
+
+  it("puts only songs without an artist last, not an artist named #", () => {
+    const paths = ["# - One.txt", "Two.txt", "Abba - Three.txt"];
+    const groups = arrange(
+      paths.map((path) => ({ path })),
+      "artist",
+      [],
+    );
+    expect(groups.map((group) => group.label)).toEqual(["#", "Abba", ""]);
+  });
+
   it("orders songs with the same title by artist, and numbers by value", () => {
     const same = ["Zed - Song 10.txt", "Zed - Song 2.txt", "Abe - Song 2.txt"];
     const [group] = arrange(

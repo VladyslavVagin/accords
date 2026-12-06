@@ -47,9 +47,12 @@ export function Library({ songs, status, onRefresh }: Props) {
   const { sort, recent } = usePrefs();
   const groups = arrange(songs, sort, recent);
   const unsent = songs.filter(waiting).length;
+  const conflicts = songs.filter((song) => song.state === "conflict").length;
   const sync = [
     status && STATUS[status],
     unsent > 0 && `${count(unsent)} not uploaded`,
+    conflicts > 0 &&
+      `${conflicts} ${conflicts === 1 ? "conflict" : "conflicts"}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -63,14 +66,10 @@ export function Library({ songs, status, onRefresh }: Props) {
         <p className={styles.count}>{count(songs.length)}</p>
       </header>
       <div className={styles.tools}>
-        <p className={styles.sync} data-testid="sync">
+        <p className={styles.sync} data-testid="sync" aria-live="polite">
           {sync}
         </p>
-        {onRefresh && (
-          <button onClick={onRefresh} disabled={status === "syncing"}>
-            Refresh
-          </button>
-        )}
+        {onRefresh && <button onClick={onRefresh}>Refresh</button>}
         <label className={styles.sort}>
           Sort{" "}
           <select

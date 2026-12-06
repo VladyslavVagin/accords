@@ -44,6 +44,14 @@ describe("Library", () => {
     expect(screen.getAllByText("John Newton")).toHaveLength(1);
   });
 
+  it("puts the songs without an artist under their own heading", () => {
+    writePrefs({ ...readPrefs(), sort: "artist" });
+    render(
+      <Library songs={[song(GRACE), song("Ballad.txt")]} status="synced" />,
+    );
+    expect(headings()).toEqual(["John Newton", "No artist"]);
+  });
+
   it("puts the recently opened songs first", () => {
     writePrefs({ ...readPrefs(), sort: "recent", recent: [MORNING, GRACE] });
     render(<Library songs={songs} status="synced" />);
@@ -73,6 +81,12 @@ describe("Library", () => {
     ["synced", [], "Synced"],
     ["synced", ["new"], "Synced · 1 song not uploaded"],
     ["offline", ["new", "modified"], "Offline · 2 songs not uploaded"],
+    ["synced", ["conflict"], "Synced · 1 conflict"],
+    [
+      "offline",
+      ["new", "conflict", "conflict"],
+      "Offline · 1 song not uploaded · 2 conflicts",
+    ],
     ["unavailable", [], "GitHub is not answering"],
     ["login", [], "Log in to sync"],
     ["stopped", [], "Reload to sync"],
@@ -80,21 +94,21 @@ describe("Library", () => {
   ] as const)("says how the sync went: %s", (status, states, text) => {
     const list = states.map((state, i) => song(`Song ${i}.txt`, state));
     render(<Library songs={list} status={status} />);
-    expect(screen.getByTestId("sync").textContent).toBe(text);
+    const line = screen.getByTestId("sync");
+    expect(line.textContent).toBe(text);
+    expect(line.getAttribute("aria-live")).toBe("polite");
   });
 
-  it("syncs again on Refresh, but not while a sync runs", () => {
+  // Syncs queue up, so a press while one runs only adds one; the button keeps the focus.
+  it("syncs again on Refresh, also while a sync runs", () => {
     const refresh = vi.fn();
-    const { rerender } = render(
-      <Library songs={songs} status="synced" onRefresh={refresh} />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    render(<Library songs={songs} status="syncing" onRefresh={refresh} />);
+    const button = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Refresh",
+    });
+    fireEvent.click(button);
     expect(refresh).toHaveBeenCalledOnce();
-    rerender(<Library songs={songs} status="syncing" onRefresh={refresh} />);
-    expect(
-      screen.getByRole<HTMLButtonElement>("button", { name: "Refresh" })
-        .disabled,
-    ).toBe(true);
+    expect(button.disabled).toBe(false);
   });
 
   it("has no Refresh when no sync can run", () => {

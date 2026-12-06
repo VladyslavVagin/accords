@@ -19,8 +19,13 @@ function subscribe(listener: () => void) {
   };
 }
 
+// A full or refused storage only loses the change; the app goes on.
 export function updatePrefs(change: (prefs: Prefs) => Prefs) {
-  writePrefs(change(readPrefs()));
+  try {
+    writePrefs(change(readPrefs()));
+  } catch (error) {
+    console.error(error);
+  }
   listeners.forEach((listener) => listener());
 }
 

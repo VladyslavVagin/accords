@@ -274,6 +274,26 @@ describe("the frame", () => {
     expect(sync).toHaveBeenCalledTimes(2);
   });
 
+  it("opens songs also when the browser keeps no settings", async () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem() {
+        throw new DOMException("full", "QuotaExceededError");
+      },
+    });
+    render(<AccordsApp />);
+    fireEvent.click(await songLink());
+    await screen.findByRole("heading", { name: "Ранок" });
+  });
+
+  it("says Reload to sync once the songs are closed, also while a sync runs", async () => {
+    vi.mocked(sync).mockImplementationOnce(() => new Promise(() => {}));
+    render(<AccordsApp />);
+    await screen.findByText("Syncing…");
+    (await openDB("accords", 2)).close();
+    await screen.findByText("Reload to sync");
+  });
+
   it("remembers the songs opened, newest first", async () => {
     render(<AccordsApp />);
     fireEvent.click(await songLink());
