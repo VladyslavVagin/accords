@@ -27,9 +27,19 @@ export function Editor({ songs, path, onClose, onChanged }: Props) {
   const id = useId();
   const toast = useToast();
   const letGo = useRef(() => {});
+  const shown = useRef(false);
   const changed = !!seen && text !== seen.text;
 
   useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
+
+  // Read once: the store opened again (after a while in the background) must not replace what was typed.
+  useEffect(() => {
+    if (seen !== undefined) return;
     let current = true;
     songs.get(path).then((found) => {
       if (!current) return;
@@ -39,7 +49,7 @@ export function Editor({ songs, path, onClose, onChanged }: Props) {
     return () => {
       current = false;
     };
-  }, [songs, path]);
+  }, [songs, path, seen]);
 
   useEffect(() => {
     if (!changed) return;
@@ -54,7 +64,9 @@ export function Editor({ songs, path, onClose, onChanged }: Props) {
     };
   }, [changed, path]);
 
+  // Saving the text as opened would only put back a version a sync has replaced meanwhile.
   const save = async (song: LocalSong) => {
+    if (!changed) return onClose();
     if (!fitsGitHub(text)) {
       return toast("This song is too long to save: over 256 KB.");
     }
@@ -63,7 +75,9 @@ export function Editor({ songs, path, onClose, onChanged }: Props) {
       if (await songs.save(path, text, song)) {
         letGo.current();
         onChanged?.();
-        return onClose();
+        // Not from another screen the user went to meanwhile.
+        if (shown.current) onClose();
+        return;
       }
       toast(
         "Not saved: this song was changed in another tab. Copy your text and open the song again.",

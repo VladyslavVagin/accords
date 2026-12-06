@@ -17,10 +17,15 @@ test("edits the text and saves it to GitHub", async ({ page }) => {
   await expectAccessible(page);
 
   await text.fill("G\nla la la\n");
-  page.on("dialog", (dialog) => void dialog.dismiss());
+  const asked: string[] = [];
+  page.on("dialog", (dialog) => {
+    asked.push(dialog.message());
+    void dialog.dismiss();
+  });
   await page.getByRole("button", { name: "Cancel" }).click();
   await page.goBack();
   await expect(text).toHaveValue("G\nla la la\n");
+  expect(asked).toEqual(Array(2).fill("Leave without saving your changes?"));
   expect(page.url()).toContain("#/edit/");
 
   await page.getByRole("button", { name: "Save" }).click();

@@ -41,21 +41,24 @@ function repository(text: string | null) {
 }
 
 // Opened from the song, as the app does: Cancel and Save go back to it.
-function open(songs = repository(TEXT)) {
+function open(songs = repository(TEXT), onClose = () => back(SONG)) {
   go(SONG);
   go(EDIT);
   const onChanged = vi.fn();
-  render(
+  const editor = (songs: Repository) => (
     <Toasts>
       <Editor
         songs={songs}
         path={PATH}
-        onClose={() => back(SONG)}
+        onClose={onClose}
         onChanged={onChanged}
       />
-    </Toasts>,
+    </Toasts>
   );
-  return { songs, onChanged };
+  const { rerender, unmount } = render(editor(songs));
+  // The app opens the store again when the browser has closed it, e.g. after a while in the background.
+  const reopen = (again: Repository) => rerender(editor(again));
+  return { songs, onChanged, reopen, unmount };
 }
 
 const field = () => screen.findByRole("textbox", { name: "Song text" });
@@ -102,6 +105,40 @@ describe("the editor", () => {
     );
     expect(onChanged).toHaveBeenCalledOnce();
     expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("goes back without saving when nothing changed", async () => {
+    const { songs } = open();
+    await field();
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(location.hash).toBe(routeHref(SONG)));
+    expect(songs.save).not.toHaveBeenCalled();
+  });
+
+  it("keeps the text typed when the songs are opened again", async () => {
+    const { reopen } = open();
+    await type("G\nМій ранок\n");
+    const again = repository(TEXT);
+    reopen(again);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(await field()).toHaveProperty("value", "G\nМій ранок\n");
+    expect(again.get).not.toHaveBeenCalled();
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(again.save).toHaveBeenCalledOnce());
+  });
+
+  it("does not go back from where the user went while it saved", async () => {
+    const songs = repository(TEXT);
+    let saved: (song: LocalSong) => void = () => {};
+    songs.save.mockReturnValue(new Promise((resolve) => (saved = resolve)));
+    const onClose = vi.fn();
+    const { onChanged, unmount } = open(songs, onClose);
+    await type("G\n");
+    fireEvent.click(button("Save"));
+    unmount();
+    saved(stored("G\n"));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledOnce());
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("saves once while a save runs", async () => {

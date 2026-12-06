@@ -32,7 +32,14 @@ describe("the address", () => {
   });
 
   it("opens the library for an address it does not know", () => {
-    for (const hash of ["", "#/", "#/nothing", "#/song/", "#/edit/%E0"]) {
+    for (const hash of [
+      "",
+      "#/",
+      "#/nothing",
+      "#/song/",
+      "#/song/%E0",
+      "#/edit/%E0",
+    ]) {
       expect(parseRoute(hash)).toEqual({ screen: "library" });
     }
   });
@@ -123,6 +130,9 @@ describe("leaving a screen with changes", () => {
     const { result } = renderHook(useRoute);
     act(() => history.back());
     await waitFor(() => expect(ask).toHaveBeenCalled());
+    // The browser also tells of the address changing: that asks no more.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(ask).toHaveBeenCalledOnce();
     expect(result.current).toEqual(edit);
     expect(location.hash).toBe(routeHref(edit));
   });
