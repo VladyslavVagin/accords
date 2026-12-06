@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { REPO_API, withFakeGitHub } from "../../tests/github-mock";
 import { withServerEnv } from "../../tests/server-env";
 import {
-  decodeText,
   deleteFile,
   GitHubError,
   listFiles,
@@ -20,22 +19,8 @@ const { server, state } = withFakeGitHub({
   "README.md": "songs",
 });
 
-const bytes = (...codes: number[]) => new Uint8Array(codes);
 const shaOf = async (path: string) =>
   (await listFiles()).find((file) => file.path === path)!.sha;
-
-describe("decoding", () => {
-  it("reads a byte order mark first, then UTF-8, else Windows-1251", () => {
-    const utf8 = new TextEncoder().encode("Ранок");
-    expect(decodeText(utf8)).toBe("Ранок");
-    expect(decodeText(bytes(0xef, 0xbb, 0xbf, ...utf8))).toBe("Ранок");
-    const le = [0xff, 0xfe, 0x20, 0x04, 0x30, 0x04];
-    expect(decodeText(bytes(...le))).toBe("Ра");
-    const be = [0xfe, 0xff, 0x04, 0x20, 0x04, 0x30];
-    expect(decodeText(bytes(...be))).toBe("Ра");
-    expect(decodeText(RANOK_1251)).toBe("Ранок");
-  });
-});
 
 describe("GitHub calls", () => {
   it("lists every file on the branch with the token", async () => {

@@ -171,7 +171,9 @@ Sort: A–Z by title, by artist, recently opened. Counter `12 of 128 songs`, **C
 
 Chord picker: root (`C C# D Eb E F F# G Ab A Bb B/H`), type (`m 7 m7 maj7 sus2 sus4 dim aug 6 9 add9`),
 bass (`/E /F# …`), and the chords already used in this song for one-tap repeats.
-Also: **Import** a `.txt` from the iPhone Files app, **Duplicate** a song.
+Also: **Import** a `.txt` from the iPhone Files app (its name gives the artist and title, and an old Windows-1251 file
+reads correctly), **Duplicate** a song (the form filled in, the title with `(2)`). A name already taken is refused,
+so no song is ever replaced by a new one.
 
 ---
 

@@ -4,8 +4,8 @@ import type { Repository } from "@/client/repository";
 import { parseSongPath } from "@/domain/song-name";
 import { fitsGitHub } from "@/shared/api";
 import { useToast } from "../components/Toasts";
+import { useLeaveGuard } from "../hooks/useLeaveGuard";
 import { useScreen } from "../hooks/useScreen";
-import { guardLeaving } from "../router";
 import styles from "./screen.module.css";
 
 type Props = {
@@ -26,7 +26,6 @@ export function Editor({ songs, path, onClose, onChanged }: Props) {
   const heading = useScreen();
   const id = useId();
   const toast = useToast();
-  const letGo = useRef(() => {});
   const shown = useRef(false);
   const changed = !!seen && text !== seen.text;
 
@@ -51,18 +50,7 @@ export function Editor({ songs, path, onClose, onChanged }: Props) {
     };
   }, [songs, path, seen]);
 
-  useEffect(() => {
-    if (!changed) return;
-    const unload = (event: Event) => event.preventDefault();
-    addEventListener("beforeunload", unload);
-    letGo.current = guardLeaving({ screen: "edit", path }, () =>
-      confirm("Leave without saving your changes?"),
-    );
-    return () => {
-      letGo.current();
-      removeEventListener("beforeunload", unload);
-    };
-  }, [changed, path]);
+  const letGo = useLeaveGuard(changed);
 
   // Saving the text as opened would only put back a version a sync has replaced meanwhile.
   const save = async (song: LocalSong) => {
@@ -73,7 +61,7 @@ export function Editor({ songs, path, onClose, onChanged }: Props) {
     setSaving(true);
     try {
       if (await songs.save(path, text, song)) {
-        letGo.current();
+        letGo();
         onChanged?.();
         // Not from another screen the user went to meanwhile.
         if (shown.current) onClose();

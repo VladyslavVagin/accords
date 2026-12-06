@@ -113,6 +113,19 @@ describe("new songs", () => {
     ]);
   });
 
+  it("refuses a name that differs only in capitals, as a PC would keep one file for both", async () => {
+    await db.put("songs", synced("Тестовий гурт - Ранок.txt", "Am"));
+    expect(
+      await songs().create("тестовий гурт - ранок.txt", "C"),
+    ).toBeUndefined();
+    // Its delete is uploaded first, as it waits longer.
+    await db.put("songs", synced("Вечір.txt", "Dm"));
+    await songs().remove("Вечір.txt", (await songs().get("Вечір.txt"))!);
+    expect(await songs().create("ВЕЧІР.txt", "C")).toMatchObject({
+      path: "ВЕЧІР.txt",
+    });
+  });
+
   it("lets only one of two songs made at the same moment win", async () => {
     const made = await Promise.all([
       songs().create("Ранок.txt", "Am"),

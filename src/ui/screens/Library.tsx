@@ -12,10 +12,14 @@ import {
   songFacts,
 } from "@/domain/filters";
 import { arrange, type Sort } from "@/domain/library";
+import { type Draft, draftOf, NEW_SONG } from "@/domain/new-song";
 import { marks } from "@/domain/search-text";
 import { parseSongPath } from "@/domain/song-name";
+import { decodeText } from "@/shared/text";
 import { FilterSheet } from "../components/FilterSheet";
 import { Link } from "../components/Link";
+import { Menu } from "../components/Menu";
+import { useToast } from "../components/Toasts";
 import { updatePrefs, usePrefs } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
 import { useSearch } from "../hooks/useSearch";
@@ -30,6 +34,8 @@ type Props = {
   onRefresh?: () => void;
   query: string;
   onQuery: (query: string) => void;
+  // Opens the New song form, empty or filled in from a file.
+  onNew?: (draft: Draft) => void;
 };
 
 const SORTS: Record<Sort, string> = {
@@ -181,10 +187,41 @@ const toggled = (values: string[], value: string) =>
     ? values.filter((other) => other !== value)
     : [...values, value];
 
-export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
+// A song is at most 256 KB: a file far larger is not one, and reading it would only hold up the phone.
+const LARGEST_FILE = 1024 * 1024;
+
+export function Library({
+  songs,
+  status,
+  onRefresh,
+  query,
+  onQuery,
+  onNew,
+}: Props) {
   const heading = useScreen();
   const box = useRef<HTMLInputElement>(null);
   const firstChip = useRef<HTMLButtonElement>(null);
+  const add = useRef<HTMLButtonElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const toast = useToast();
+
+  // A song from a PC: its name gives the artist and title, its bytes may be in an old encoding.
+  const importFile = async (input: HTMLInputElement) => {
+    const chosen = input.files?.[0];
+    // So the same file can be chosen again.
+    input.value = "";
+    if (!chosen) return;
+    if (chosen.size > LARGEST_FILE) {
+      return toast("This file is too large for a song.");
+    }
+    try {
+      const text = decodeText(new Uint8Array(await chosen.arrayBuffer()));
+      onNew?.(draftOf(chosen.name, text));
+    } catch (error) {
+      console.error(error);
+      toast("This file could not be read.");
+    }
+  };
   const opener = useRef<HTMLButtonElement>(null);
   const { sort, recent, favorites, filters, songs: settings } = usePrefs();
   const [sheet, setSheet] = useState<Facet | null>(null);
@@ -263,6 +300,25 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
             Clear filters
           </button>
         )}
+        <div className={styles.add}>
+          <Menu
+            ref={add}
+            label="Add song"
+            symbol="+"
+            className={styles.icon}
+            items={[
+              { label: "New song", run: () => onNew?.(NEW_SONG) },
+              { label: "Import .txt", run: () => file.current?.click() },
+            ]}
+          />
+          <input
+            ref={file}
+            type="file"
+            accept=".txt,text/plain"
+            hidden
+            onChange={(event) => void importFile(event.currentTarget)}
+          />
+        </div>
       </header>
       <form
         role="search"

@@ -1,8 +1,17 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { type ComponentProps, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSong, SongState } from "@/client/db";
 import { readPrefs, setSongPrefs, writePrefs } from "@/client/prefs";
+import { draftOf, NEW_SONG } from "@/domain/new-song";
+import { Toasts } from "../components/Toasts";
 import { updatePrefs } from "../hooks/usePrefs";
 import { Library } from "./Library";
 
@@ -497,5 +506,63 @@ describe("Library", () => {
       expect(titles()).toEqual(["Again", "Amazing Grace", "Ранок"]);
       expect(readPrefs().filters).toMatchObject({ keys: [], tags: [] });
     });
+  });
+});
+
+describe("new songs", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const add = (item: string) => {
+    fireEvent.click(screen.getByRole("button", { name: "Add song" }));
+    fireEvent.click(screen.getByRole("button", { name: item }));
+  };
+  const file = () =>
+    document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const choose = (chosen: File) =>
+    fireEvent.change(file(), { target: { files: [chosen] } });
+
+  it("starts a new song from +", () => {
+    const onNew = vi.fn();
+    render(<Searchable songs={songs} status="synced" onNew={onNew} />);
+    add("New song");
+    expect(onNew).toHaveBeenCalledExactlyOnceWith(NEW_SONG);
+  });
+
+  it("imports a .txt file, also one in Windows-1251", async () => {
+    const onNew = vi.fn();
+    const pick = vi
+      .spyOn(HTMLInputElement.prototype, "click")
+      .mockImplementation(() => {});
+    render(<Searchable songs={songs} status="synced" onNew={onNew} />);
+    add("Import .txt");
+    expect(pick).toHaveBeenCalledOnce();
+    expect(file().accept).toBe(".txt,text/plain");
+    // "Ранок" in Windows-1251.
+    const ranok = new Uint8Array([0xd0, 0xe0, 0xed, 0xee, 0xea]);
+    choose(new File([ranok], "Тестовий гурт - Пісня.txt"));
+    await waitFor(() =>
+      expect(onNew).toHaveBeenCalledExactlyOnceWith(
+        draftOf("Тестовий гурт - Пісня.txt", "Ранок"),
+      ),
+    );
+  });
+
+  it("says when a file is too large for a song, or cannot be read", async () => {
+    const onNew = vi.fn();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <Toasts>
+        <Searchable songs={songs} status="synced" onNew={onNew} />
+      </Toasts>,
+    );
+    choose(new File(["я".repeat(600_000)], "Big.txt"));
+    await screen.findByText("This file is too large for a song.");
+    const broken = new File(["la"], "Broken.txt");
+    vi.spyOn(broken, "arrayBuffer").mockRejectedValue(
+      new DOMException("", "NotReadableError"),
+    );
+    choose(broken);
+    await screen.findByText("This file could not be read.");
+    expect(onNew).not.toHaveBeenCalled();
   });
 });

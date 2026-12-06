@@ -6,10 +6,13 @@ const RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
 
 const squeeze = (text: string) => text.trim().replace(/\s+/g, " ");
 
+// Without the signs a PC can't take in a name.
+export const cleanName = (text: string) =>
+  squeeze(squeeze(text).replace(UNSAFE, "").normalize("NFC"));
+
 export function fileName(artist: string, title: string): string {
   const name = artist.trim() ? `${artist} - ${title}` : title;
-  const safe = squeeze(squeeze(name).replace(UNSAFE, "").normalize("NFC"));
-  const stem = safe.replace(/[. ]+$/, "");
+  const stem = cleanName(name).replace(/[. ]+$/, "");
   return `${stem}${RESERVED.test(stem) ? "_" : ""}.txt`;
 }
 

@@ -1,11 +1,12 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 export type Route =
-  { screen: "library" } | { screen: "song" | "edit"; path: string };
+  { screen: "library" | "new" } | { screen: "song" | "edit"; path: string };
 
 const LIBRARY: Route = { screen: "library" };
 
 export function parseRoute(hash: string): Route {
+  if (hash === "#/new") return { screen: "new" };
   const match = /^#\/(song|edit)\/(.+)$/.exec(hash);
   if (!match) return LIBRARY;
   try {
@@ -17,22 +18,24 @@ export function parseRoute(hash: string): Route {
 }
 
 export const routeHref = (route: Route) =>
-  route.screen === "library"
-    ? "#/"
-    : `#/${route.screen}/${encodeURIComponent(route.path)}`;
+  "path" in route
+    ? `#/${route.screen}/${encodeURIComponent(route.path)}`
+    : route.screen === "new"
+      ? "#/new"
+      : "#/";
 
-// A screen with changes not saved asks before it is left. Once it may be left, it asks no more.
+// The screen open, with changes not saved, asks before it is left. Once it may be left, it asks no more.
 let guard: { href: string; ask: () => boolean } | undefined;
 
-export function guardLeaving(route: Route, ask: () => boolean) {
-  const own = { href: routeHref(route), ask };
+export function guardLeaving(ask: () => boolean) {
+  const own = { href: location.hash, ask };
   guard = own;
   return () => {
     if (guard === own) guard = undefined;
   };
 }
 
-function mayLeave() {
+export function mayLeave() {
   if (guard && !guard.ask()) return false;
   guard = undefined;
   return true;
@@ -67,7 +70,9 @@ function subscribe(listener: () => void) {
 // replace takes the open screen's place, for one that is gone.
 export function go(route: Route, { replace = false } = {}) {
   if (location.hash === routeHref(route) || !mayLeave()) return;
-  const entry = { accords: true };
+  // A place taken keeps the app's mark only: Back from a screen opened by its address stays in the
+  // app, and Next follows an address change whose state is not its own.
+  const entry = replace && !history.state?.accords ? null : { accords: true };
   if (replace) history.replaceState(entry, "", routeHref(route));
   else history.pushState(entry, "", routeHref(route));
   changed();

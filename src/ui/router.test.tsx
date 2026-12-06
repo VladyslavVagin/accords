@@ -26,6 +26,8 @@ describe("the address", () => {
       `#/edit/${encodeURIComponent("old/Тестовий гурт - Ранок.txt")}`,
     );
     expect(parseRoute(routeHref(edit))).toEqual(edit);
+    expect(routeHref({ screen: "new" })).toBe("#/new");
+    expect(parseRoute("#/new")).toEqual({ screen: "new" });
     expect(parseRoute(routeHref({ screen: "library" }))).toEqual({
       screen: "library",
     });
@@ -81,6 +83,25 @@ describe("moving between screens", () => {
     expect(result.current).toEqual(song);
   });
 
+  it("takes the place of a screen opened by its address, Back still staying in the app", () => {
+    history.replaceState(null, "", routeHref({ screen: "new" }));
+    const { result } = renderHook(useRoute);
+    act(() => go(song, { replace: true }));
+    const leave = vi.spyOn(history, "back");
+    act(() => back());
+    expect(leave).not.toHaveBeenCalled();
+    expect(result.current).toEqual({ screen: "library" });
+  });
+
+  it("leaves Next's own marks out of a place taken, so Next follows the address", () => {
+    history.replaceState({ accords: true, __NA: true }, "", routeHref(song));
+    go({ screen: "library" }, { replace: true });
+    expect(history.state).toEqual({ accords: true });
+    history.replaceState({ __NA: true }, "", routeHref({ screen: "new" }));
+    go(song, { replace: true });
+    expect(history.state).toBeNull();
+  });
+
   it("can take the open screen's place, so Back skips it", () => {
     go(song);
     const { result } = renderHook(useRoute);
@@ -98,7 +119,7 @@ describe("leaving a screen with changes", () => {
     go(song);
     go(edit);
     const ask = vi.fn(() => answer);
-    letGo = guardLeaving(edit, ask);
+    letGo = guardLeaving(ask);
     return ask;
   };
 

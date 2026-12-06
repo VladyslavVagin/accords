@@ -11,6 +11,7 @@ import { keepScreenOn } from "@/client/platform";
 import { setSongPrefs, songPrefs, toggleFavorite } from "@/client/prefs";
 import type { Repository } from "@/client/repository";
 import { playedKey, readMeta, transposeSong, withTags } from "@/domain/meta";
+import { type Draft, draftOf } from "@/domain/new-song";
 import { parseSongPath } from "@/domain/song-name";
 import { Menu } from "../components/Menu";
 import { SheetView } from "../components/SheetView";
@@ -32,6 +33,8 @@ type Props = {
   onChanged?: () => void;
   // Once the song is gone from this device by the user's choice.
   onClose?: () => void;
+  // Opens the New song form filled in with a copy.
+  onNew?: (draft: Draft) => void;
 };
 
 const SIZES = { min: 8, max: 36, step: 2 };
@@ -51,6 +54,7 @@ export function Song({
   onBack,
   onChanged,
   onClose,
+  onNew,
 }: Props) {
   // undefined while it loads, null when the song is not on this device.
   const [song, setSong] = useState<LocalSong | null>();
@@ -263,6 +267,14 @@ export function Song({
                     editingTags
                       ? tagsInput.current?.focus()
                       : setEditingTags(true),
+                },
+                {
+                  label: "Duplicate",
+                  run: () =>
+                    onNew?.({
+                      ...draftOf(path, song.text),
+                      title: `${title} (2)`,
+                    }),
                 },
                 // In a conflict a delete would drop only the phone's version.
                 ...(song.state === "conflict"

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSong } from "@/client/db";
 import { readPrefs, songPrefs, writePrefs } from "@/client/prefs";
 import type { Repository } from "@/client/repository";
+import { draftOf } from "@/domain/new-song";
 import { Toasts } from "../components/Toasts";
 import { routeHref } from "../router";
 import { Song } from "./Song";
@@ -253,6 +254,19 @@ describe("Song", () => {
     render(<Song songs={repository(TEXT)} path={PATH} syncs={0} />);
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect(location.hash).toBe(routeHref({ screen: "edit", path: PATH }));
+  });
+
+  it("makes a copy under a new title", async () => {
+    const onNew = vi.fn();
+    render(
+      <Song songs={repository(TEXT)} path={PATH} syncs={0} onNew={onNew} />,
+    );
+    await screen.findByText(/Key Am/);
+    choose("Duplicate");
+    expect(onNew).toHaveBeenCalledExactlyOnceWith({
+      ...draftOf(PATH, TEXT),
+      title: "Ранок (2)",
+    });
   });
 
   it("says when the song is not on this device", async () => {
