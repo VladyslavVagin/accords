@@ -1,8 +1,22 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { type ComponentProps, useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSong, SongState } from "@/client/db";
 import { readPrefs, writePrefs } from "@/client/prefs";
 import { Library } from "./Library";
+
+const marked = vi.hoisted(() => vi.fn());
+
+vi.mock("@/domain/search-text", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/domain/search-text")>();
+  return {
+    ...real,
+    marks: (...args: Parameters<typeof real.marks>) => {
+      marked();
+      return real.marks(...args);
+    },
+  };
+});
 
 const song = (path: string, state: SongState = "synced"): LocalSong => ({
   path,
@@ -18,6 +32,19 @@ const GRACE = "John Newton - Amazing Grace.txt";
 const AGAIN = "John Newton - Again.txt";
 const songs = [song(MORNING), song(GRACE), song(AGAIN)];
 
+// The app keeps the query, so it stays while a song is open.
+function Searchable(
+  props: Omit<ComponentProps<typeof Library>, "query" | "onQuery">,
+) {
+  const [query, setQuery] = useState("");
+  return <Library {...props} query={query} onQuery={setQuery} />;
+}
+
+const type = (text: string) =>
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search songs" }), {
+    target: { value: text },
+  });
+
 const headings = () =>
   screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
 const titles = () =>
@@ -27,14 +54,14 @@ describe("Library", () => {
   beforeEach(() => localStorage.clear());
 
   it("lists the songs by title under their first letter, with a count", () => {
-    render(<Library songs={songs} status="synced" />);
+    render(<Searchable songs={songs} status="synced" />);
     expect(headings()).toEqual(["A", "Р"]);
     expect(titles()).toEqual(["Again", "Amazing Grace", "Ранок"]);
     expect(screen.getByText("3 songs")).toBeDefined();
   });
 
   it("groups by artist and remembers the choice", () => {
-    render(<Library songs={songs} status="synced" />);
+    render(<Searchable songs={songs} status="synced" />);
     fireEvent.change(screen.getByLabelText("Sort"), {
       target: { value: "artist" },
     });
@@ -47,21 +74,21 @@ describe("Library", () => {
   it("puts the songs without an artist under their own heading", () => {
     writePrefs({ ...readPrefs(), sort: "artist" });
     render(
-      <Library songs={[song(GRACE), song("Ballad.txt")]} status="synced" />,
+      <Searchable songs={[song(GRACE), song("Ballad.txt")]} status="synced" />,
     );
     expect(headings()).toEqual(["John Newton", "No artist"]);
   });
 
   it("puts the recently opened songs first", () => {
     writePrefs({ ...readPrefs(), sort: "recent", recent: [MORNING, GRACE] });
-    render(<Library songs={songs} status="synced" />);
+    render(<Searchable songs={songs} status="synced" />);
     expect(screen.queryAllByRole("heading", { level: 2 })).toEqual([]);
     expect(titles()).toEqual(["Ранок", "Amazing Grace", "Again"]);
   });
 
   it("marks the songs that are not uploaded and the ones in conflict", () => {
     render(
-      <Library
+      <Searchable
         songs={[
           song(MORNING, "modified"),
           song(GRACE, "conflict"),
@@ -93,7 +120,7 @@ describe("Library", () => {
     [undefined, [], ""],
   ] as const)("says how the sync went: %s", (status, states, text) => {
     const list = states.map((state, i) => song(`Song ${i}.txt`, state));
-    render(<Library songs={list} status={status} />);
+    render(<Searchable songs={list} status={status} />);
     const line = screen.getByTestId("sync");
     expect(line.textContent).toBe(text);
     expect(line.getAttribute("aria-live")).toBe("polite");
@@ -102,7 +129,7 @@ describe("Library", () => {
   // Syncs queue up, so a press while one runs only adds one; the button keeps the focus.
   it("syncs again on Refresh, also while a sync runs", () => {
     const refresh = vi.fn();
-    render(<Library songs={songs} status="syncing" onRefresh={refresh} />);
+    render(<Searchable songs={songs} status="syncing" onRefresh={refresh} />);
     const button = screen.getByRole<HTMLButtonElement>("button", {
       name: "Refresh",
     });
@@ -112,13 +139,103 @@ describe("Library", () => {
   });
 
   it("has no Refresh when no sync can run", () => {
-    render(<Library songs={songs} status="synced" />);
+    render(<Searchable songs={songs} status="synced" />);
     expect(screen.queryByRole("button", { name: "Refresh" })).toBeNull();
   });
 
   it("says when there are no songs yet", () => {
-    render(<Library songs={[]} status="syncing" />);
+    render(<Searchable songs={[]} status="syncing" />);
     expect(screen.getByText("No songs yet.")).toBeDefined();
     expect(screen.getByText("0 songs")).toBeDefined();
+  });
+
+  describe("search", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const lyrics = (path: string, text: string) => ({ ...song(path), text });
+    const list = [
+      lyrics(MORNING, "Am\nРанок тихо стука у вікно\n"),
+      lyrics(GRACE, "G\nAmazing grace! How sweet the sound\n"),
+      song(AGAIN, "modified"),
+    ];
+
+    it("finds the songs while typing, with the words found marked", () => {
+      render(<Searchable songs={list} status="synced" />);
+      type("ран");
+      expect(titles()).toEqual(["Ранок"]);
+      expect(screen.getAllByRole("mark").map((m) => m.textContent)).toEqual([
+        "Ранок",
+        "Ранок",
+      ]);
+      expect(screen.getByText("1 of 3 songs").getAttribute("role")).toBe(
+        "status",
+      );
+      expect(screen.queryAllByRole("heading", { level: 2 })).toEqual([]);
+    });
+
+    it("shows the lyric line found, and the artist also when sorted by artist", () => {
+      writePrefs({ ...readPrefs(), sort: "artist" });
+      render(<Searchable songs={list} status="synced" />);
+      type("sweet");
+      const link = screen.getByRole("link");
+      expect(link.textContent).toBe(
+        "Amazing GraceJohn NewtonAmazing grace! How sweet the sound",
+      );
+      expect(within(link).getByRole("mark").textContent).toBe("sweet");
+    });
+
+    // The box shows the letter at once; the list renders only with the songs found for it.
+    it("renders the songs found once per letter typed", () => {
+      render(<Searchable songs={list} status="synced" />);
+      // The title, artist and lyric line of the one song found, each time.
+      marked.mockClear();
+      type("ра");
+      expect(marked).toHaveBeenCalledTimes(3);
+      marked.mockClear();
+      type("ран");
+      expect(marked).toHaveBeenCalledTimes(3);
+      // A space or a capital finds the same songs, so the list stays.
+      marked.mockClear();
+      type("Ран ");
+      expect(marked).not.toHaveBeenCalled();
+    });
+
+    it("keeps the badges in the results", () => {
+      render(<Searchable songs={list} status="synced" />);
+      type("again");
+      expect(screen.getByRole("link").textContent).toContain("Not uploaded");
+    });
+
+    it("says when no song is found", () => {
+      render(<Searchable songs={list} status="synced" />);
+      type("zzz");
+      expect(screen.queryAllByRole("link")).toEqual([]);
+      expect(screen.getByText("No songs found.")).toBeDefined();
+      expect(screen.getByText("0 of 3 songs")).toBeDefined();
+    });
+
+    it("lists every song again once the search is empty", () => {
+      render(<Searchable songs={list} status="synced" />);
+      type("ран");
+      type(" ");
+      expect(headings()).toEqual(["A", "Р"]);
+      expect(screen.getByText("3 songs")).toBeDefined();
+    });
+
+    // On a touch screen the keyboard goes, so the results show in full; with a mouse and a
+    // keyboard the box keeps the focus.
+    it.each([
+      [true, false],
+      [false, true],
+    ])("leaves the box on Search on a touch screen: %s", (touch, kept) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query === "(pointer: coarse)" && touch,
+      }));
+      render(<Searchable songs={list} status="synced" />);
+      const box = screen.getByRole("searchbox");
+      box.focus();
+      fireEvent.submit(box);
+      expect(document.activeElement === box).toBe(kept);
+    });
   });
 });

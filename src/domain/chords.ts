@@ -224,3 +224,10 @@ export const lyrics = (text: string) =>
   splitLines(text)
     .filter((line) => analyzeLine(line).kind !== "chords")
     .join("\n");
+
+// The words sung: no chord lines, and no section labels such as Приспів: or [Bridge].
+export const sungLines = (text: string) =>
+  splitLines(text).filter((line) => {
+    const { kind } = analyzeLine(line);
+    return kind !== "chords" && kind !== "section";
+  });

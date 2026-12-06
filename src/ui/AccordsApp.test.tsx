@@ -199,6 +199,18 @@ describe("moving between screens", () => {
     expect(document.title).toBe("Accords");
   });
 
+  it("keeps the search when coming back from a song found", async () => {
+    render(<AccordsApp />);
+    await songLink();
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "ран" },
+    });
+    fireEvent.click(await songLink());
+    fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("searchbox")).toHaveProperty("value", "ран");
+    expect(screen.getByText("1 of 1 song")).toBeDefined();
+  });
+
   it("leaves Ctrl and Cmd clicks to the browser, for a new tab", async () => {
     render(<AccordsApp />);
     const link = await songLink();
@@ -366,11 +378,8 @@ describe("the frame", () => {
     render(<AccordsApp />);
     await songLink();
     (await openDB("accords", 2)).close();
-    await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toContain(
-        "Accords was updated in another tab.",
-      ),
-    );
+    const toast = await screen.findByText(/Accords was updated in another tab/);
+    expect(toast.closest("[role=status]")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Reload" })).toBeDefined();
     act(() => window.dispatchEvent(new Event("online")));
     expect(sync).toHaveBeenCalledOnce();

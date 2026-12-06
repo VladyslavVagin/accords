@@ -7,6 +7,7 @@ import {
   isChord,
   lineChords,
   lyrics,
+  sungLines,
   transposeChord,
   transposeLine,
   transposeText,
@@ -169,6 +170,13 @@ describe("transpose a song", () => {
     expect(lyrics("[Chorus]\r\nAm  C\nla la\n\nKey: Am\n(G) x2")).toBe(
       "[Chorus]\nla la\n",
     );
+  });
+
+  it("gives the lines sung, without chord lines and section labels", () => {
+    expect(sungLines("[Chorus]\r\nAm  C\nla la\nПриспів:\n\n(G) x2")).toEqual([
+      "la la",
+      "",
+    ]);
   });
 
   it("finds the first chord of a song", () => {

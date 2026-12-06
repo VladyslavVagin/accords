@@ -100,7 +100,7 @@ accords/
 │   │   ├── song-name.ts         path ↔ artist + title, safe file names
 │   │   ├── library.ts           library groups: by first letter, by artist, recently opened first
 │   │   ├── language.ts          ukrainian / russian / english detection
-│   │   └── search-text.ts       text normalisation for search (case, accents, ё=е)
+│   │   └── search-text.ts       search text: folding (case, accents, apostrophes, ё=е), words, the words to mark
 │   │
 │   ├── shared/                  used by server AND client
 │   │   └── api.ts               API request/response types + zod schemas
@@ -194,9 +194,10 @@ an open tab of an older version closes its connection so the upgrade is not bloc
 
 ### 4.3 Derived in memory (rebuilt from the store)
 
-`SongSummary { path, title, artist, folder, tags[], key, capo, languages[], searchText }`
+`SongSummary { path, title, artist, folder, tags[], key, capo, languages[] }`
 
-- MiniSearch index over title, artist, tags, lyrics (chord lines removed).
+- MiniSearch index over title, artist, tags and the lines sung (no chord lines or section labels): one per app, in
+  `client/search-index.ts`.
 
 ### 4.4 Preferences (localStorage, this phone only)
 
@@ -326,8 +327,14 @@ one cannot hold the sync lock; a write the server still finished is then caught 
 
 ### 6.4 Search keystroke
 
-`SearchBox` → `search-index.query(text, filters)` → MiniSearch (prefix + fuzzy, boosts: title ×3, artist ×2, tags ×2, lyrics ×1)
-→ filters applied on the result → list re-renders. No network, no IndexedDB read.
+Search box → `search(songs, text)` of the app's one `searchIndex()` in `search-index.ts`, which first indexes again
+only the songs whose text changed → MiniSearch (every word must match; prefix; a typo forgiven in words of 5+ letters)
+→ ranked by the best field a word was found in without a typo (title, then artist, tags, lyrics; songs found only through
+a typo last), MiniSearch's score within a rank → filters applied on the result → list re-renders. Chord lines and
+section labels are not indexed. No network, no IndexedDB read. The index is built ahead once the library shows, in
+10 ms slices one after another, so a tap never waits for it; a letter typed before the last slice finishes the rest at
+once. The list follows the typing through `useDeferredValue` and is memoized, so the box shows each letter without the
+list rendering again for it.
 
 ### 6.5 Chord mode (create / edit)
 
@@ -381,13 +388,13 @@ which does not fit the offline cache. The risk is low because song text is alway
 
 ## 9. Performance budgets (checked in tests where possible)
 
-| Metric                                       | Budget                                   |
-| -------------------------------------------- | ---------------------------------------- |
-| JavaScript for the first load (gzip)         | ≤ 200 KB                                 |
-| Search result after a keystroke, 1,000 songs | ≤ 50 ms (Vitest benchmark)               |
-| Open a song (from IndexedDB, rendered)       | ≤ 100 ms                                 |
-| First full download of 400 songs on 4G       | ≤ 10 s                                   |
-| Building the search index for 1,000 songs    | ≤ 300 ms, else move it into a Web Worker |
+| Metric                                       | Budget                                                                                                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| JavaScript for the first load (gzip)         | ≤ 200 KB                                                                                                                |
+| Search result after a keystroke, 1,000 songs | ≤ 50 ms (Vitest benchmark)                                                                                              |
+| Open a song (from IndexedDB, rendered)       | ≤ 100 ms                                                                                                                |
+| First full download of 400 songs on 4G       | ≤ 10 s                                                                                                                  |
+| Building the search index for 1,000 songs    | ≤ 600 ms in all, in 10 ms slices (Vitest benchmark); if it takes over a second on the iPhone, move it into a Web Worker |
 
 ---
 

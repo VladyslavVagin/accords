@@ -27,6 +27,7 @@ export default defineConfig({
           name: "dom",
           environment: "happy-dom",
           include: ["src/**/*.test.tsx"],
+          benchmark: { include: [] },
           setupFiles: ["tests/setup-dom.ts"],
         },
       },
@@ -34,7 +35,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
-      exclude: ["src/**/*.test.{ts,tsx}"],
+      exclude: ["src/**/*.{test,bench}.{ts,tsx}"],
       thresholds: {
         "src/domain/**": { lines: 95 },
         "src/server/**": { lines: 85 },

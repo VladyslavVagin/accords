@@ -167,6 +167,18 @@
   font-size: 0.875rem;
 }
 
+.search {
+  margin: 8px 0 0;
+}
+
+.search input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
 .tools {
   display: flex;
   flex-wrap: wrap;
@@ -236,6 +248,22 @@
   border-bottom: 1px solid var(--line);
   color: var(--text);
   text-decoration: none;
+}
+
+.list mark {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+}
+
+/* One line, so each song found keeps its height. */
+.line {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .login {
