@@ -180,6 +180,11 @@ export function Song({
       toast("This song could not be changed.");
     }
   };
+  // When GitHub deleted the song, the phone has its last copy.
+  const takeGitHubVersion = (current: LocalSong) => {
+    const lastCopy = `Delete “${title}” here too? This is the last copy.`;
+    if (current.remote || confirm(lastCopy)) void settle(songs.useGitHub);
+  };
   const remove = async (current: LocalSong) => {
     if (!confirm(`Delete “${title}”? It is deleted on GitHub too.`)) return;
     try {
@@ -299,15 +304,7 @@ export function Song({
           <button type="button" onClick={() => void settle(songs.keepMine)}>
             Keep mine
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              const lastCopy = `Delete “${title}” here too? This is the last copy.`;
-              if (song.remote || confirm(lastCopy)) {
-                void settle(songs.useGitHub);
-              }
-            }}
-          >
+          <button type="button" onClick={() => takeGitHubVersion(song)}>
             {song.remote ? "Use GitHub version" : "Delete here too"}
           </button>
         </div>

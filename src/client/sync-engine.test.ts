@@ -19,6 +19,9 @@ const songs = () => repository(db);
 // An editor that has the song as it is stored now.
 const edit = async (path: string, text: string) =>
   songs().save(path, text, (await db.get("songs", path))!);
+// A screen that shows the song as it is stored now deletes it.
+const remove = async (path: string) =>
+  songs().remove(path, (await db.get("songs", path))!);
 const run = () => sync(songs());
 const pc = () => state.github.pc;
 const phone = async () =>
@@ -91,7 +94,7 @@ describe("changes on the phone", () => {
     await run();
     await edit("Ранок.txt", "mine");
     await songs().create("Нова.txt", "new");
-    await songs().remove("Вечір.txt");
+    await remove("Вечір.txt");
     expect(await run()).toBe("synced");
     expect(["Ранок.txt", "Нова.txt", "Вечір.txt"].map(pc().read)).toEqual([
       "mine",
@@ -221,7 +224,7 @@ describe("conflicts", () => {
   it("brings back a song deleted on the phone but edited on the PC", async () => {
     await run();
     pc().edit("Ранок.txt", "PC");
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
     await run();
     expect(await phone()).toMatchObject({ "Ранок.txt": "synced: PC" });
     expect(pc().read("Ранок.txt")).toBe("PC");
@@ -286,7 +289,7 @@ describe("changes while a sync runs", () => {
       http.put(
         `${APP}/api/songs/file`,
         async ({ request }) => {
-          await songs().remove("Нова.txt");
+          await remove("Нова.txt");
           await songs().create("Нова.txt", "v2");
           return forward(request);
         },

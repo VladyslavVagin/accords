@@ -106,13 +106,15 @@ export function repository(db: Db) {
       }),
 
     // A delete never wins over a newer version on GitHub: in a conflict it drops only the phone's.
-    // Given seen, the song as a screen shows it, a song changed since (a conflict too) is not
-    // deleted: false. A song already gone answers true.
-    remove: (path: string, seen?: LocalSong) =>
+    // seen is the song as the screen shows it: one that changed since, or became a conflict or
+    // stopped being one, is not deleted (false); an upload alone changes nothing the user sees.
+    // A song already gone answers true.
+    remove: (path: string, seen: LocalSong) =>
       change(db, async (store) => {
         const song = await store.get(path);
         if (!song || song.state === "deleted") return true;
-        if (seen && !(unchanged(song, seen) && song.state === seen.state)) {
+        const conflict = (s: LocalSong) => s.state === "conflict";
+        if (!unchanged(song, seen) || conflict(song) !== conflict(seen)) {
           return false;
         }
         if (song.state === "conflict") await takeGitHub(store, song);

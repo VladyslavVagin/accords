@@ -19,6 +19,9 @@ const songs = () => repository(db);
 // An editor that has the song as it is stored now.
 const edit = async (path: string, text: string) =>
   songs().save(path, text, (await db.get("songs", path))!);
+// A screen that shows the song as it is stored now deletes it.
+const remove = async (path: string) =>
+  songs().remove(path, (await db.get("songs", path))!);
 const SHA = "a".repeat(40);
 
 const synced = (path: string, text: string): LocalSong => ({
@@ -135,9 +138,9 @@ describe("new songs", () => {
     });
     const created = (await songs().create("Ранок.txt", "Am"))!;
     expect(stored).toBe(1);
-    await songs().save("Ранок.txt", "C", created);
+    const saved = (await songs().save("Ранок.txt", "C", created))!;
     expect(stored).toBe(2);
-    await songs().remove("Ранок.txt");
+    await songs().remove("Ранок.txt", saved);
     expect(stored).toBe(3);
   });
 
@@ -197,15 +200,15 @@ describe("saving", () => {
 describe("deleting", () => {
   it("forgets a song that was never uploaded", async () => {
     await songs().create("Ранок.txt", "Am");
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
     expect(await songs().get("Ранок.txt")).toBeUndefined();
     expect(await songs().outbox()).toEqual([]);
   });
 
   it("hides a deleted song until the delete is uploaded", async () => {
     await db.put("songs", synced("Ранок.txt", "Am"));
-    await songs().remove("Ранок.txt");
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
+    await remove("Ранок.txt");
     const deleted = {
       ...synced("Ранок.txt", "Am"),
       state: "deleted",
@@ -230,9 +233,16 @@ describe("deleting", () => {
     expect(await songs().remove("Ранок.txt", shown)).toBe(true);
   });
 
+  it("deletes a song only uploaded since the screen showed it", async () => {
+    const shown = (await songs().create("Ранок.txt", "Am"))!;
+    await songs().uploaded(shown, SHA);
+    expect(await songs().remove("Ранок.txt", shown)).toBe(true);
+    expect(await songs().outbox()).toMatchObject([{ state: "deleted" }]);
+  });
+
   it("turns a song deleted and made again before upload into an edit", async () => {
     await db.put("songs", synced("Ранок.txt", "Am"));
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
     expect(await songs().create("Ранок.txt", "C")).toMatchObject({
       baseSha: SHA,
       state: "modified",
@@ -254,7 +264,7 @@ describe("the outbox", () => {
     vi.setSystemTime(3000);
     await songs().create("Нова.txt", "Am");
     vi.setSystemTime(2000);
-    await songs().remove("Видалена.txt");
+    await remove("Видалена.txt");
     vi.setSystemTime(1000);
     await db.put("songs", synced("Змінена.txt", "Am"));
     await edit("Змінена.txt", "C");
@@ -304,7 +314,7 @@ describe("after an upload", () => {
       baseSha: B,
       state: "synced",
     });
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
     await songs().uploaded(await first(), null);
     expect(await songs().all()).toEqual([]);
   });
@@ -321,21 +331,21 @@ describe("after an upload", () => {
   it("keeps a newer delete waiting, or forgets it when GitHub has no file", async () => {
     await db.put("songs", synced("Ранок.txt", "Am"));
     const sent = (await edit("Ранок.txt", "C"))!;
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
     await songs().uploaded(sent, B);
     expect(await songs().outbox()).toEqual([
       expect.objectContaining({ baseSha: B, state: "deleted" }),
     ]);
     const deleted = await first();
     await songs().create("Ранок.txt", "D");
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
     await songs().uploaded(deleted, null);
     expect(await songs().all()).toEqual([]);
   });
 
   it("uploads the delete of a new song deleted during its first upload", async () => {
     const sent = (await songs().create("Ранок.txt", "Am"))!;
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
     await songs().uploaded(sent, B);
     expect(await songs().outbox()).toEqual([
       expect.objectContaining({ baseSha: B, state: "deleted" }),
@@ -344,7 +354,7 @@ describe("after an upload", () => {
 
   it("uploads a new song made again during its first upload", async () => {
     const sent = (await songs().create("Ранок.txt", "Am"))!;
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
     await songs().create("Ранок.txt", "C");
     await songs().uploaded(sent, B);
     expect(await songs().get("Ранок.txt")).toMatchObject({
@@ -357,7 +367,7 @@ describe("after an upload", () => {
 
   it("makes a song made again during its delete's upload new", async () => {
     await db.put("songs", synced("Ранок.txt", "Am"));
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
     const sent = await first();
     await songs().create("Ранок.txt", "C");
     await songs().uploaded(sent, null);
@@ -386,7 +396,7 @@ describe("conflicts", () => {
   it("brings a deleted song back when GitHub has a newer version", async () => {
     await db.put("songs", synced("Ранок.txt", "Am"));
     await db.put("songs", synced("Вечір.txt", "Dm"));
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
     await songs().conflicted(await first(), pc);
     expect(await songs().get("Ранок.txt")).toEqual({
       path: "Ранок.txt",
@@ -396,14 +406,14 @@ describe("conflicts", () => {
       rev: 3,
       updatedAt: 1000,
     });
-    await songs().remove("Вечір.txt");
+    await remove("Вечір.txt");
     await songs().conflicted(await first(), null);
     expect(await songs().all()).toHaveLength(1);
   });
 
   it("leaves a new song deleted during its upload to the next pull", async () => {
     const sent = (await songs().create("Ранок.txt", "Am"))!;
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
     await songs().conflicted(sent, pc);
     expect(await songs().all()).toEqual([]);
   });
@@ -475,8 +485,8 @@ describe("conflicts", () => {
       state: "conflict",
       remote: null,
     });
-    await songs().remove("Ранок.txt");
-    await songs().remove("Вечір.txt");
+    await remove("Ранок.txt");
+    await remove("Вечір.txt");
     expect(await songs().all()).toEqual([
       { ...synced("Ранок.txt", "PC"), baseSha: B, rev: 2, updatedAt: 1000 },
     ]);
@@ -485,7 +495,7 @@ describe("conflicts", () => {
   it("deletes again when the newer version on GitHub is the phone's own", async () => {
     await db.put("songs", synced("Ранок.txt", "Am"));
     await edit("Ранок.txt", "mine");
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
     await songs().conflicted(await first(), { sha: B, text: "mine" });
     expect(await songs().outbox()).toEqual([
       expect.objectContaining({ baseSha: B, state: "deleted", rev: 4 }),
@@ -525,7 +535,7 @@ describe("saving a song that changed under the editor", () => {
     const opened = (await songs().get("Ранок.txt"))!;
     await edit("Ранок.txt", "other tab");
     expect(await songs().save("Ранок.txt", "mine", opened)).toBeUndefined();
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
     expect(await songs().save("Ранок.txt", "mine", opened)).toBeUndefined();
     expect(await songs().outbox()).toEqual([
       expect.objectContaining({ state: "deleted", text: "other tab" }),
@@ -534,7 +544,7 @@ describe("saving a song that changed under the editor", () => {
 
   it("never saves over a delete waiting to be uploaded", async () => {
     await db.put("songs", synced("Ранок.txt", "Am"));
-    await songs().remove("Ранок.txt");
+    await remove("Ранок.txt");
     expect(await edit("Ранок.txt", "C")).toBeUndefined();
     expect(await songs().outbox()).toEqual([
       expect.objectContaining({ state: "deleted", text: "Am" }),

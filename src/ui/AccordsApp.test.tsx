@@ -265,6 +265,22 @@ describe("moving between screens", () => {
     );
   });
 
+  it("gives the focus to the login when the song beside it closes", async () => {
+    screenWidth(1280);
+    vi.stubGlobal("confirm", () => true);
+    vi.mocked(sync).mockResolvedValue("login");
+    history.replaceState(null, "", routeHref({ screen: "song", path: PATH }));
+    render(<AccordsApp />);
+    await screen.findByText(/Ранок настав/);
+    await screen.findByLabelText("Password");
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const title = screen.getByRole("heading", { name: "Accords" });
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    // The test DOM focuses any element; a browser only one that can take the focus.
+    expect(title.getAttribute("tabindex")).toBe("-1");
+  });
+
   it("shows the songs each later sync brings", async () => {
     render(<AccordsApp />);
     await songLink();
