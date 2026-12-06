@@ -408,18 +408,37 @@ describe("Song", () => {
     await screen.findByText("Ранок новий");
     expect(field()).toHaveProperty("value", "christmas");
 
+    // The focus stays where it is, unless the field had it.
+    button("Key up").focus();
     songs.get.mockResolvedValue(stored("Tags: old\n\nG\nНовий рядок\n"));
     rerender(<Song songs={songs} path={PATH} syncs={2} />);
     await screen.findByText("Новий рядок");
     expect(field()).toHaveProperty("value", "old");
+    expect(document.activeElement).toBe(button("Key up"));
+    field().focus();
+    const pulled = stored("Tags: old, new\n\nG\nНовий рядок\n");
+    songs.get.mockResolvedValue(pulled);
+    rerender(<Song songs={songs} path={PATH} syncs={3} />);
+    await vi.waitFor(() => expect(field()).toHaveProperty("value", "old, new"));
+    expect(document.activeElement).toBe(field());
     fireEvent.change(field(), { target: { value: "old, christmas" } });
     fireEvent.click(button("Save"));
     await vi.waitFor(() =>
       expect(songs.save).toHaveBeenCalledWith(
         PATH,
         "Tags: old, christmas\n\nG\nНовий рядок\n",
-        stored("Tags: old\n\nG\nНовий рядок\n"),
+        pulled,
       ),
+    );
+  });
+
+  it("puts the focus in the tags field when Edit tags is chosen while it is open", async () => {
+    render(<Song songs={repository(TEXT)} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    choose("Edit tags");
+    expect(document.activeElement).toBe(
+      screen.getByRole("textbox", { name: "Tags" }),
     );
   });
 

@@ -78,7 +78,11 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
   const tags = song ? readMeta(song.text).meta.tags.join(", ") : "";
   useEffect(() => {
     if (editingTags) tagsInput.current?.focus();
-  }, [editingTags, tags]);
+  }, [editingTags]);
+  // Started again, it takes back the focus it had, which fell to the page with the old field.
+  useEffect(() => {
+    if (document.activeElement === document.body) tagsInput.current?.focus();
+  }, [tags]);
 
   useEffect(() => {
     let current = true;
@@ -190,7 +194,13 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
                   disabled: !transpose,
                   run: () => void saveKey(song),
                 },
-                { label: "Edit tags", run: () => setEditingTags(true) },
+                {
+                  label: "Edit tags",
+                  run: () =>
+                    editingTags
+                      ? tagsInput.current?.focus()
+                      : setEditingTags(true),
+                },
               ]}
             />
           )}
