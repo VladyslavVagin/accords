@@ -45,6 +45,13 @@ describe("usePinchZoom", () => {
     expect(setSize).not.toHaveBeenCalled();
   });
 
+  it("ignores a pinch whose fingers start at one point", () => {
+    const { box, setSize } = pinchable();
+    fireEvent.touchStart(box, fingers(100, 100));
+    fireEvent.touchMove(box, fingers(50, 250));
+    expect(setSize).not.toHaveBeenCalled();
+  });
+
   it("starts each pinch from the size at that moment", () => {
     const { box, setSize, hook } = pinchable();
     hook.rerender({ size: 24 });

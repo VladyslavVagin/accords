@@ -35,18 +35,25 @@ export function Song({ songs, path, syncs, onBack }: Props) {
   const heading = useScreen();
   const id = useId();
   const screen = useRef<HTMLElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const play = useRef<HTMLButtonElement>(null);
   const prefs = usePrefs();
   const { transpose, scrollSpeed } = songPrefs(prefs, path);
   const scroll = useAutoScroll(
     screen,
     scrollSpeed * prefs.textSize * PIXELS_PER_SECOND,
+    // The speed buttons go when it stops, so focus on them moves to ▶ instead of the page.
+    () => {
+      if (bar.current?.contains(document.activeElement)) play.current?.focus();
+    },
   );
 
   const setTextSize = (size: number) => {
     if (within(SIZES, size) === prefs.textSize) return;
     updatePrefs((prefs) => ({ ...prefs, textSize: within(SIZES, size) }));
   };
-  usePinchZoom(screen, prefs.textSize, setTextSize);
+  usePinchZoom(sheet, prefs.textSize, setTextSize);
   useEffect(() => keepScreenOn(), []);
 
   useEffect(() => {
@@ -113,16 +120,27 @@ export function Song({ songs, path, syncs, onBack }: Props) {
       {song === null && (
         <p className={styles.note}>This song is not on this device.</p>
       )}
+      <div ref={sheet} className={styles.sheet}>
+        {song && (
+          <SheetView text={readMeta(song.text).body} steps={transpose} />
+        )}
+      </div>
       {song && (
         <>
-          <SheetView text={readMeta(song.text).body} steps={transpose} />
-          <div className={styles.toolbar} role="group" aria-label="Song">
+          <div
+            ref={bar}
+            className={styles.toolbar}
+            role="group"
+            aria-label="Song"
+          >
             {scroll.running ? (
               <div className={styles.pair}>
                 <button aria-label="Slower" onClick={() => changeSpeed(-1)}>
                   −
                 </button>
-                <span>{scrollSpeed}×</span>
+                <span className={styles.speed} aria-live="polite">
+                  {scrollSpeed}×
+                </span>
                 <button aria-label="Faster" onClick={() => changeSpeed(1)}>
                   +
                 </button>
@@ -155,6 +173,7 @@ export function Song({ songs, path, syncs, onBack }: Props) {
               </>
             )}
             <button
+              ref={play}
               className={styles.play}
               aria-label="Auto-scroll"
               aria-pressed={scroll.running}

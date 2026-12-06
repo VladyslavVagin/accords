@@ -19,10 +19,8 @@ export function usePinchZoom(
     const box = element.current!;
     let start: { spread: number; size: number } | undefined;
     const begin = (event: TouchEvent) => {
-      start =
-        event.touches.length === 2
-          ? { spread: spread(event.touches), size: current() }
-          : undefined;
+      const apart = event.touches.length === 2 ? spread(event.touches) : 0;
+      start = apart ? { spread: apart, size: current() } : undefined;
     };
     const move = (event: TouchEvent) => {
       if (!start || event.touches.length !== 2) return;
