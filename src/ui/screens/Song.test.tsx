@@ -353,6 +353,51 @@ describe("Song", () => {
     await screen.findByText(/This song changed meanwhile/);
     await screen.findByText("Новий рядок");
     expect(onChanged).not.toHaveBeenCalled();
+    // The field stays, now over the song as it is.
+    fireEvent.click(button("Save"));
+    await vi.waitFor(() =>
+      expect(songs.save).toHaveBeenLastCalledWith(
+        PATH,
+        "Tags: ukrainian, new\n\nG\nНовий рядок\n",
+        stored("Tags: old\n\nG\nНовий рядок\n"),
+      ),
+    );
+  });
+
+  it("keeps the tags field over what this screen saved meanwhile", async () => {
+    const songs = repository(TEXT);
+    render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    fireEvent.click(button("Key up"));
+    fireEvent.click(button("Key up"));
+    choose("Save new key to file");
+    await vi.waitFor(() =>
+      expect(songPrefs(readPrefs(), PATH).transpose).toBe(0),
+    );
+    const keyed = TEXT.replace("Am      C", "Bm      D");
+    fireEvent.change(screen.getByRole("textbox", { name: "Tags" }), {
+      target: { value: "christmas" },
+    });
+    fireEvent.click(button("Save"));
+    await vi.waitFor(() =>
+      expect(songs.save).toHaveBeenLastCalledWith(
+        PATH,
+        keyed.replace("ukrainian, new", "christmas"),
+        { ...stored(TEXT), text: keyed, rev: 2 },
+      ),
+    );
+  });
+
+  it("closes the tags field when the song leaves this device", async () => {
+    const songs = repository(TEXT);
+    const { rerender } = render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    songs.get.mockResolvedValue(undefined);
+    rerender(<Song songs={songs} path={PATH} syncs={1} />);
+    await screen.findByText("This song is not on this device.");
+    expect(screen.queryByRole("textbox", { name: "Tags" })).toBeNull();
   });
 
   it("saves the tags over the song as the field opened with it, so a newer one pulled meanwhile ends in a conflict", async () => {
@@ -389,5 +434,6 @@ describe("Song", () => {
     choose("Edit tags");
     fireEvent.click(button("Save"));
     await screen.findByText("This song could not be saved.");
+    expect(screen.getByRole("textbox", { name: "Tags" })).toBeDefined();
   });
 });

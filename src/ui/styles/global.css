@@ -29,10 +29,8 @@
   box-sizing: border-box;
 }
 
-/* The room of a scrollbar that takes room is kept whether it shows or not, so the page never narrows as it grows.
-   iOS must not enlarge the text in landscape; the build adds the -webkit- form (ios_saf in browserslist). */
+/* Keeps iOS from enlarging the text in landscape; the build adds the -webkit- form (ios_saf in browserslist). */
 html {
-  scrollbar-gutter: stable;
   text-size-adjust: 100%;
 }
 

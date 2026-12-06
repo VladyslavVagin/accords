@@ -112,16 +112,15 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
 
   // A change made here that this screen has not shown (another tab) is never saved over.
   // A version pulled since seen is not either: the upload ends in a conflict.
+  // An open tags field goes on from the song this screen stored or read again.
   const write = async (seen: LocalSong, text: string) => {
     try {
       const saved = await songs.save(path, text, seen);
-      if (saved) {
-        setSong(saved);
-        onChanged?.();
-      } else {
-        toast("This song changed meanwhile. Nothing was saved.");
-        setSong((await songs.get(path)) ?? null);
-      }
+      const shown = saved ?? (await songs.get(path));
+      setSong(shown ?? null);
+      setTagging((opened) => opened && shown);
+      if (saved) onChanged?.();
+      else toast("This song changed meanwhile. Nothing was saved.");
       return saved;
     } catch (error) {
       console.error(error);
@@ -133,10 +132,10 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
       updatePrefs((prefs) => setSongPrefs(prefs, path, { transpose: 0 }));
     }
   };
-  const saveTags = (opened: LocalSong) => {
-    const typed = tagsInput.current!.value;
-    closeTags();
-    void write(opened, withTags(opened.text, typed));
+  const saveTags = async (opened: LocalSong) => {
+    if (await write(opened, withTags(opened.text, tagsInput.current!.value))) {
+      closeTags();
+    }
   };
 
   return (
@@ -190,12 +189,12 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
           )}
         </div>
         {artist && <p className={styles.artist}>{artist}</p>}
-        {tagging ? (
+        {song && tagging ? (
           <form
             className={styles.tags}
             onSubmit={(event) => {
               event.preventDefault();
-              saveTags(tagging);
+              void saveTags(tagging);
             }}
           >
             <label>
