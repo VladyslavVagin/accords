@@ -203,6 +203,15 @@ describe("key names", () => {
     expect(keyName("G/B", 0, "")).toBe("G");
   });
 
+  it("names each of the twelve major and minor keys", () => {
+    const keys = (chord: string) =>
+      Array.from({ length: 12 }, (_, steps) => keyName(chord, steps, ""));
+    expect(keys("C")).toEqual("C Db D Eb E F F# G Ab A Bb B".split(" "));
+    expect(keys("Cm")).toEqual(
+      "Cm C#m Dm Ebm Em Fm F#m Gm G#m Am Bbm Bm".split(" "),
+    );
+  });
+
   it("reads a bare B as B flat in a song written with H", () => {
     expect(keyName("B", 0, "B  H  E\n")).toBe("Bb");
     expect(keyName("B", 0, "B  E\n")).toBe("B");
