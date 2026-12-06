@@ -408,13 +408,13 @@ describe("Song", () => {
     await screen.findByText("Ранок новий");
     expect(field()).toHaveProperty("value", "christmas");
 
-    // The focus stays where it is, unless the field had it.
-    button("Key up").focus();
+    // The focus stays where it is, even on the page.
+    field().blur();
     songs.get.mockResolvedValue(stored("Tags: old\n\nG\nНовий рядок\n"));
     rerender(<Song songs={songs} path={PATH} syncs={2} />);
     await screen.findByText("Новий рядок");
     expect(field()).toHaveProperty("value", "old");
-    expect(document.activeElement).toBe(button("Key up"));
+    expect(document.activeElement).toBe(document.body);
     field().focus();
     const pulled = stored("Tags: old, new\n\nG\nНовий рядок\n");
     songs.get.mockResolvedValue(pulled);

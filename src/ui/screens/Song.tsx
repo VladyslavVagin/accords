@@ -74,14 +74,13 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
   usePinchZoom(sheet, size, setTextSize);
   useEffect(() => keepScreenOn(), []);
 
-  // The tags field shows the tags it saves over, so it starts again when they change under it.
   const tags = song ? readMeta(song.text).meta.tags.join(", ") : "";
   useEffect(() => {
     if (editingTags) tagsInput.current?.focus();
   }, [editingTags]);
-  // Started again, it takes back the focus it had, which fell to the page with the old field.
+  // The tags field shows the tags it saves over, so it follows them when they change under it.
   useEffect(() => {
-    if (document.activeElement === document.body) tagsInput.current?.focus();
+    if (tagsInput.current) tagsInput.current.value = tags;
   }, [tags]);
 
   useEffect(() => {
@@ -217,7 +216,6 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
             <label>
               Tags
               <input
-                key={tags}
                 ref={tagsInput}
                 onKeyDown={(event) => {
                   if (event.key === "Escape") closeTags();
