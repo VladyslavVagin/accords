@@ -1,11 +1,20 @@
-import { memo, type ReactNode, useMemo, useRef } from "react";
+import { memo, type ReactNode, useMemo, useRef, useState } from "react";
 import type { LocalSong } from "@/client/db";
 import type { Hit } from "@/client/search-index";
 import type { SyncResult } from "@/client/sync-engine";
-import { type Filters, filtering, NO_FILTERS, passes } from "@/domain/filters";
+import {
+  type Facet,
+  type Facts,
+  filtering,
+  NO_FILTERS,
+  options,
+  passes,
+  songFacts,
+} from "@/domain/filters";
 import { arrange, type Sort } from "@/domain/library";
 import { marks } from "@/domain/search-text";
 import { parseSongPath } from "@/domain/song-name";
+import { FilterSheet } from "../components/FilterSheet";
 import { Link } from "../components/Link";
 import { updatePrefs, usePrefs } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
@@ -119,7 +128,7 @@ const Groups = memo(function Groups({ songs, sort, recent }: GroupsProps) {
 });
 
 // A screen reader says the name alone, as on the song's own star.
-const CHIPS: [keyof Filters, ReactNode][] = [
+const CHIPS: ["favorites" | "recent" | "unsynced", ReactNode][] = [
   [
     "favorites",
     <>
@@ -130,25 +139,80 @@ const CHIPS: [keyof Filters, ReactNode][] = [
   ["unsynced", "Not uploaded"],
 ];
 
+const PICKERS: Record<Facet, string> = {
+  artists: "Artist",
+  keys: "Key",
+  tags: "Tags",
+};
+
+// The chip tells what is chosen: one by its name, more by their number.
+function picked(facet: Facet, values: string[]) {
+  const label = PICKERS[facet];
+  if (values.length > 1) return `${label}: ${values.length}`;
+  return values[0] ? `${label}: ${values[0]}` : label;
+}
+
+type Known = {
+  text: string;
+  steps: number;
+  facts: ReturnType<typeof songFacts>;
+};
+
+// Kept, so a sync or a Back from a song reads only the songs whose text or key changed. Each
+// list replaces it, so a song gone is gone from it too, and only the latest texts stay.
+let known = new Map<string, Known>();
+function readFacts(songs: LocalSong[], moved: Map<string, number>) {
+  known = new Map(
+    songs.map((song) => {
+      const steps = moved.get(song.path) ?? 0;
+      const seen = known.get(song.path);
+      const facts =
+        seen?.text === song.text && seen.steps === steps
+          ? seen.facts
+          : songFacts(song.path, song.text, steps);
+      return [song.path, { text: song.text, steps, facts }];
+    }),
+  );
+  return known;
+}
+
+const toggled = (values: string[], value: string) =>
+  values.includes(value)
+    ? values.filter((other) => other !== value)
+    : [...values, value];
+
 export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
   const heading = useScreen();
   const box = useRef<HTMLInputElement>(null);
   const firstChip = useRef<HTMLButtonElement>(null);
-  const { sort, recent, favorites, filters } = usePrefs();
+  const opener = useRef<HTMLButtonElement>(null);
+  const { sort, recent, favorites, filters, songs: settings } = usePrefs();
+  const [sheet, setSheet] = useState<Facet | null>(null);
   const found = useSearch(songs, query);
-  const pass = useMemo(() => {
+  // Of a song's settings only its key changes the facts; its speed or fit does not.
+  const moved = JSON.stringify(
+    Object.entries(settings)
+      .filter(([, song]) => song.transpose)
+      .map(([path, song]) => [path, song.transpose]),
+  );
+  const read = useMemo(
+    () => readFacts(songs, new Map(JSON.parse(moved))),
+    [songs, moved],
+  );
+  const factsOf = useMemo(() => {
     const starred = new Set(favorites);
     const opened = new Set(recent);
-    return (song: LocalSong) =>
-      passes(
-        {
-          favorite: starred.has(song.path),
-          recent: opened.has(song.path),
-          unsynced: song.state !== "synced",
-        },
-        filters,
-      );
-  }, [favorites, recent, filters]);
+    return (song: LocalSong): Facts => ({
+      ...read.get(song.path)!.facts,
+      favorite: starred.has(song.path),
+      recent: opened.has(song.path),
+      unsynced: song.state !== "synced",
+    });
+  }, [read, favorites, recent]);
+  const pass = useMemo(
+    () => (song: LocalSong) => passes(factsOf(song), filters),
+    [factsOf, filters],
+  );
   const on = filtering(filters);
   const shown = useMemo(
     () => (on ? songs.filter(pass) : songs),
@@ -160,7 +224,7 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
   );
   // The songs left by the search or the filters; null while all of them show.
   const left = songs.length > 0 ? (hits ?? (on ? shown : null)) : null;
-  const setFilters = (change: Partial<Filters>) =>
+  const setFilters = (change: Partial<typeof filters>) =>
     updatePrefs((prefs) => ({
       ...prefs,
       filters: { ...prefs.filters, ...change },
@@ -234,7 +298,39 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
             {label}
           </button>
         ))}
+        {(Object.keys(PICKERS) as Facet[]).map((facet) => (
+          <button
+            key={facet}
+            aria-haspopup="dialog"
+            className={filters[facet].length ? styles.chosen : undefined}
+            onClick={(event) => {
+              opener.current = event.currentTarget;
+              setSheet(facet);
+            }}
+          >
+            {picked(facet, filters[facet])}
+          </button>
+        ))}
       </div>
+      {sheet && (
+        <FilterSheet
+          title={PICKERS[sheet]}
+          options={options(
+            (found?.map((hit) => hit.song) ?? songs).map(factsOf),
+            filters,
+            sheet,
+          )}
+          chosen={filters[sheet]}
+          onToggle={(value) =>
+            setFilters({ [sheet]: toggled(filters[sheet], value) })
+          }
+          onClose={() => {
+            setSheet(null);
+            // Safari does not focus a chip tapped, so the browser has none to give it back to.
+            opener.current?.focus();
+          }}
+        />
+      )}
       <div className={styles.tools}>
         <p className={styles.sync} data-testid="sync" aria-live="polite">
           {sync}

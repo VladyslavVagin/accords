@@ -16,7 +16,7 @@ const letter = (name: string) => {
 };
 
 // One order for titles, letters and artists: by the first letter, names not starting with one last.
-function byName(a: string, b: string) {
+export function byName(a: string, b: string) {
   const [x, y] = [letter(a), letter(b)];
   return (
     Number(x === "#") - Number(y === "#") ||
