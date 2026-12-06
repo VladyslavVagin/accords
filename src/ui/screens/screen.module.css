@@ -11,8 +11,10 @@
   padding-bottom: 0;
 }
 
+/* Over the song sheet, which scrolls under it. */
 .header {
   position: sticky;
+  z-index: 1;
   top: var(--sticky-top, 0);
   padding: 12px 0 8px;
   background: var(--bg);

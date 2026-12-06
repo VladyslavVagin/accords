@@ -40,7 +40,9 @@ export function Song({ songs, path, syncs, onBack }: Props) {
 
   const changeKey = (step: number) =>
     updatePrefs((prefs) =>
-      setSongPrefs(prefs, path, { transpose: (transpose + step + 12) % 12 }),
+      setSongPrefs(prefs, path, {
+        transpose: (songPrefs(prefs, path).transpose + step + 12) % 12,
+      }),
     );
   const changeSize = (step: number) =>
     updatePrefs((prefs) => ({
@@ -79,7 +81,11 @@ export function Song({ songs, path, syncs, onBack }: Props) {
           </button>
         </div>
         {artist && <p className={styles.artist}>{artist}</p>}
-        {song && <p className={styles.info}>{info(song.text, transpose)}</p>}
+        {song && (
+          <p className={styles.info} aria-live="polite">
+            {info(song.text, transpose)}
+          </p>
+        )}
       </header>
       {song === null && (
         <p className={styles.note}>This song is not on this device.</p>
@@ -87,7 +93,7 @@ export function Song({ songs, path, syncs, onBack }: Props) {
       {song && (
         <>
           <SheetView text={readMeta(song.text).body} steps={transpose} />
-          <div className={styles.toolbar} role="toolbar" aria-label="Song">
+          <div className={styles.toolbar} role="group" aria-label="Song">
             <div className={styles.pair}>
               <button aria-label="Key down" onClick={() => changeKey(-1)}>
                 −

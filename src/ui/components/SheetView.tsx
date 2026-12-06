@@ -1,28 +1,35 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { layoutSong, type Span } from "@/domain/sheet-layout";
 import styles from "./SheetView.module.css";
 
 // Columns that fit: the sheet's width over the width of one letter of its font.
-// The probe changes size with the text size, so a new size measures again.
-// The first measure is before the first paint: WebKit reports to the observer a frame late.
 function useColumns() {
   const sheet = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
   const [columns, setColumns] = useState(Infinity);
 
-  useLayoutEffect(() => {
-    const measure = () => {
-      const letter = probe.current!.getBoundingClientRect().width / 10;
-      setColumns(
-        letter ? Math.floor(sheet.current!.clientWidth / letter) : Infinity,
-      );
-    };
-    measure();
+  const measure = useCallback(() => {
+    const letter = probe.current!.getBoundingClientRect().width / 10;
+    setColumns(
+      letter ? Math.floor(sheet.current!.clientWidth / letter) : Infinity,
+    );
+  }, []);
+  // After each render and before its paint, so the first paint and a new text size are never
+  // wrapped for the wrong width: an observer reports a frame late.
+  useLayoutEffect(measure);
+  // A new width without a render: the window or the pane changed size.
+  useEffect(() => {
     const observer = new ResizeObserver(measure);
     observer.observe(sheet.current!);
-    observer.observe(probe.current!);
     return () => observer.disconnect();
-  }, []);
+  }, [measure]);
 
   return { sheet, probe, columns };
 }
@@ -68,7 +75,10 @@ export function SheetView({ text, steps }: Props) {
             ))}
           </div>
         ) : (
-          <div key={block.line} className={styles[block.kind]}>
+          <div
+            key={block.line}
+            className={`${styles.line} ${styles[block.kind] ?? ""}`}
+          >
             {block.kind === "chords"
               ? marked(block.text, block.spans)
               : block.text}

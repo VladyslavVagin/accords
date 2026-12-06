@@ -11,16 +11,33 @@ test("shows the sheet within the screen, chords over the words", async ({
   page,
 }) => {
   const sheet = page.getByRole("region", { name: "Amazing Grace" });
-  // Long lines wrap: nothing runs off the side of the screen.
+  // Long lines wrap, with chords or without: nothing runs off the side of the screen.
   const overflow = await sheet.evaluate(
-    () => document.documentElement.scrollWidth - innerWidth,
+    (screen) => screen.scrollWidth - screen.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
   await expect(sheet.locator("b").first()).toHaveText("G");
   // The song is short, and its toolbar is still at the bottom of the screen.
-  const bar = await page.getByRole("toolbar", { name: "Song" }).boundingBox();
+  const bar = await page.getByRole("group", { name: "Song" }).boundingBox();
   expect(bar!.y + bar!.height).toBeCloseTo(page.viewportSize()!.height, 0);
   await expectAccessible(page);
+});
+
+test("keeps the title and info line over the sheet as it scrolls", async ({
+  page,
+}) => {
+  for (let i = 0; i < 9; i++) {
+    await page.getByRole("button", { name: "bigger text" }).click();
+  }
+  await page.setViewportSize({ ...page.viewportSize()!, height: 500 });
+  await page.getByText("The hour I first believed.").scrollIntoViewIfNeeded();
+  const info = page.getByText("Key G · english, old");
+  const box = (await info.boundingBox())!;
+  const onTop = await info.evaluate(
+    (line, [x, y]) => line.contains(document.elementFromPoint(x!, y!)),
+    [box.x + 10, box.y + box.height / 2],
+  );
+  expect(onTop).toBe(true);
 });
 
 test("changes the key and keeps it after a reload", async ({ page }) => {

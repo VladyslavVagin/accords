@@ -47,7 +47,8 @@ describe("Song", () => {
     fireEvent.click(button("Key up"));
     fireEvent.click(button("Key up"));
     expect(chords()).toEqual(["Bm", "D"]);
-    expect(screen.getByText("Key Bm (from Am) · Capo 2 · ukrainian, new"));
+    const info = screen.getByText("Key Bm (from Am) · Capo 2 · ukrainian, new");
+    expect(info.getAttribute("aria-live")).toBe("polite");
     expect(songPrefs(readPrefs(), PATH).transpose).toBe(2);
     fireEvent.click(button("Key down"));
     fireEvent.click(button("Key down"));
@@ -88,6 +89,9 @@ describe("Song", () => {
     fireEvent.click(star);
     expect(star.getAttribute("aria-pressed")).toBe("true");
     expect(readPrefs().favorites).toEqual([PATH]);
+    fireEvent.click(star);
+    expect(star.getAttribute("aria-pressed")).toBe("false");
+    expect(readPrefs().favorites).toEqual([]);
   });
 
   it("reads the song again after each sync", async () => {
@@ -102,7 +106,7 @@ describe("Song", () => {
   it("says when the song is not on this device", async () => {
     render(<Song songs={repository(null)} path={PATH} syncs={0} />);
     await screen.findByText("This song is not on this device.");
-    expect(screen.queryByRole("button", { name: "Key up" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Song" })).toBeNull();
   });
 
   it("has Back only when asked to", () => {

@@ -21,6 +21,14 @@
   padding-left: 1ch;
 }
 
+/* Nothing below it to keep aligned, so the browser wraps it, indented like a continued piece. */
+.line {
+  padding-left: 1ch;
+  text-indent: -1ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .section {
   margin-top: 0.5em;
   font-weight: 600;

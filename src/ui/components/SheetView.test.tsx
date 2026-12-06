@@ -16,6 +16,11 @@ const chords = (container: HTMLElement) =>
 // The test DOM has no layout: a sheet of the given width, 10 px a letter.
 // The observer reports only when the test resizes; the first width is measured without it.
 let resized = () => {};
+const letterWidth = (px: number) =>
+  vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockReturnValue({ width: px * 10 } as DOMRect);
+
 function sheetWidth(width: number) {
   vi.stubGlobal(
     "ResizeObserver",
@@ -29,9 +34,7 @@ function sheetWidth(width: number) {
   );
   const clientWidth = vi.spyOn(HTMLElement.prototype, "clientWidth", "get");
   clientWidth.mockReturnValue(width);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 100,
-  } as DOMRect);
+  letterWidth(10);
   return (next: number) => {
     clientWidth.mockReturnValue(next);
     act(() => resized());
@@ -68,6 +71,14 @@ describe("SheetView", () => {
     const resize = sheetWidth(160);
     render(<SheetView text={SONG} steps={0} />);
     resize(1000);
+    expect(screen.getByText("Ранок тихо стука у вікно,")).toBeDefined();
+  });
+
+  it("measures again on each render, so a new text size never shows wrapped for the old one", () => {
+    sheetWidth(160);
+    const { rerender } = render(<SheetView text={SONG} steps={0} />);
+    letterWidth(5);
+    rerender(<SheetView text={SONG} steps={0} />);
     expect(screen.getByText("Ранок тихо стука у вікно,")).toBeDefined();
   });
 });
