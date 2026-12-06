@@ -3,9 +3,11 @@ import type { LocalSong } from "@/client/db";
 import { keepScreenOn } from "@/client/platform";
 import { setSongPrefs, songPrefs, toggleFavorite } from "@/client/prefs";
 import type { Repository } from "@/client/repository";
-import { playedKey, readMeta } from "@/domain/meta";
+import { playedKey, readMeta, transposeSong, withTags } from "@/domain/meta";
 import { parseSongPath } from "@/domain/song-name";
+import { Menu } from "../components/Menu";
 import { SheetView } from "../components/SheetView";
+import { useToast } from "../components/Toasts";
 import { useAutoScroll } from "../hooks/useAutoScroll";
 import { usePinchZoom } from "../hooks/usePinchZoom";
 import { updatePrefs, usePrefs } from "../hooks/usePrefs";
@@ -18,6 +20,8 @@ type Props = {
   // Counts finished syncs, so a newer version pulled by one shows at once.
   syncs: number;
   onBack?: () => void;
+  // After a change is stored on this device, so that it is uploaded.
+  onChanged?: () => void;
 };
 
 const SIZES = { min: 12, max: 36, step: 2 };
@@ -25,10 +29,12 @@ const SPEEDS = { min: 0.25, max: 3, step: 0.25 };
 // At 1× about a row every three seconds: a row is 1.3 text sizes tall.
 const PIXELS_PER_SECOND = 0.4;
 
-const within = ({ min, max, step }: typeof SIZES, value: number) =>
-  Math.min(max, Math.max(min, Math.round(value / step) * step));
+const clamp = ({ min, max }: typeof SIZES, value: number) =>
+  Math.min(max, Math.max(min, value));
+const within = (range: typeof SIZES, value: number) =>
+  clamp(range, Math.round(value / range.step) * range.step);
 
-export function Song({ songs, path, syncs, onBack }: Props) {
+export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
   // undefined while it loads, null when the song is not on this device.
   const [song, setSong] = useState<LocalSong | null>();
   const { title, artist } = parseSongPath(path);
@@ -38,23 +44,38 @@ export function Song({ songs, path, syncs, onBack }: Props) {
   const sheet = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const play = useRef<HTMLButtonElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  const tagsInput = useRef<HTMLInputElement>(null);
+  const [tagging, setTagging] = useState(false);
+  const [fitSize, setFitSize] = useState(Infinity);
+  const toast = useToast();
   const prefs = usePrefs();
-  const { transpose, scrollSpeed } = songPrefs(prefs, path);
+  const { transpose, scrollSpeed, fitWidth } = songPrefs(prefs, path);
+  const size = fitWidth ? clamp(SIZES, fitSize) : prefs.textSize;
   const scroll = useAutoScroll(
     screen,
-    scrollSpeed * prefs.textSize * PIXELS_PER_SECOND,
+    scrollSpeed * size * PIXELS_PER_SECOND,
     // The speed buttons go when it stops, so focus on them moves to ▶ instead of the page.
     () => {
       if (bar.current?.contains(document.activeElement)) play.current?.focus();
     },
   );
 
-  const setTextSize = (size: number) => {
-    if (within(SIZES, size) === prefs.textSize) return;
-    updatePrefs((prefs) => ({ ...prefs, textSize: within(SIZES, size) }));
+  // A size set by hand ends Fit to width for this song.
+  const setTextSize = (next: number) => {
+    const textSize = within(SIZES, next);
+    if (!fitWidth && textSize === prefs.textSize) return;
+    updatePrefs((prefs) => {
+      const sized = { ...prefs, textSize };
+      return fitWidth ? setSongPrefs(sized, path, { fitWidth: false }) : sized;
+    });
   };
-  usePinchZoom(sheet, prefs.textSize, setTextSize);
+  usePinchZoom(sheet, size, setTextSize);
   useEffect(() => keepScreenOn(), []);
+
+  useEffect(() => {
+    if (tagging) tagsInput.current?.focus();
+  }, [tagging]);
 
   useEffect(() => {
     let current = true;
@@ -83,12 +104,42 @@ export function Song({ songs, path, syncs, onBack }: Props) {
     );
   const favorite = prefs.favorites.includes(path);
 
+  const closeTags = () => {
+    setTagging(false);
+    more.current?.focus();
+  };
+
+  // A change made here that this screen has not shown (another tab) is never saved over.
+  const write = async (current: LocalSong, text: string) => {
+    const saved = await songs.save(path, text, current);
+    if (!saved) {
+      toast("This song changed meanwhile. Nothing was saved.");
+      setSong((await songs.get(path)) ?? null);
+      return false;
+    }
+    setSong(saved);
+    onChanged?.();
+    return true;
+  };
+  const saveKey = async (current: LocalSong) => {
+    if (await write(current, transposeSong(current.text, transpose))) {
+      updatePrefs((prefs) => setSongPrefs(prefs, path, { transpose: 0 }));
+    }
+  };
+  const saveTags = async (current: LocalSong) => {
+    if (
+      await write(current, withTags(current.text, tagsInput.current!.value))
+    ) {
+      closeTags();
+    }
+  };
+
   return (
     <section
       ref={screen}
       className={`${styles.screen} ${styles.song}`}
       aria-labelledby={id}
-      style={{ "--text-size": `${prefs.textSize}px` } as CSSProperties}
+      style={{ "--text-size": `${size}px` } as CSSProperties}
     >
       <header className={styles.header}>
         {onBack && (
@@ -102,27 +153,78 @@ export function Song({ songs, path, syncs, onBack }: Props) {
           </h1>
           <button
             type="button"
-            className={styles.star}
+            className={styles.icon}
             aria-label="Favorite"
             aria-pressed={favorite}
             onClick={() => updatePrefs((prefs) => toggleFavorite(prefs, path))}
           >
             {favorite ? "★" : "☆"}
           </button>
+          {song && (
+            <Menu
+              ref={more}
+              label="More"
+              className={styles.icon}
+              items={[
+                {
+                  label: "Fit to width",
+                  on: fitWidth,
+                  run: () =>
+                    updatePrefs((prefs) =>
+                      setSongPrefs(prefs, path, { fitWidth: !fitWidth }),
+                    ),
+                },
+                {
+                  label: "Save new key to file",
+                  disabled: !transpose,
+                  run: () => void saveKey(song),
+                },
+                { label: "Edit tags", run: () => setTagging(true) },
+              ]}
+            />
+          )}
         </div>
         {artist && <p className={styles.artist}>{artist}</p>}
-        {song && (
-          <p className={styles.info} aria-live="polite">
-            {info(song.text, transpose)}
-          </p>
-        )}
+        {song &&
+          (tagging ? (
+            <form
+              className={styles.tags}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void saveTags(song);
+              }}
+            >
+              <label>
+                Tags
+                <input
+                  ref={tagsInput}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") closeTags();
+                  }}
+                  defaultValue={readMeta(song.text).meta.tags.join(", ")}
+                />
+              </label>
+              <button>Save</button>
+              <button type="button" onClick={closeTags}>
+                Cancel
+              </button>
+            </form>
+          ) : (
+            <p className={styles.info} aria-live="polite">
+              {info(song.text, transpose)}
+            </p>
+          ))}
       </header>
       {song === null && (
         <p className={styles.note}>This song is not on this device.</p>
       )}
       <div ref={sheet} className={styles.sheet}>
         {song && (
-          <SheetView text={readMeta(song.text).body} steps={transpose} />
+          <SheetView
+            text={readMeta(song.text).body}
+            steps={transpose}
+            onFit={setFitSize}
+          />
         )}
       </div>
       {song && (
@@ -159,13 +261,13 @@ export function Song({ songs, path, syncs, onBack }: Props) {
                 <div className={styles.pair}>
                   <button
                     aria-label="A− smaller text"
-                    onClick={() => setTextSize(prefs.textSize - SIZES.step)}
+                    onClick={() => setTextSize(size - SIZES.step)}
                   >
                     A−
                   </button>
                   <button
                     aria-label="A+ bigger text"
-                    onClick={() => setTextSize(prefs.textSize + SIZES.step)}
+                    onClick={() => setTextSize(size + SIZES.step)}
                   >
                     A+
                   </button>

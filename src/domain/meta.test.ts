@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { playedKey, readMeta, writeMeta, type Meta } from "./meta";
+import {
+  type Meta,
+  playedKey,
+  readMeta,
+  transposeSong,
+  withTags,
+  writeMeta,
+} from "./meta";
 
 const NONE: Meta = { tags: [], key: null, capo: null };
 const songs = [
@@ -84,5 +91,32 @@ describe("the key as played", () => {
 
   it("is none for a song without chords", () => {
     expect(playedKey("la la\n", 3)).toBeNull();
+  });
+});
+
+describe("a song saved in the key it is played in", () => {
+  it("moves the chords and the Key line, and keeps the rest", () => {
+    expect(
+      transposeSong("Tags: new\nKey: Hm\nCapo: 2\n\nHm  E\nla la\n", 1),
+    ).toBe("Tags: new\nKey: Cm\nCapo: 2\n\nCm  F\nla la\n");
+  });
+
+  it("gets no Key line when it had none", () => {
+    expect(transposeSong("Am\nla\n", -2)).toBe("Gm\nla\n");
+  });
+});
+
+describe("tags typed in", () => {
+  it("are split at commas, once each, and replace the old ones", () => {
+    expect(
+      withTags(
+        "Tags: old\nKey: G\n\nG\nla\n",
+        " english, , christmas ,english",
+      ),
+    ).toBe("Tags: english, christmas\nKey: G\n\nG\nla\n");
+  });
+
+  it("take the Tags line away when there are none", () => {
+    expect(withTags("Tags: old\nKey: G\n\nG\n", " ")).toBe("Key: G\n\nG\n");
   });
 });

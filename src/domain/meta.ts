@@ -1,4 +1,10 @@
-import { detectNotation, firstChord, isChord, transposeChord } from "./chords";
+import {
+  detectNotation,
+  firstChord,
+  isChord,
+  transposeChord,
+  transposeText,
+} from "./chords";
 
 export type Meta = { tags: string[]; key: string | null; capo: number | null };
 export type SongParts = { meta: Meta; body: string };
@@ -53,4 +59,22 @@ export function playedKey(text: string, steps: number): string | null {
   const { meta, body } = readMeta(text);
   const key = meta.key ?? firstChord(body);
   return key && transposeChord(key, steps, detectNotation(body));
+}
+
+export function transposeSong(text: string, steps: number): string {
+  const { meta, body } = readMeta(text);
+  const key = meta.key && transposeChord(meta.key, steps, detectNotation(body));
+  return writeMeta({
+    meta: { ...meta, key },
+    body: transposeText(body, steps),
+  });
+}
+
+export function withTags(text: string, typed: string): string {
+  const { meta, body } = readMeta(text);
+  const tags = typed.split(",").map((tag) => tag.trim());
+  return writeMeta({
+    meta: { ...meta, tags: [...new Set(tags)].filter(Boolean) },
+    body,
+  });
 }

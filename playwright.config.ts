@@ -1,7 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
+import { appPort, githubPort } from "./tests/e2e/ports";
 
-const appPort = 3100;
-const githubPort = 3101;
+const iphone = devices["iPhone 15"];
+const desktop = {
+  ...devices["Desktop Chrome"],
+  viewport: { width: 1440, height: 900 },
+};
+// Tests that change songs on GitHub run after the others, which count on the songs as they are.
+const changes = "**/*.changes.spec.ts";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -13,13 +19,19 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "iphone", use: { ...devices["iPhone 15"] } },
+    { name: "iphone", use: iphone, testIgnore: changes },
+    { name: "desktop", use: desktop, testIgnore: changes },
     {
-      name: "desktop",
-      use: {
-        ...devices["Desktop Chrome"],
-        viewport: { width: 1440, height: 900 },
-      },
+      name: "iphone-changes",
+      use: iphone,
+      testMatch: changes,
+      dependencies: ["iphone", "desktop"],
+    },
+    {
+      name: "desktop-changes",
+      use: desktop,
+      testMatch: changes,
+      dependencies: ["iphone", "desktop"],
     },
   ],
   webServer: [

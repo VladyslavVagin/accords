@@ -14,12 +14,16 @@ const chords = (container: HTMLElement) =>
   [...container.querySelectorAll("b")].map((chord) => chord.textContent);
 
 // The test DOM has no layout: a sheet of the given width, 10 px a letter.
+// A letter of a ruler set in a font size of its own is 0.6 of that size.
 // The observer reports only when the test resizes; the first width is measured without it.
 let resized = () => {};
 const letterWidth = (px: number) =>
   vi
     .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-    .mockReturnValue({ width: px * 10 } as DOMRect);
+    .mockImplementation(function (this: HTMLElement) {
+      const ruler = parseFloat(this.style.fontSize);
+      return { width: (ruler ? ruler * 0.6 : px) * 10 } as DOMRect;
+    });
 
 function sheetWidth(width: number) {
   vi.stubGlobal(
@@ -80,5 +84,15 @@ describe("SheetView", () => {
     letterWidth(5);
     rerender(<SheetView text={SONG} steps={0} />);
     expect(screen.getByText("Ранок тихо стука у вікно,")).toBeDefined();
+  });
+
+  it("tells the text size at which its widest line fits the sheet", () => {
+    const resize = sheetWidth(300);
+    const onFit = vi.fn();
+    render(<SheetView text={SONG} steps={0} onFit={onFit} />);
+    // The widest line has 25 letters, and a continued piece takes one more.
+    expect(onFit).toHaveBeenLastCalledWith(19);
+    resize(600);
+    expect(onFit).toHaveBeenLastCalledWith(38);
   });
 });

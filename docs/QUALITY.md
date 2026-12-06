@@ -36,6 +36,9 @@ The app is deployed to production only from `main`, and `main` only accepts chan
 12. Desktop: library and song side by side; keyboard shortcuts (`/` search, `↑ ↓ Enter`, `[ ]` transpose, `Space` scroll,
     `E` edit, `Ctrl+S` save, `Esc`); chord mode with mouse clicks.
 
+Tests that change songs on GitHub are in `*.changes.spec.ts`. They run after the others, which count on the songs as they
+are, and each puts a song of its own on the fake GitHub first, so the iPhone and desktop runs never meet.
+
 ### Test data rules
 
 - **Real songs never go into this repository** (it is public and lyrics are copyrighted).
