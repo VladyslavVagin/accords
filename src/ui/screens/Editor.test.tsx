@@ -1,0 +1,197 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LocalSong } from "@/client/db";
+import type { Repository } from "@/client/repository";
+import { Toasts } from "../components/Toasts";
+import { back, go, routeHref } from "../router";
+import { Editor } from "./Editor";
+
+const PATH = "Тестовий гурт - Ранок.txt";
+const TEXT = "Key: Am\n\nAm      C\nРанок тихо\n";
+const SONG = { screen: "song", path: PATH } as const;
+const EDIT = { screen: "edit", path: PATH } as const;
+
+const stored = (text: string): LocalSong => ({
+  path: PATH,
+  baseSha: "s1",
+  text,
+  state: "synced",
+  rev: 1,
+  updatedAt: 0,
+});
+
+// A save is stored as asked, unless the test says otherwise.
+function repository(text: string | null) {
+  const get = vi.fn(async () => (text === null ? undefined : stored(text)));
+  const save = vi.fn(
+    async (
+      _path: string,
+      next: string,
+      seen: LocalSong,
+    ): Promise<LocalSong | undefined> => ({
+      ...seen,
+      text: next,
+      rev: seen.rev + 1,
+    }),
+  );
+  return { get, save } as unknown as Repository & {
+    get: typeof get;
+    save: typeof save;
+  };
+}
+
+// Opened from the song, as the app does: Cancel and Save go back to it.
+function open(songs = repository(TEXT)) {
+  go(SONG);
+  go(EDIT);
+  const onChanged = vi.fn();
+  render(
+    <Toasts>
+      <Editor
+        songs={songs}
+        path={PATH}
+        onClose={() => back(SONG)}
+        onChanged={onChanged}
+      />
+    </Toasts>,
+  );
+  return { songs, onChanged };
+}
+
+const field = () => screen.findByRole("textbox", { name: "Song text" });
+const button = (name: string) => screen.getByRole("button", { name });
+async function type(text: string) {
+  fireEvent.change(await field(), { target: { value: text } });
+}
+
+beforeEach(() => {
+  history.replaceState(null, "", "/");
+  vi.stubGlobal(
+    "confirm",
+    vi.fn(() => false),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("the editor", () => {
+  it("shows the text as written, a line of the song on each line", async () => {
+    open();
+    const text = await field();
+    expect(text).toHaveProperty("value", TEXT);
+    expect(text.getAttribute("wrap")).toBe("off");
+    expect(text.getAttribute("spellcheck")).toBe("false");
+    expect(text.getAttribute("autocapitalize")).toBe("none");
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: "Ранок" }),
+    );
+  });
+
+  it("saves over the song as it was opened, then goes back to it", async () => {
+    const { songs, onChanged } = open();
+    await type("G\nНовий ранок\n");
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(location.hash).toBe(routeHref(SONG)));
+    expect(songs.save).toHaveBeenCalledExactlyOnceWith(
+      PATH,
+      "G\nНовий ранок\n",
+      stored(TEXT),
+    );
+    expect(onChanged).toHaveBeenCalledOnce();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("saves once while a save runs", async () => {
+    const songs = repository(TEXT);
+    songs.save.mockReturnValue(new Promise(() => {}));
+    open(songs);
+    await type("G\n");
+    fireEvent.click(button("Save"));
+    fireEvent.click(button("Save"));
+    expect(songs.save).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the text and says so when a change it has not shown is in the way", async () => {
+    const songs = repository(TEXT);
+    songs.save.mockResolvedValue(undefined);
+    const { onChanged } = open(songs);
+    await type("G\nМій ранок\n");
+    fireEvent.click(button("Save"));
+    await screen.findByText(
+      "Not saved: this song was changed in another tab. Copy your text and open the song again.",
+    );
+    expect(await field()).toHaveProperty("value", "G\nМій ранок\n");
+    expect(location.hash).toBe(routeHref(EDIT));
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it("keeps the text when the save fails", async () => {
+    const songs = repository(TEXT);
+    songs.save.mockRejectedValue(new Error("InvalidStateError"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    open(songs);
+    await type("G\nМій ранок\n");
+    fireEvent.click(button("Save"));
+    await screen.findByText("This song could not be saved.");
+    expect(await field()).toHaveProperty("value", "G\nМій ранок\n");
+    // Saving again is still possible.
+    expect(button("Save")).toHaveProperty("disabled", false);
+  });
+
+  it("saves nothing larger than GitHub takes, counting the bytes", async () => {
+    const { songs } = open();
+    // 131,073 letters, but 262,146 bytes.
+    await type("я".repeat(128 * 1024 + 1));
+    fireEvent.click(button("Save"));
+    await screen.findByText("This song is too long to save: over 256 KB.");
+    expect(songs.save).not.toHaveBeenCalled();
+  });
+
+  it("says when the song is not on this device", async () => {
+    open(repository(null));
+    await screen.findByText("This song is not on this device.");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(button("Save")).toHaveProperty("disabled", true);
+  });
+});
+
+describe("leaving with changes not saved", () => {
+  it("goes back without asking when nothing changed", async () => {
+    open();
+    await field();
+    fireEvent.click(button("Cancel"));
+    await waitFor(() => expect(location.hash).toBe(routeHref(SONG)));
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("asks first, and stays when told to", async () => {
+    open();
+    await type("G\n");
+    fireEvent.click(button("Cancel"));
+    go({ screen: "library" });
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(confirm).toHaveBeenCalledWith("Leave without saving your changes?");
+    expect(location.hash).toBe(routeHref(EDIT));
+    vi.mocked(confirm).mockReturnValue(true);
+    fireEvent.click(button("Cancel"));
+    await waitFor(() => expect(location.hash).toBe(routeHref(SONG)));
+  });
+
+  it("asks before the page is closed or reloaded", async () => {
+    open();
+    const unload = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    await field();
+    expect(unload()).toBe(false);
+    await type("G\n");
+    expect(unload()).toBe(true);
+    await type(TEXT);
+    expect(unload()).toBe(false);
+  });
+});

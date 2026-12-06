@@ -10,6 +10,7 @@ import type { LocalSong } from "@/client/db";
 import { readPrefs, songPrefs, writePrefs } from "@/client/prefs";
 import type { Repository } from "@/client/repository";
 import { Toasts } from "../components/Toasts";
+import { routeHref } from "../router";
 import { Song } from "./Song";
 
 const PATH = "Тестовий гурт - Ранок.txt";
@@ -245,6 +246,13 @@ describe("Song", () => {
     songs.get.mockResolvedValue(stored("G\nНовий рядок\n"));
     rerender(<Song songs={songs} path={PATH} syncs={1} />);
     await screen.findByText("Новий рядок");
+  });
+
+  it("opens the editor", async () => {
+    history.replaceState(null, "", "/");
+    render(<Song songs={repository(TEXT)} path={PATH} syncs={0} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(location.hash).toBe(routeHref({ screen: "edit", path: PATH }));
   });
 
   it("says when the song is not on this device", async () => {

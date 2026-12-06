@@ -10,6 +10,7 @@ import { useLayout } from "./hooks/useLayout";
 import { updatePrefs, usePrefs } from "./hooks/usePrefs";
 import { useSongStore, useSync } from "./hooks/useSongs";
 import { back, go, useRoute } from "./router";
+import { Editor } from "./screens/Editor";
 import { Library } from "./screens/Library";
 import { Login } from "./screens/Login";
 import { Song } from "./screens/Song";
@@ -39,7 +40,7 @@ function App() {
   // The open song names the page, whatever shows beside it, and goes first in the recent list.
   useEffect(() => {
     document.title =
-      route.screen === "song"
+      route.screen !== "library"
         ? `${parseSongPath(route.path).title} – Accords`
         : "Accords";
     if (route.screen === "song") {
@@ -85,20 +86,32 @@ function App() {
       onQuery={setQuery}
     />
   );
-  const song = route.screen === "song" && (
-    <Song
-      key={route.path}
-      songs={songs}
-      path={route.path}
-      syncs={syncs}
-      onBack={layout === "one" ? back : undefined}
-      onChanged={() => {
-        setChanges((count) => count + 1);
-        void run();
-      }}
-      onClose={layout === "one" ? back : closeSong}
-    />
-  );
+  const stored = () => {
+    setChanges((count) => count + 1);
+    void run();
+  };
+  const song =
+    route.screen === "song" ? (
+      <Song
+        key={route.path}
+        songs={songs}
+        path={route.path}
+        syncs={syncs}
+        onBack={layout === "one" ? back : undefined}
+        onChanged={stored}
+        onClose={layout === "one" ? back : closeSong}
+      />
+    ) : (
+      route.screen === "edit" && (
+        <Editor
+          key={route.path}
+          songs={songs}
+          path={route.path}
+          onChanged={stored}
+          onClose={() => back({ screen: "song", path: route.path })}
+        />
+      )
+    );
 
   if (layout === "one" || (login && !song)) {
     return <main className={styles.one}>{song || library}</main>;

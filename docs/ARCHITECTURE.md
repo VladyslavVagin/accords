@@ -124,7 +124,7 @@ accords/
 │   │
 │   └── ui/                      React
 │       ├── AccordsApp.tsx       the frame: opens the store, syncs, login, one or two panes, toasts
-│       ├── router.ts            the open screen in the address (#/song/<path>), go / back
+│       ├── router.ts            the open screen in the address (#/song/<path>, #/edit/<path>), go / back, leave guard
 │       ├── screens/             Login, Library, Song, Editor, NewSong, Settings
 │       ├── components/          SearchBox, FilterChips, FilterSheet, SongList, SheetView, Menu,
 │       │                        Toolbar, ChordPicker, ConflictBanner, Toast…
