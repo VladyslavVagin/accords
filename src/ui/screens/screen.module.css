@@ -161,6 +161,48 @@
   color: var(--text);
 }
 
+/* Cancel at the left, Save at the right. */
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.save {
+  min-width: 48px;
+  padding: 6px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.save:disabled {
+  opacity: 0.5;
+}
+
+/* The raw text, as on a PC: a line of the song on each line, scrolled sideways when it is long.
+   16 px, or iOS zooms in on it. */
+.text {
+  flex: 1;
+  min-height: 12em;
+  margin: 0 0 calc(16px + var(--sticky-bottom, 0px));
+  padding: 8px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    16px/1.4 ui-monospace,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre;
+  overflow-wrap: normal;
+  resize: none;
+}
+
 .count {
   margin: 0;
   color: var(--muted);

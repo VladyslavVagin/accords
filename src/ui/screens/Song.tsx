@@ -19,6 +19,7 @@ import { useAutoScroll } from "../hooks/useAutoScroll";
 import { usePinchZoom } from "../hooks/usePinchZoom";
 import { updatePrefs, usePrefs } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
+import { go } from "../router";
 import styles from "./screen.module.css";
 
 type Props = {
@@ -218,6 +219,16 @@ export function Song({
           <h1 id={id} ref={heading} tabIndex={-1}>
             {title}
           </h1>
+          {song && (
+            <button
+              type="button"
+              className={styles.icon}
+              aria-label="Edit"
+              onClick={() => go({ screen: "edit", path })}
+            >
+              ✎
+            </button>
+          )}
           <button
             type="button"
             className={styles.icon}

@@ -231,6 +231,28 @@ describe("moving between screens", () => {
     expect(screen.getByRole("heading", { name: "Ранок" })).toBeDefined();
   });
 
+  it("edits a song, then shows it saved and uploads it", async () => {
+    render(<AccordsApp />);
+    fireEvent.click(await songLink());
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    const text = await screen.findByRole("textbox", { name: "Song text" });
+    expect(document.title).toBe("Ранок – Accords");
+    fireEvent.change(text, { target: { value: "G\nНовий ранок\n" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Новий ранок");
+    expect(location.hash).toBe(routeHref({ screen: "song", path: PATH }));
+    expect(await db.get("songs", PATH)).toMatchObject({ state: "modified" });
+    await waitFor(() => expect(sync).toHaveBeenCalledTimes(2));
+  });
+
+  it("goes back to the song from an editor opened by its address", async () => {
+    history.replaceState(null, "", routeHref({ screen: "edit", path: PATH }));
+    render(<AccordsApp />);
+    await screen.findByRole("textbox", { name: "Song text" });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await screen.findByText(/Ранок настав/);
+  });
+
   it("says when the song is not on this device", async () => {
     history.replaceState(
       null,

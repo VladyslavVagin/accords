@@ -124,7 +124,7 @@ accords/
 │   │
 │   └── ui/                      React
 │       ├── AccordsApp.tsx       the frame: opens the store, syncs, login, one or two panes, toasts
-│       ├── router.ts            the open screen in the address (#/song/<path>), go / back
+│       ├── router.ts            the open screen in the address (#/song/<path>, #/edit/<path>), go / back, leave guard
 │       ├── screens/             Login, Library, Song, Editor, NewSong, Settings
 │       ├── components/          SearchBox, FilterChips, FilterSheet, SongList, SheetView, Menu,
 │       │                        Toolbar, ChordPicker, ConflictBanner, Toast…
@@ -291,6 +291,7 @@ changes no screen until it ends.
    **Use GitHub version** returned; `save` requires it. Its saves run one after another. A refused save (`undefined`) leaves
    `seen` as it was and the text in the editor. When **Keep mine** or **Use GitHub version** answers `undefined` (another tab
    resolved the conflict first, or the song is gone), the editor opens the song again from the store, or closes if it is gone.
+   Save with the text as opened only closes the editor: saving it would put back a version a sync replaced meanwhile.
 2. Save picks the `baseSha`: if the song's `rev` and text are still the editor's, the song's current `baseSha`
    (it already includes the editor's own earlier uploads); if a sync pulled a newer version meanwhile, the editor's remembered one.
    A change made on this phone that the editor has not seen (another tab: an edit or a delete not yet uploaded) is never

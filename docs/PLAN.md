@@ -179,9 +179,11 @@ Also: **Import** a `.txt` from the iPhone Files app, **Duplicate** a song.
 
 1. **Login**: one password field.
 2. **Library**: search box, filter chips, sort, counter, song list, sync status, **+** (New song / Import).
-3. **Song**: title, artist, info line (key, capo, tags), ★. Bottom toolbar: `Key − / +` · `A− / A+` · `▶ auto-scroll` · `✎ Edit`.
+3. **Song**: title, artist, info line (key, capo, tags), `✎ Edit`, ★. Bottom toolbar: `Key − / +` · `A− / A+` · `▶ auto-scroll`.
    Menu `⋮`: Fit to width, Save new key to file, Edit tags, Duplicate, Delete. Conflict banner when needed.
-4. **Edit / New song**: Chord mode ↔ Text mode, chord picker, section buttons, Cancel / Save.
+4. **Edit / New song**: Chord mode ↔ Text mode, chord picker, section buttons, Cancel / Save. Leaving with changes not
+   saved asks first: Cancel, Back, another song, and on a desktop closing or reloading the page. iOS asks nothing before
+   it closes an app, so the text typed is kept there as a draft until saved or left.
 5. **Settings**: theme (auto / dark / light), default text size, "Download all songs again", "Log out".
 
 The open screen is part of the address (e.g. `/#/song/…`), so Back, Refresh and bookmarks keep the song.
