@@ -74,6 +74,15 @@ afterEach(() => {
 });
 
 const songLink = () => screen.findByRole("link", { name: /Ранок/ });
+const field = (name: string) => screen.findByRole("textbox", { name });
+const fill = (name: string, value: string) =>
+  fireEvent.change(screen.getByRole("textbox", { name }), {
+    target: { value },
+  });
+function add(item: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Add song" }));
+  fireEvent.click(screen.getByRole("button", { name: item }));
+}
 
 describe("logging in", () => {
   it("asks for the password when the server wants it, then shows the songs", async () => {
@@ -243,6 +252,61 @@ describe("moving between screens", () => {
     expect(location.hash).toBe(routeHref({ screen: "song", path: PATH }));
     expect(await db.get("songs", PATH)).toMatchObject({ state: "modified" });
     await waitFor(() => expect(sync).toHaveBeenCalledTimes(2));
+  });
+
+  it("makes a new song from + and opens it, Back going to the list", async () => {
+    render(<AccordsApp />);
+    await songLink();
+    add("New song");
+    await screen.findByRole("heading", { name: "New song" });
+    expect(document.title).toBe("New song – Accords");
+    fill("Title", "Вечір");
+    fill("Song text", "Em\nВечір\n");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("heading", { name: "Вечір" });
+    expect(location.hash).toBe(
+      routeHref({ screen: "song", path: "Вечір.txt" }),
+    );
+    expect(await db.get("songs", "Вечір.txt")).toMatchObject({
+      state: "new",
+      text: "Tags: new, ukrainian\n\nEm\nВечір\n",
+    });
+    await waitFor(() => expect(sync).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await screen.findByRole("link", { name: /Вечір/ });
+  });
+
+  it("makes a copy of a song", async () => {
+    render(<AccordsApp />);
+    fireEvent.click(await songLink());
+    fireEvent.click(await screen.findByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
+    expect(await field("Title")).toHaveProperty("value", "Ранок (2)");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("heading", { name: "Ранок (2)" });
+    expect(
+      await db.get("songs", "Тестовий гурт - Ранок (2).txt"),
+    ).toMatchObject({ text: "Tags: new\n\nAm\nРанок настав\n" });
+  });
+
+  it("asks before + starts the form again over what was filled in", async () => {
+    screenWidth(1440);
+    render(<AccordsApp />);
+    await songLink();
+    add("New song");
+    fill("Title", "Вечір");
+    vi.stubGlobal(
+      "confirm",
+      vi.fn(() => false),
+    );
+    add("New song");
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(await field("Title")).toHaveProperty("value", "Вечір");
+    vi.mocked(confirm).mockReturnValue(true);
+    add("New song");
+    await waitFor(async () =>
+      expect(await field("Title")).toHaveProperty("value", ""),
+    );
   });
 
   it("goes back to the song from an editor opened by its address", async () => {

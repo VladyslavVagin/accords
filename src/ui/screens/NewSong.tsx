@@ -1,0 +1,156 @@
+import {
+  type InputHTMLAttributes,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import type { Repository } from "@/client/repository";
+import { type Draft, type Problem, songFromForm } from "@/domain/new-song";
+import { fitsGitHub } from "@/shared/api";
+import { useToast } from "../components/Toasts";
+import { useLeaveGuard } from "../hooks/useLeaveGuard";
+import { useScreen } from "../hooks/useScreen";
+import styles from "./screen.module.css";
+
+type Field = keyof Draft;
+
+type Props = {
+  songs: Repository;
+  // Empty for a new song; filled in for a copy or an import.
+  draft: Draft;
+  onClose: () => void;
+  // After the song is stored on this device, so that it is uploaded.
+  onChanged?: () => void;
+  onSaved: (path: string) => void;
+};
+
+const FIELDS: [Field, string, InputHTMLAttributes<HTMLInputElement>][] = [
+  ["artist", "Artist", { autoCapitalize: "words" }],
+  ["title", "Title", {}],
+  ["key", "Key", { autoCorrect: "off", placeholder: "Am" }],
+  ["tags", "Tags", { autoCapitalize: "none", autoCorrect: "off" }],
+];
+
+export function NewSong({ songs, draft, onClose, onChanged, onSaved }: Props) {
+  const [form, setForm] = useState(draft);
+  const [problem, setProblem] = useState<Problem>();
+  const [saving, setSaving] = useState(false);
+  const heading = useScreen();
+  const id = useId();
+  const toast = useToast();
+  const inputs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({});
+  const shown = useRef(false);
+  const changed = (Object.keys(form) as Field[]).some(
+    (field) => form[field] !== draft[field],
+  );
+  const letGo = useLeaveGuard(changed);
+
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
+
+  const change = (field: Field, value: string) => {
+    setForm({ ...form, [field]: value });
+    setProblem(undefined);
+  };
+  const point = (field: Field, problem: string) => {
+    setProblem({ field, problem });
+    inputs.current[field]?.focus();
+  };
+
+  const save = async () => {
+    const song = songFromForm(form);
+    if ("problem" in song) return point(song.field, song.problem);
+    if (!fitsGitHub(song.text)) {
+      return toast("This song is too long to save: over 256 KB.");
+    }
+    setSaving(true);
+    try {
+      if (await songs.create(song.path, song.text)) {
+        letGo();
+        onChanged?.();
+        // Not from another screen the user went to meanwhile.
+        if (shown.current) onSaved(song.path);
+        return;
+      }
+      point("title", "There is already a song with this name.");
+    } catch (error) {
+      console.error(error);
+      toast("This song could not be saved.");
+    }
+    setSaving(false);
+  };
+
+  return (
+    <section
+      className={`${styles.screen} ${styles.song}`}
+      aria-labelledby={`${id}-title`}
+    >
+      <header className={styles.header}>
+        <div className={styles.actions}>
+          <button type="button" className={styles.back} onClick={onClose}>
+            Cancel
+          </button>
+          <button form={`${id}-form`} className={styles.save} disabled={saving}>
+            Save
+          </button>
+        </div>
+        <h1 id={`${id}-title`} ref={heading} tabIndex={-1}>
+          New song
+        </h1>
+      </header>
+      <form
+        id={`${id}-form`}
+        className={styles.form}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <div className={styles.fields}>
+          {FIELDS.map(([field, label, attributes]) => (
+            <div key={field}>
+              <label>
+                {label}
+                <input
+                  ref={(input) => {
+                    inputs.current[field] = input;
+                  }}
+                  value={form[field]}
+                  onChange={(event) => change(field, event.target.value)}
+                  aria-invalid={problem?.field === field || undefined}
+                  aria-describedby={
+                    problem?.field === field ? `${id}-problem` : undefined
+                  }
+                  spellCheck={false}
+                  {...attributes}
+                />
+              </label>
+              {problem?.field === field && (
+                <p id={`${id}-problem`} className={styles.problem}>
+                  {problem.problem}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+        <textarea
+          className={styles.text}
+          aria-label="Song text"
+          placeholder="The lyrics, each chord on the line above its word"
+          value={form.text}
+          onChange={(event) => change("text", event.target.value)}
+          wrap="off"
+          spellCheck={false}
+          autoCapitalize="none"
+          autoCorrect="off"
+        />
+      </form>
+    </section>
+  );
+}

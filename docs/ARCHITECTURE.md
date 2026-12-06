@@ -98,13 +98,15 @@ accords/
 │   │   ├── chord-edit.ts        put / move / delete a chord above a letter (chord mode)
 │   │   ├── meta.ts              Key / Capo / Tags info lines: read and write; the key as played, and the song moved to it; tags typed in
 │   │   ├── song-name.ts         path ↔ artist + title, safe file names
+│   │   ├── new-song.ts          the New song form: filled in from a song or a file, checked, turned into a file
 │   │   ├── library.ts           library groups: by first letter, by artist, recently opened first
 │   │   ├── filters.ts           which songs pass the filters (favorites, recent, not uploaded, …)
 │   │   ├── language.ts          ukrainian / russian / english detection
 │   │   └── search-text.ts       search text: folding (case, accents, apostrophes, ё=е), words, the words to mark
 │   │
 │   ├── shared/                  used by server AND client
-│   │   └── api.ts               API request/response types + zod schemas
+│   │   ├── api.ts               API request/response types + zod schemas
+│   │   └── text.ts              file bytes → text: BOM, UTF-8, else Windows-1251
 │   │
 │   ├── server/                  server only (`import 'server-only'`)
 │   │   ├── config.ts            reads and validates env variables at start
@@ -124,7 +126,7 @@ accords/
 │   │
 │   └── ui/                      React
 │       ├── AccordsApp.tsx       the frame: opens the store, syncs, login, one or two panes, toasts
-│       ├── router.ts            the open screen in the address (#/song/<path>, #/edit/<path>), go / back, leave guard
+│       ├── router.ts            the open screen in the address (#/song/<path>, #/edit/<path>, #/new), go / back, leave guard
 │       ├── screens/             Login, Library, Song, Editor, NewSong, Settings
 │       ├── components/          SearchBox, FilterChips, FilterSheet, SongList, SheetView, Menu,
 │       │                        Toolbar, ChordPicker, ConflictBanner, Toast…
@@ -254,7 +256,7 @@ Rules for writes (GitHub's contents API does not allow parallel writes):
 
 Retries: 2 retries with back-off for 5xx and rate-limit answers; 10 s timeout per call.
 Text decoding on read: BOM first (UTF-8 / UTF-16), then UTF-8, else Windows-1251,
-so even a file added later from an old PC shows correctly.
+so even a file added later from an old PC shows correctly. A `.txt` imported in the app is read the same way.
 
 ---
 
@@ -292,6 +294,8 @@ changes no screen until it ends.
    `seen` as it was and the text in the editor. When **Keep mine** or **Use GitHub version** answers `undefined` (another tab
    resolved the conflict first, or the song is gone), the editor opens the song again from the store, or closes if it is gone.
    Save with the text as opened only closes the editor: saving it would put back a version a sync replaced meanwhile.
+   A new song (New song, Import, Duplicate) is stored with `create`, which refuses a name already on this device: the form
+   says so at the title and keeps everything typed. A name taken on GitHub but not pulled yet ends in a conflict on upload.
 2. Save picks the `baseSha`: if the song's `rev` and text are still the editor's, the song's current `baseSha`
    (it already includes the editor's own earlier uploads); if a sync pulled a newer version meanwhile, the editor's remembered one.
    A change made on this phone that the editor has not seen (another tab: an edit or a delete not yet uploaded) is never

@@ -12,12 +12,13 @@ export type MenuItem = {
 type Props = {
   ref: RefObject<HTMLButtonElement | null>;
   label: string;
+  symbol?: string;
   className?: string;
   items: MenuItem[];
 };
 
 // Closes on Esc, on a tap outside or with a choice, and gives the focus back to its button.
-export function Menu({ ref, label, className, items }: Props) {
+export function Menu({ ref, label, symbol = "⋮", className, items }: Props) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -51,7 +52,7 @@ export function Menu({ ref, label, className, items }: Props) {
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
       >
-        ⋮
+        {symbol}
       </button>
       {open && (
         <div id={id} className={styles.menu}>

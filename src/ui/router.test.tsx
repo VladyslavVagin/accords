@@ -26,6 +26,8 @@ describe("the address", () => {
       `#/edit/${encodeURIComponent("old/Тестовий гурт - Ранок.txt")}`,
     );
     expect(parseRoute(routeHref(edit))).toEqual(edit);
+    expect(routeHref({ screen: "new" })).toBe("#/new");
+    expect(parseRoute("#/new")).toEqual({ screen: "new" });
     expect(parseRoute(routeHref({ screen: "library" }))).toEqual({
       screen: "library",
     });
@@ -98,7 +100,7 @@ describe("leaving a screen with changes", () => {
     go(song);
     go(edit);
     const ask = vi.fn(() => answer);
-    letGo = guardLeaving(edit, ask);
+    letGo = guardLeaving(ask);
     return ask;
   };
 
