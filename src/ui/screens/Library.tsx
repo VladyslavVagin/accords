@@ -152,17 +152,28 @@ function picked(facet: Facet, values: string[]) {
   return values[0] ? `${label}: ${values[0]}` : label;
 }
 
-// Read once for each text and key, so a sync or a Back from a song reads only what changed.
-const known = new Map<
-  string,
-  { text: string; steps: number; facts: ReturnType<typeof songFacts> }
->();
-function factsFor(song: LocalSong, steps: number) {
-  const seen = known.get(song.path);
-  if (seen?.text === song.text && seen.steps === steps) return seen.facts;
-  const facts = songFacts(song.path, song.text, steps);
-  known.set(song.path, { text: song.text, steps, facts });
-  return facts;
+type Known = {
+  text: string;
+  steps: number;
+  facts: ReturnType<typeof songFacts>;
+};
+
+// Kept, so a sync or a Back from a song reads only the songs whose text or key changed. Each
+// list replaces it, so a song gone is gone from it too, and only the latest texts stay.
+let known = new Map<string, Known>();
+function readFacts(songs: LocalSong[], moved: Map<string, number>) {
+  known = new Map(
+    songs.map((song) => {
+      const steps = moved.get(song.path) ?? 0;
+      const seen = known.get(song.path);
+      const facts =
+        seen?.text === song.text && seen.steps === steps
+          ? seen.facts
+          : songFacts(song.path, song.text, steps);
+      return [song.path, { text: song.text, steps, facts }];
+    }),
+  );
+  return known;
 }
 
 const toggled = (values: string[], value: string) =>
@@ -184,20 +195,15 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
       .filter(([, song]) => song.transpose)
       .map(([path, song]) => [path, song.transpose]),
   );
-  const read = useMemo(() => {
-    const steps = new Map<string, number>(JSON.parse(moved));
-    return new Map(
-      songs.map((song) => [
-        song.path,
-        factsFor(song, steps.get(song.path) ?? 0),
-      ]),
-    );
-  }, [songs, moved]);
+  const read = useMemo(
+    () => readFacts(songs, new Map(JSON.parse(moved))),
+    [songs, moved],
+  );
   const factsOf = useMemo(() => {
     const starred = new Set(favorites);
     const opened = new Set(recent);
     return (song: LocalSong): Facts => ({
-      ...read.get(song.path)!,
+      ...read.get(song.path)!.facts,
       favorite: starred.has(song.path),
       recent: opened.has(song.path),
       unsynced: song.state !== "synced",

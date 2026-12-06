@@ -77,6 +77,7 @@ test("chooses tags and a key as played, with the search, and clears them", async
 
   // A tap beside the sheet, which lands on the dialog itself.
   await page.getByRole("button", { name: "Artist" }).click();
-  await page.mouse.click(10, 10);
+  if (isMobile) await page.touchscreen.tap(10, 10);
+  else await page.mouse.click(10, 10);
   await expect(sheet).toBeHidden();
 });

@@ -165,8 +165,9 @@ export function transposeChord(
   return note(root, accidental) + quality + slash;
 }
 
-// Keys as the chord picker names the roots, so one key has one name in every song.
-const KEY_NAMES = "C C# D Eb E F F# G Ab A Bb B".split(" ");
+// Keys as they are usually written, so one key has one name in every song: Db but C#m.
+const MAJOR_KEYS = "C Db D Eb E F F# G Ab A Bb B".split(" ");
+const MINOR_KEYS = "C C# D Eb E F F# G G# A Bb B".split(" ");
 
 // The key of a chord moved by the steps: its root, minor or not, whatever the notation of the
 // song it comes from. Only a bare B needs the song read, to tell H notation's B flat.
@@ -179,7 +180,7 @@ export function keyName(chord: string, steps: number, song: string) {
   if (accidental === "#") step++;
   if (accidental === "b") step--;
   step = (((step + steps) % 12) + 12) % 12;
-  return KEY_NAMES[step]! + (/^m(?!aj)/.test(quality) ? "m" : "");
+  return /^m(?!aj)/.test(quality) ? `${MINOR_KEYS[step]}m` : MAJOR_KEYS[step]!;
 }
 
 export function transposeLine(

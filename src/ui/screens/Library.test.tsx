@@ -446,6 +446,7 @@ describe("Library", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
 
+    // The facts are kept between the tests too, so these songs have texts of their own.
     it("reads each song once, also on the way back from a song", () => {
       const once = texts.map((song) => ({ ...song, text: `${song.text}once` }));
       const { unmount } = render(<Searchable songs={once} status="synced" />);
@@ -453,6 +454,36 @@ describe("Library", () => {
       render(<Searchable songs={once} status="synced" />);
       fireEvent.click(chip("Key"));
       expect(read).toHaveBeenCalledTimes(3);
+    });
+
+    it("forgets the songs gone from the list", () => {
+      const gone = texts.map((song) => ({ ...song, text: `${song.text}gone` }));
+      const { rerender } = render(<Searchable songs={gone} status="synced" />);
+      rerender(<Searchable songs={gone.slice(1)} status="synced" />);
+      read.mockClear();
+      rerender(<Searchable songs={gone} status="synced" />);
+      expect(read).toHaveBeenCalledTimes(1);
+    });
+
+    it("reads a song again once its text or key changes", () => {
+      const keys = () => {
+        fireEvent.click(chip("Key"));
+        const shown = choices();
+        done();
+        return shown;
+      };
+      const { rerender } = render(<Searchable songs={texts} status="synced" />);
+      const changed = [texts[0]!, texts[1]!, { ...texts[2]!, text: "D\nla\n" }];
+      rerender(<Searchable songs={changed} status="synced" />);
+      expect(keys()).toEqual(["Am 1", "D 1", "G 1"]);
+      const move = (transpose: number) =>
+        act(() =>
+          updatePrefs((prefs) => setSongPrefs(prefs, GRACE, { transpose })),
+        );
+      move(2);
+      expect(keys()).toEqual(["A 1", "Am 1", "D 1"]);
+      move(0);
+      expect(keys()).toEqual(["Am 1", "D 1", "G 1"]);
     });
 
     it("clears them with the other filters", () => {

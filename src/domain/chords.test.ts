@@ -187,10 +187,13 @@ describe("transpose a song", () => {
 });
 
 describe("key names", () => {
-  it("names a key one way, whatever the notation or the chord", () => {
+  it("names a key one way, as keys are written, whatever the notation or the chord", () => {
     expect(keyName("A#", 0, "")).toBe("Bb");
     expect(keyName("Bb", 0, "")).toBe("Bb");
-    expect(keyName("Db", 0, "")).toBe("C#");
+    expect(keyName("C#", 0, "")).toBe("Db");
+    expect(keyName("Abm", 0, "")).toBe("G#m");
+    expect(keyName("D#m", 0, "")).toBe("Ebm");
+    expect(keyName("A#m", 0, "")).toBe("Bbm");
     expect(keyName("Hm", 0, "Hm  E\n")).toBe("Bm");
     expect(keyName("Bm", 0, "Bm  E\n")).toBe("Bm");
     expect(keyName("Am7", 0, "")).toBe("Am");
@@ -209,6 +212,7 @@ describe("key names", () => {
     expect(keyName("G", 2, "")).toBe("A");
     expect(keyName("A", 1, "A  H\n")).toBe("Bb");
     expect(keyName("C", -1, "")).toBe("B");
+    expect(keyName("Am", -1, "")).toBe("G#m");
     expect(keyName("B", 1, "B  H\n")).toBe("B");
   });
 
