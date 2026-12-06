@@ -83,6 +83,16 @@ describe("moving between screens", () => {
     expect(result.current).toEqual(song);
   });
 
+  it("takes the place of a screen opened by its address, Back still staying in the app", () => {
+    history.replaceState(null, "", routeHref({ screen: "new" }));
+    const { result } = renderHook(useRoute);
+    act(() => go(song, { replace: true }));
+    const leave = vi.spyOn(history, "back");
+    act(() => back());
+    expect(leave).not.toHaveBeenCalled();
+    expect(result.current).toEqual({ screen: "library" });
+  });
+
   it("can take the open screen's place, so Back skips it", () => {
     go(song);
     const { result } = renderHook(useRoute);

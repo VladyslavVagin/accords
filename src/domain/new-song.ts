@@ -24,6 +24,7 @@ export const NEW_SONG: Draft = {
 };
 
 const WORD = /[\p{L}\p{N}]/u;
+const DASH = /\s-\s/;
 const pcLines = (text: string) => text.replace(/\r\n?/g, "\n");
 
 // Once each, whatever the capitals: the first spelling stays.
@@ -66,6 +67,16 @@ export function songFromForm(
     const problem =
       "Write the artist with letters or numbers, or leave it empty.";
     return { field: "artist", problem };
+  }
+  // The file name parts the artist from the title at the first " - ".
+  if (DASH.test(draft.artist)) {
+    const problem =
+      'Write the artist without " - ": it comes before the title.';
+    return { field: "artist", problem };
+  }
+  if (!draft.artist.trim() && DASH.test(draft.title)) {
+    const problem = 'Fill in the artist, or write the title without " - ".';
+    return { field: "title", problem };
   }
   if (key && !isChord(key)) {
     const problem = "Write the key as a chord, like Am or F#.";

@@ -57,6 +57,20 @@ describe("a new song", () => {
     });
   });
 
+  it("keeps the dash that parts the artist from the title for that alone", () => {
+    expect(songFromForm(form({ artist: "Гурт  -  Інший" }))).toEqual({
+      field: "artist",
+      problem: 'Write the artist without " - ": it comes before the title.',
+    });
+    expect(songFromForm(form({ artist: "", title: "Гурт - Ранок" }))).toEqual({
+      field: "title",
+      problem: 'Fill in the artist, or write the title without " - ".',
+    });
+    expect(songFromForm(form({ title: "Ранок - live" }))).toMatchObject({
+      path: "Тестовий гурт - Ранок - live.txt",
+    });
+  });
+
   it("asks for a key that is a chord", () => {
     expect(songFromForm(form({ key: "A minor" }))).toEqual({
       field: "key",

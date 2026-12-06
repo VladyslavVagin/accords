@@ -68,11 +68,17 @@ function App() {
     songs?.list().then(setList, console.error);
   }, [songs, syncs, changes]);
 
-  // Two panes keep the library, so its title takes the focus from a song gone from the phone.
-  const closeSong = () => {
-    go({ screen: "library" }, { replace: true });
-    document.querySelector<HTMLElement>("main h1")?.focus();
-  };
+  // Two panes keep the library, so its title takes the focus from a screen closed beside it.
+  useEffect(() => {
+    if (
+      route.screen === "library" &&
+      document.activeElement === document.body
+    ) {
+      document.querySelector<HTMLElement>("main h1")?.focus();
+    }
+  }, [route.screen]);
+
+  const closeSong = () => go({ screen: "library" }, { replace: true });
 
   if (failed) {
     return (

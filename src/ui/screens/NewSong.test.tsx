@@ -27,7 +27,9 @@ function repository() {
 function open(draft: Draft = NEW_SONG, songs = repository()) {
   go({ screen: "new" });
   const onChanged = vi.fn();
-  const onSaved = vi.fn();
+  const onSaved = vi.fn((path: string) =>
+    go({ screen: "song", path }, { replace: true }),
+  );
   render(
     <Toasts>
       <NewSong
@@ -81,18 +83,25 @@ describe("a new song", () => {
     );
     expect(onChanged).toHaveBeenCalledOnce();
     expect(confirm).not.toHaveBeenCalled();
+    expect(location.hash).toBe(routeHref({ screen: "song", path: PATH }));
   });
 
   it("says what to fix, at the field to fix", async () => {
     const { songs } = open();
-    save();
     const title = field("Title");
-    expect(title.getAttribute("aria-invalid")).toBe("true");
-    const problem = document.getElementById(
-      title.getAttribute("aria-describedby")!,
+    // What a screen reader reads as the field takes the focus.
+    const read = vi.fn(
+      () =>
+        document.getElementById(title.getAttribute("aria-describedby") ?? "")
+          ?.textContent,
     );
-    expect(problem?.textContent).toBe("Write a title.");
+    title.addEventListener("focus", read);
+    save();
+    expect(read).toHaveReturnedWith("Write a title.");
+    expect(title.getAttribute("aria-invalid")).toBe("true");
     expect(document.activeElement).toBe(title);
+    // Also when the field had the focus already.
+    expect(screen.getByRole("alert").textContent).toBe("Write a title.");
 
     fill("Title", "Ранок");
     expect(screen.queryByText("Write a title.")).toBeNull();

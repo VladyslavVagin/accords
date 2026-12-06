@@ -71,10 +71,15 @@ export function repository(db: Db) {
     },
 
     // A song deleted but not yet uploaded keeps its baseSha, so making it again is an edit.
+    // A name that differs only in capitals is taken too: a PC keeps one file for both.
     create: (path: string, text: string) =>
       change(db, async (store) => {
-        const old = await store.get(path);
-        if (old && old.state !== "deleted") return undefined;
+        const name = path.toLowerCase();
+        const same = (await store.getAll()).filter(
+          (song) => song.path.toLowerCase() === name,
+        );
+        if (same.some((song) => song.state !== "deleted")) return undefined;
+        const old = same.find((song) => song.path === path);
         const blank: LocalSong = {
           path,
           baseSha: null,

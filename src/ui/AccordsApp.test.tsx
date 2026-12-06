@@ -363,6 +363,19 @@ describe("moving between screens", () => {
     );
   });
 
+  it("gives the list the focus when the form beside it is left", async () => {
+    screenWidth(1440);
+    render(<AccordsApp />);
+    await songLink();
+    add("New song");
+    await screen.findByRole("heading", { name: "New song" });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await screen.findByText("Choose a song.");
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: "Songs" }),
+    );
+  });
+
   it("gives the focus to the login when the song beside it closes", async () => {
     screenWidth(1280);
     vi.stubGlobal("confirm", () => true);

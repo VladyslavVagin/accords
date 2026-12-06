@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import type { Repository } from "@/client/repository";
 import { type Draft, type Problem, songFromForm } from "@/domain/new-song";
 import { fitsGitHub } from "@/shared/api";
@@ -57,8 +58,9 @@ export function NewSong({ songs, draft, onClose, onChanged, onSaved }: Props) {
     setForm({ ...form, [field]: value });
     setProblem(undefined);
   };
+  // Shown before the field takes the focus, so a screen reader reads it with the field.
   const point = (field: Field, problem: string) => {
-    setProblem({ field, problem });
+    flushSync(() => setProblem({ field, problem }));
     inputs.current[field]?.focus();
   };
 
@@ -132,7 +134,7 @@ export function NewSong({ songs, draft, onClose, onChanged, onSaved }: Props) {
                 />
               </label>
               {problem?.field === field && (
-                <p id={`${id}-problem`} className={styles.problem}>
+                <p id={`${id}-problem`} className={styles.problem} role="alert">
                   {problem.problem}
                 </p>
               )}
