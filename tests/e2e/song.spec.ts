@@ -66,3 +66,40 @@ test("stars the song and keeps the star after a reload", async ({ page }) => {
   await page.reload();
   await expect(star).toHaveAttribute("aria-pressed", "true");
 });
+
+test("auto-scrolls at the chosen speed and stops", async ({ page }) => {
+  for (let i = 0; i < 9; i++) {
+    await page.getByRole("button", { name: "bigger text" }).click();
+  }
+  await page.setViewportSize({ ...page.viewportSize()!, height: 500 });
+  const song = page.getByRole("region", { name: "Amazing Grace" });
+  const scrolled = () =>
+    song.evaluate((screen) => Math.round(scrollY + screen.scrollTop));
+  const play = page.getByRole("button", { name: "Auto-scroll" });
+  const where = () => play.boundingBox().then((box) => box!.x);
+  const idle = await where();
+  await play.click();
+  // It stays under the finger, so a second tap stops it.
+  expect(await where()).toBe(idle);
+  for (let i = 0; i < 8; i++) {
+    await page.getByRole("button", { name: "Faster" }).click();
+  }
+  await expect(page.getByText("3×")).toBeVisible();
+  await expect.poll(scrolled).toBeGreaterThan(40);
+  await play.click();
+  await expect(play).toHaveAttribute("aria-pressed", "false");
+  const stopped = await scrolled();
+  await page.waitForTimeout(500);
+  expect(await scrolled()).toBe(stopped);
+
+  // Near the end it runs on to the end, then stops by itself.
+  await song.evaluate((screen) => {
+    scrollTo(0, document.documentElement.scrollHeight - innerHeight - 30);
+    screen.scrollTop = screen.scrollHeight - screen.clientHeight - 30;
+  });
+  const near = await scrolled();
+  await play.click();
+  await expect(play).toHaveAttribute("aria-pressed", "true");
+  await expect(play).toHaveAttribute("aria-pressed", "false");
+  expect(await scrolled()).toBeGreaterThanOrEqual(near + 29);
+});

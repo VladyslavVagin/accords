@@ -27,7 +27,10 @@ vi.mock("@/client/api-client", async (original) => ({
   ...(await original()),
   login: vi.fn(),
 }));
-vi.mock("@/client/platform", () => ({ keepStorage: vi.fn() }));
+vi.mock("@/client/platform", () => ({
+  keepStorage: vi.fn(),
+  keepScreenOn: () => () => {},
+}));
 vi.mock("@/client/db", async (original) => {
   const db = await original<typeof import("@/client/db")>();
   return { ...db, openDb: vi.fn(db.openDb) };
