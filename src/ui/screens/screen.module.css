@@ -3,12 +3,14 @@
   padding: 0 16px calc(24px + var(--sticky-bottom, 0px));
 }
 
-/* Fills the pane, so the toolbar is at the bottom even under a short song. */
+/* Fills the pane, so the toolbar is at the bottom even under a short song.
+   A pinch sets the text size here instead of zooming the page. */
 .song {
   display: flex;
   flex: 1;
   flex-direction: column;
   padding-bottom: 0;
+  touch-action: pan-x pan-y;
 }
 
 /* Over the song sheet, which scrolls under it. */
@@ -86,7 +88,14 @@
   color: var(--muted);
 }
 
-.pair button {
+/* As wide as the widest speed, so + stays put under the finger as it changes. */
+.pair span {
+  min-width: 5ch;
+  text-align: center;
+}
+
+.pair button,
+.play {
   min-width: 48px;
   padding: 8px 12px;
   border: 1px solid var(--field-line);

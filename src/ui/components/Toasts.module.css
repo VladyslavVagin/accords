@@ -1,7 +1,8 @@
 .toasts {
   position: fixed;
   inset-inline: 0;
-  bottom: calc(16px + env(safe-area-inset-bottom));
+  /* Clear of the song toolbar at the bottom of the screen. */
+  bottom: calc(72px + env(safe-area-inset-bottom));
   z-index: 10;
   display: grid;
   justify-items: center;

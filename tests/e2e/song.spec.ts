@@ -66,3 +66,25 @@ test("stars the song and keeps the star after a reload", async ({ page }) => {
   await page.reload();
   await expect(star).toHaveAttribute("aria-pressed", "true");
 });
+
+test("auto-scrolls at the chosen speed and stops", async ({ page }) => {
+  for (let i = 0; i < 9; i++) {
+    await page.getByRole("button", { name: "bigger text" }).click();
+  }
+  await page.setViewportSize({ ...page.viewportSize()!, height: 500 });
+  const song = page.getByRole("region", { name: "Amazing Grace" });
+  const scrolled = () =>
+    song.evaluate((screen) => Math.round(scrollY + screen.scrollTop));
+  const play = page.getByRole("button", { name: "Auto-scroll" });
+  await play.click();
+  for (let i = 0; i < 8; i++) {
+    await page.getByRole("button", { name: "Faster" }).click();
+  }
+  await expect(page.getByText("3×")).toBeVisible();
+  await expect.poll(scrolled).toBeGreaterThan(40);
+  await play.click();
+  await expect(play).toHaveAttribute("aria-pressed", "false");
+  const stopped = await scrolled();
+  await page.waitForTimeout(500);
+  expect(await scrolled()).toBe(stopped);
+});

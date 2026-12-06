@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSong } from "@/client/db";
 import { readPrefs, songPrefs, writePrefs } from "@/client/prefs";
 import type { Repository } from "@/client/repository";
@@ -25,9 +25,14 @@ function repository(text: string | null) {
 const chords = () =>
   [...document.querySelectorAll("b")].map((chord) => chord.textContent);
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const fingers = (...xs: number[]) => ({
+  touches: xs.map((clientX) => ({ clientX, clientY: 0 })),
+  cancelable: true,
+});
 
 describe("Song", () => {
   beforeEach(() => localStorage.clear());
+  afterEach(() => vi.useRealTimers());
 
   it("shows the title, artist, info line and sheet", async () => {
     render(<Song songs={repository(TEXT)} path={PATH} syncs={0} />);
@@ -80,6 +85,61 @@ describe("Song", () => {
     expect(readPrefs().textSize).toBe(20);
     for (let i = 0; i < 20; i++) fireEvent.click(button(/smaller text/));
     expect(size()).toBe("12px");
+  });
+
+  it("auto-scrolls at the song's own speed, which can change while it runs", async () => {
+    // The scroll itself is useAutoScroll's; here it never gets a frame.
+    vi.useFakeTimers({
+      toFake: ["requestAnimationFrame", "cancelAnimationFrame"],
+    });
+    render(<Song songs={repository(TEXT)} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    const play = button("Auto-scroll");
+    expect(play.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Faster" })).toBeNull();
+
+    fireEvent.click(play);
+    expect(play.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("button", { name: "Key up" })).toBeNull();
+    expect(screen.getByText("1×")).toBeDefined();
+    fireEvent.click(button("Faster"));
+    expect(screen.getByText("1.25×")).toBeDefined();
+    expect(songPrefs(readPrefs(), PATH).scrollSpeed).toBe(1.25);
+    for (let i = 0; i < 10; i++) fireEvent.click(button("Slower"));
+    expect(screen.getByText("0.25×")).toBeDefined();
+
+    fireEvent.click(play);
+    expect(play.getAttribute("aria-pressed")).toBe("false");
+    expect(button("Key up")).toBeDefined();
+  });
+
+  it("pinches the text bigger and smaller, in the steps of A− and A+", async () => {
+    render(<Song songs={repository(TEXT)} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    const song = screen.getByRole("region", { name: "Ранок" });
+    fireEvent.touchStart(song, fingers(100, 200));
+    fireEvent.touchMove(song, fingers(90, 215));
+    expect(readPrefs().textSize).toBe(22);
+    fireEvent.touchMove(song, fingers(0, 1000));
+    expect(readPrefs().textSize).toBe(36);
+    fireEvent.touchMove(song, fingers(100, 110));
+    expect(readPrefs().textSize).toBe(12);
+  });
+
+  it("keeps the screen on while the song is open", async () => {
+    const release = vi.fn(async () => {});
+    const request = vi.fn(async () => ({ release }));
+    Object.defineProperty(navigator, "wakeLock", {
+      value: { request },
+      configurable: true,
+    });
+    const { unmount } = render(
+      <Song songs={repository(TEXT)} path={PATH} syncs={0} />,
+    );
+    expect(request).toHaveBeenCalledWith("screen");
+    unmount();
+    await vi.waitFor(() => expect(release).toHaveBeenCalled());
+    Reflect.deleteProperty(navigator, "wakeLock");
   });
 
   it("stars and unstars the song", async () => {
