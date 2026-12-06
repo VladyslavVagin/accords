@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type Facts, filtering, NO_FILTERS, passes } from "./filters";
 
 const SONG: Facts = { favorite: true, recent: false, unsynced: true };
+const NONE: Facts = { favorite: false, recent: false, unsynced: false };
 
 describe("filters", () => {
   it("lets every song through when none is set", () => {
@@ -18,6 +19,7 @@ describe("filters", () => {
     const filters = { ...NO_FILTERS, [filter]: true };
     expect(filtering(filters)).toBe(true);
     expect(passes(SONG, filters)).toBe(kept);
+    expect(passes(NONE, filters)).toBe(false);
   });
 
   it("keeps only the songs that pass every filter set", () => {

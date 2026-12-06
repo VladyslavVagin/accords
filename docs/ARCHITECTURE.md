@@ -119,7 +119,7 @@ accords/
 │   │   ├── sync-engine.ts       pull / push / conflicts, one sync at a time
 │   │   ├── api-client.ts        typed fetch to /api/*
 │   │   ├── search-index.ts      MiniSearch index over the songs on this device
-│   │   ├── prefs.ts             favorites, recent, per-song key/speed, theme (localStorage)
+│   │   ├── prefs.ts             favorites, recent, sort, filters, per-song key/speed, theme (localStorage)
 │   │   └── platform.ts          wake lock, persistent storage, online/offline events
 │   │
 │   └── ui/                      React

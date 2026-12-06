@@ -7,6 +7,8 @@ test("finds songs while typing: title, artist, lyrics, a small typo", async ({
   await logIn(page);
   const box = page.getByRole("searchbox", { name: "Search songs" });
   const found = page.getByRole("listitem");
+  // The library's title takes the focus as it shows; keys typed before would go there.
+  await expect(page.getByRole("heading", { name: "Songs" })).toBeFocused();
 
   await box.pressSequentially("ра");
   await box.pressSequentially("н");
