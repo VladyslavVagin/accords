@@ -1,0 +1,31 @@
+/* One screen scrolls the whole page, which runs under the notch. */
+.one {
+  --sticky-top: env(safe-area-inset-top);
+
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
+.two > * {
+  overflow-y: auto;
+}
+
+.two > :first-child {
+  border-right: 1px solid var(--line);
+}
+
+.empty {
+  margin: auto;
+  color: var(--muted);
+}
+
+.problem {
+  margin: 15vh 16px 0;
+  text-align: center;
+}

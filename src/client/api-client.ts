@@ -52,6 +52,10 @@ async function call(method: string, path: string, json?: object) {
   );
 }
 
+export async function login(password: string) {
+  await call("POST", "/api/login", { password });
+}
+
 export async function listSongs() {
   return (await read(await call("GET", "/api/songs"), songsAnswer)).songs;
 }

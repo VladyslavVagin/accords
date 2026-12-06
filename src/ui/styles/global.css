@@ -1,0 +1,81 @@
+/* auto follows the system; Settings can pin light or dark (data-theme on <html>). */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #121316);
+  --surface: light-dark(#f4f4f6, #1c1d21);
+  --text: light-dark(#18181b, #ececf0);
+  --muted: light-dark(#5c5c66, #a0a0ab);
+  --line: light-dark(#e2e2e7, #2e2f35);
+  --field-line: light-dark(#8a8a94, #6e6f78);
+  --accent: light-dark(#1c5fd4, #8ab4ff);
+  --chord: light-dark(#b42318, #ff8f80);
+  --toast-bg: light-dark(#26272b, #ececf0);
+  --toast-text: light-dark(#ffffff, #18181b);
+  --toast-action: light-dark(#9ec1ff, #1c5fd4);
+  --text-size: 18px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Keeps iOS from enlarging the text in landscape; the build adds the -webkit- form (ios_saf in browserslist). */
+html {
+  text-size-adjust: 100%;
+}
+
+/* The page runs under the notch and the home bar (viewport-fit=cover), so keep the content clear of them. */
+body {
+  min-height: 100dvh;
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--bg);
+  color: var(--text);
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+/* Safari zooms into a field whose text is smaller than 16 px. */
+input,
+select,
+textarea,
+button {
+  color: inherit;
+  font: inherit;
+  font-size: max(16px, 1em);
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Screen titles take the focus only so a screen reader announces them. */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}

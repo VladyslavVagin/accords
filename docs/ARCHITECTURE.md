@@ -121,7 +121,8 @@ accords/
 │   │   └── platform.ts          wake lock, persistent storage, online/offline events
 │   │
 │   └── ui/                      React
-│       ├── AccordsApp.tsx       client router (screens) + providers
+│       ├── AccordsApp.tsx       the frame: opens the store, syncs, login, one or two panes, toasts
+│       ├── router.ts            the open screen in the address (#/song/<path>), go / back
 │       ├── screens/             Login, Library, Song, Editor, NewSong, Settings
 │       ├── components/          SearchBox, FilterChips, FilterSheet, SongList, SheetView,
 │       │                        Toolbar, ChordPicker, ConflictBanner, Toast…
@@ -311,7 +312,8 @@ Later syncs usually = 1 list request and nothing else.
 ### 6.3 Login expired
 
 API answers 401 → the app shows the login screen **without** clearing local songs or the outbox.
-After login the sync continues where it stopped.
+After login the sync continues where it stopped. The login screen takes the library's place, so a song open on stage
+stays in front (Back, or the left pane on a desktop, shows the login); with no song open it takes the whole window.
 
 A sync ends with one of: `synced`, `offline` (no answer), `login` (401), or `unavailable` (GitHub down, or an answer
 that cannot be read); the songs and the outbox are kept in every case. A request gives up after 30 s (offline), so a stalled
@@ -341,7 +343,12 @@ inserts the chord into the chord line above (creates the line if missing, keeps 
 | `/api/*`                                  | Not cached by the service worker                      | Network only                                                   |
 
 New version of the app: the new service worker waits; the app shows "New version – Reload".
-`navigator.storage.persist()` is requested so the browser keeps the data.
+`navigator.storage.persist()` is requested after the first successful sync (Firefox asks the user), so the browser keeps the data.
+A newer version opened in another tab takes over the store: this tab closes its connection, stops syncing and offers
+**Reload** (also when an old page finds the store already upgraded). If the browser drops the connection (WebKit after the
+app was in the background), the app opens it again; if that fails, the songs on screen stay and the app offers
+**Reload**. If the store cannot be opened at all at start (private browsing, a full disk), the app says so instead of
+showing an empty library.
 
 ---
 
