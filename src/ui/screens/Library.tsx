@@ -1,9 +1,13 @@
+import { useRef } from "react";
 import type { LocalSong } from "@/client/db";
 import type { SyncResult } from "@/client/sync-engine";
 import { arrange, type Sort } from "@/domain/library";
+import { marks } from "@/domain/search-text";
+import { parseSongPath } from "@/domain/song-name";
 import { Link } from "../components/Link";
 import { updatePrefs, usePrefs } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
+import { useSearch } from "../hooks/useSearch";
 import styles from "./screen.module.css";
 
 // stopped: the store was closed, so only a reload syncs again.
@@ -13,6 +17,8 @@ type Props = {
   songs: LocalSong[];
   status: SyncStatus;
   onRefresh?: () => void;
+  query: string;
+  onQuery: (query: string) => void;
 };
 
 const SORTS: Record<Sort, string> = {
@@ -42,10 +48,47 @@ const badge = (song: LocalSong) =>
 
 const count = (n: number) => `${n} ${n === 1 ? "song" : "songs"}`;
 
-export function Library({ songs, status, onRefresh }: Props) {
+function Marked({ text, terms }: { text: string; terms: string[] }) {
+  return marks(text, terms).map((piece, i) =>
+    piece.found ? <mark key={i}>{piece.text}</mark> : piece.text,
+  );
+}
+
+type ItemProps = {
+  song: LocalSong;
+  showArtist: boolean;
+  terms?: string[];
+  line?: string | null;
+};
+
+function Item({ song, showArtist, terms = [], line }: ItemProps) {
+  const { title, artist } = parseSongPath(song.path);
+  return (
+    <Link to={{ screen: "song", path: song.path }}>
+      <span>
+        <Marked text={title} terms={terms} />
+      </span>
+      {artist && showArtist && (
+        <span className={styles.artist}>
+          <Marked text={artist} terms={terms} />
+        </span>
+      )}
+      {line && (
+        <span className={styles.line}>
+          <Marked text={line} terms={terms} />
+        </span>
+      )}
+      {badge(song) && <span className={styles.badge}>{badge(song)}</span>}
+    </Link>
+  );
+}
+
+export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
   const heading = useScreen();
+  const box = useRef<HTMLInputElement>(null);
   const { sort, recent } = usePrefs();
-  const groups = arrange(songs, sort, recent);
+  const hits = useSearch(songs, query);
+  const groups = hits ? [] : arrange(songs, sort, recent);
   const unsent = songs.filter(waiting).length;
   const conflicts = songs.filter((song) => song.state === "conflict").length;
   const sync = [
@@ -63,8 +106,35 @@ export function Library({ songs, status, onRefresh }: Props) {
         <h1 ref={heading} tabIndex={-1}>
           Songs
         </h1>
-        <p className={styles.count}>{count(songs.length)}</p>
+        <p className={styles.count} role="status">
+          {hits
+            ? `${hits.length} of ${count(songs.length)}`
+            : count(songs.length)}
+        </p>
       </header>
+      <form
+        role="search"
+        className={styles.search}
+        onSubmit={(event) => {
+          event.preventDefault();
+          // On a phone the keyboard goes, so the results show in full.
+          box.current?.blur();
+        }}
+      >
+        <input
+          ref={box}
+          type="search"
+          aria-label="Search songs"
+          placeholder="Search"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          value={query}
+          onChange={(event) => onQuery(event.target.value)}
+        />
+      </form>
       <div className={styles.tools}>
         <p className={styles.sync} data-testid="sync" aria-live="polite">
           {sync}
@@ -90,6 +160,18 @@ export function Library({ songs, status, onRefresh }: Props) {
         </label>
       </div>
       {songs.length === 0 && <p className={styles.note}>No songs yet.</p>}
+      {hits?.length === 0 && songs.length > 0 && (
+        <p className={styles.note}>No songs found.</p>
+      )}
+      {hits && hits.length > 0 && (
+        <ul className={styles.list}>
+          {hits.map(({ song, terms, line }) => (
+            <li key={song.path}>
+              <Item song={song} showArtist terms={terms} line={line} />
+            </li>
+          ))}
+        </ul>
+      )}
       {groups.map(({ label, songs }) => (
         <section key={label}>
           {(label || sort === "artist") && (
@@ -98,15 +180,7 @@ export function Library({ songs, status, onRefresh }: Props) {
           <ul className={styles.list}>
             {songs.map((song) => (
               <li key={song.path}>
-                <Link to={{ screen: "song", path: song.path }}>
-                  <span>{song.title}</span>
-                  {song.artist && sort !== "artist" && (
-                    <span className={styles.artist}>{song.artist}</span>
-                  )}
-                  {badge(song) && (
-                    <span className={styles.badge}>{badge(song)}</span>
-                  )}
-                </Link>
+                <Item song={song} showArtist={sort !== "artist"} />
               </li>
             ))}
           </ul>

@@ -326,8 +326,10 @@ one cannot hold the sync lock; a write the server still finished is then caught 
 
 ### 6.4 Search keystroke
 
-`SearchBox` → `search-index.query(text, filters)` → MiniSearch (prefix + fuzzy, boosts: title ×3, artist ×2, tags ×2, lyrics ×1)
-→ filters applied on the result → list re-renders. No network, no IndexedDB read.
+Search box → `songSearch(songs, text)` in `search-index.ts`, which first indexes again only the songs whose text changed
+→ MiniSearch (every word must match; prefix; a typo forgiven in words of 4+ letters; boosts: title ×3, artist ×2, tags ×2,
+lyrics ×1) → filters applied on the result → list re-renders. No network, no IndexedDB read. The list follows the typing
+through `useDeferredValue`, so a keystroke never waits for it.
 
 ### 6.5 Chord mode (create / edit)
 

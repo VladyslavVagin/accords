@@ -27,6 +27,7 @@ export default defineConfig({
           name: "dom",
           environment: "happy-dom",
           include: ["src/**/*.test.tsx"],
+          benchmark: { include: [] },
           setupFiles: ["tests/setup-dom.ts"],
         },
       },

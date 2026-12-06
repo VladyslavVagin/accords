@@ -29,6 +29,8 @@ function App() {
   const route = useRoute();
   const layout = useLayout();
   const { theme } = usePrefs();
+  // Kept here, so the search stays while a song found is open.
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -79,6 +81,8 @@ function App() {
       songs={list}
       status={closed ? "stopped" : syncing ? "syncing" : result}
       onRefresh={closed ? undefined : () => void run()}
+      query={query}
+      onQuery={setQuery}
     />
   );
   const song = route.screen === "song" && (

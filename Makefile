@@ -16,7 +16,7 @@ help:
 	$(info make lint       EditorConfig, Prettier, ESLint, markdownlint, Ruff)
 	$(info make typecheck  TypeScript and mypy)
 	$(info make arch       Architecture import rules)
-	$(info make test       Vitest and pytest with coverage)
+	$(info make test       Vitest, speed checks and pytest, with coverage)
 	$(info make build      Production build)
 	$(info make e2e        End-to-end tests on iPhone WebKit and Desktop Chromium)
 	$(info make check      lint, typecheck, arch, test, build: run before every push)
@@ -65,6 +65,7 @@ arch:
 
 test:
 	npm run test:coverage
+	npm run bench
 	$(SCRIPTS_PYTHON) -m pytest scripts --cov=songs_prep --cov-report=term-missing --cov-fail-under=90
 
 build:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { foldForSearch, searchText } from "./search-text";
+import { foldForSearch, marks, words } from "./search-text";
 
 const STRESS = String.fromCharCode(0x301);
 const BREVE = String.fromCharCode(0x306);
@@ -18,9 +18,46 @@ describe("search text", () => {
     );
   });
 
-  it("keeps only the lyrics of a song", () => {
-    const song =
-      "Tags: russian\nKey: Am\nAm  C\nЁлка в лесу\n[Chorus]\nG\nМоре";
-    expect(searchText(song)).toBe("елка в лесу\n[chorus]\nморе");
+  it("drops apostrophes, whichever one was typed", () => {
+    expect(foldForSearch("Пам'ять пам’ять памʼять Don't")).toBe(
+      "память память память dont",
+    );
+  });
+
+  it("splits a folded text into words at spaces, punctuation and symbols", () => {
+    expect(words("9-й вал,\tдва|три  rock+roll!")).toEqual([
+      "9",
+      "й",
+      "вал",
+      "два",
+      "три",
+      "rock",
+      "roll",
+    ]);
+    expect(words(" — ")).toEqual([]);
+  });
+
+  it("marks the words found in the text as it is written", () => {
+    expect(marks("Amazing grace! How sweet", ["grace", "amazing"])).toEqual([
+      { text: "Amazing", found: true },
+      { text: " ", found: false },
+      { text: "grace", found: true },
+      { text: "! How sweet", found: false },
+    ]);
+  });
+
+  it("marks words with accents and apostrophes by their folded form", () => {
+    expect(
+      marks(`Ёлка, пам'ять, МО${STRESS}РЕ`, ["елка", "память", "море"]),
+    ).toEqual([
+      { text: "Ёлка", found: true },
+      { text: ", ", found: false },
+      { text: "пам'ять", found: true },
+      { text: ", ", found: false },
+      { text: `МО${STRESS}РЕ`, found: true },
+    ]);
+    expect(marks("no match", ["word"])).toEqual([
+      { text: "no match", found: false },
+    ]);
   });
 });
