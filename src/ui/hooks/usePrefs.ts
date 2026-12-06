@@ -35,19 +35,12 @@ let last: { text: string | null; prefs: Prefs } | undefined;
 // identity, so a memo on it holds.
 function prefsFrom(text: string | null) {
   if (last?.text === text) return last.prefs;
-  const next = parsePrefs(text);
-  const before = last?.prefs;
-  const prefs = before
-    ? (Object.fromEntries(
-        Object.entries(next).map(([key, value]) => {
-          const old = before[key as keyof Prefs];
-          return [
-            key,
-            JSON.stringify(old) === JSON.stringify(value) ? old : value,
-          ];
-        }),
-      ) as Prefs)
-    : next;
+  const prefs = Object.fromEntries(
+    Object.entries(parsePrefs(text)).map(([key, value]) => {
+      const old = last?.prefs[key as keyof Prefs];
+      return [key, JSON.stringify(old) === JSON.stringify(value) ? old : value];
+    }),
+  ) as Prefs;
   last = { text, prefs };
   return prefs;
 }

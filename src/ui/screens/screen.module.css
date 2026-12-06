@@ -351,5 +351,6 @@
     border-color: Highlight;
     background: Highlight;
     color: HighlightText;
+    outline-color: CanvasText;
   }
 }
