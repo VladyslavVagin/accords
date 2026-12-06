@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import {
   type Prefs,
   parsePrefs,
@@ -29,8 +29,24 @@ export function updatePrefs(change: (prefs: Prefs) => Prefs) {
   listeners.forEach((listener) => listener());
 }
 
+let last: { text: string | null; prefs: Prefs } | undefined;
+
+// One parse for each stored text, whoever reads it. A value the change left alone keeps its
+// identity, so a memo on it holds.
+function prefsFrom(text: string | null) {
+  if (last?.text === text) return last.prefs;
+  const prefs = Object.fromEntries(
+    Object.entries(parsePrefs(text)).map(([key, value]) => {
+      const old = last?.prefs[key as keyof Prefs];
+      return [key, JSON.stringify(old) === JSON.stringify(value) ? old : value];
+    }),
+  ) as Prefs;
+  last = { text, prefs };
+  return prefs;
+}
+
 // The stored text is the snapshot, so it compares equal until something changes.
 export function usePrefs() {
   const text = useSyncExternalStore(subscribe, prefsText, () => null);
-  return useMemo(() => parsePrefs(text), [text]);
+  return prefsFrom(text);
 }

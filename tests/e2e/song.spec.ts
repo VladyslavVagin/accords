@@ -124,7 +124,7 @@ test("makes the text bigger", async ({ page }) => {
 });
 
 test("stars the song and keeps the star after a reload", async ({ page }) => {
-  const star = page.getByRole("button", { name: "Favorite" });
+  const star = page.getByRole("button", { name: "Favorite", exact: true });
   await star.click();
   await expect(star).toHaveAttribute("aria-pressed", "true");
   await page.reload();

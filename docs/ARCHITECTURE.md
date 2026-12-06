@@ -99,6 +99,7 @@ accords/
 │   │   ├── meta.ts              Key / Capo / Tags info lines: read and write; the key as played, and the song moved to it; tags typed in
 │   │   ├── song-name.ts         path ↔ artist + title, safe file names
 │   │   ├── library.ts           library groups: by first letter, by artist, recently opened first
+│   │   ├── filters.ts           which songs pass the filters (favorites, recent, not uploaded, …)
 │   │   ├── language.ts          ukrainian / russian / english detection
 │   │   └── search-text.ts       search text: folding (case, accents, apostrophes, ё=е), words, the words to mark
 │   │
@@ -117,8 +118,8 @@ accords/
 │   │   ├── repository.ts        local songs: read, write, outbox
 │   │   ├── sync-engine.ts       pull / push / conflicts, one sync at a time
 │   │   ├── api-client.ts        typed fetch to /api/*
-│   │   ├── search-index.ts      MiniSearch index + filters
-│   │   ├── prefs.ts             favorites, recent, per-song key/speed, theme (localStorage)
+│   │   ├── search-index.ts      MiniSearch index over the songs on this device
+│   │   ├── prefs.ts             favorites, recent, sort, filters, per-song key/speed, theme (localStorage)
 │   │   └── platform.ts          wake lock, persistent storage, online/offline events
 │   │
 │   └── ui/                      React
