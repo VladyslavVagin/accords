@@ -49,7 +49,7 @@ const songs: LocalSong[] = Array.from({ length: 1000 }, (_, i) => {
 // Few samples, so the whole check stays within seconds.
 const QUICK = { iterations: 5, time: 0, warmupIterations: 1, warmupTime: 0 };
 
-// About 300 ms on a desktop; the app builds it in slices while idle, so nothing waits for it.
+// About 400 ms on a desktop; the app builds it ahead in slices, so a tap never waits for it.
 // This only guards against it growing.
 test("builds the index of 1,000 songs within 600 ms", async ({ bench }) => {
   const build = await bench("build the index", () => {
@@ -58,10 +58,18 @@ test("builds the index of 1,000 songs within 600 ms", async ({ bench }) => {
   expect(build.latency.mean).toBeLessThan(600);
 });
 
+// A frequent long word with one letter wrong.
+const long = VOCABULARY.find((word) => word.length >= 8)!;
+const typo = `${long.slice(0, 3)}ъ${long.slice(4)}`;
+
+// Short words found in almost every song are the slowest: typing a phrase such as "ой у лу"
+// goes through them.
 test("searches 1,000 songs within 50 ms", async ({ bench }) => {
   const { update, search } = searchIndex();
   update(songs);
-  for (const text of ["р", "ра", "рано", "ранок тихо", "nigt", "lovenigth"]) {
+  expect(search(songs, typo)!.length).toBeGreaterThan(0);
+  const texts = ["р", "ра", "рано", "ранок тихо", "ра но", "ра но ти хо", typo];
+  for (const text of texts) {
     const found = await bench(`search "${text}"`, () => {
       search(songs, text);
     }).run(QUICK);

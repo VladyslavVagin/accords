@@ -62,6 +62,10 @@ describe("song search", () => {
     expect(paths(search(SONGS, "вечір сходть"))).toEqual([EVENING.path]);
     // Shorter words would match too many others: тихо would find лихо.
     expect(search(SONGS, "тіхо")).toEqual([]);
+    // One typo, also in a long word.
+    const songs = [song("Song.txt", "Сонце приходить\n")];
+    expect(paths(search(songs, "проходить"))).toEqual(["Song.txt"]);
+    expect(search(songs, "переходить")).toEqual([]);
   });
 
   it("finds only the songs with every word", () => {
@@ -115,6 +119,14 @@ describe("song search", () => {
       song("Song.txt", "so sweet and sweeter\nAmazing, how sweet\n"),
     ];
     expect(search(sweet, "amazing swe")![0]!.line).toBe("Amazing, how sweet");
+    // Two words typed with a typo need two words found through one.
+    const typos = [
+      song("Song.txt", "sweet, so sweet\nlovely day\nsweet and lovely\n"),
+    ];
+    expect(search(typos, "sweat lovly")![0]!.line).toBe("sweet and lovely");
+    // And one word typed with a typo counts once, however many words it found in a line.
+    const near = [song("Song.txt", "swear and sweet\namazing sweet\n")];
+    expect(search(near, "amazing sweat")![0]!.line).toBe("amazing sweet");
   });
 
   it("gives no lyric line when only the name matched", () => {

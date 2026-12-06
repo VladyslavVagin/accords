@@ -1,11 +1,12 @@
 import { renderHook, waitFor } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { LocalSong } from "@/client/db";
 import { useSearch } from "./useSearch";
 
+// A slice answers what slices gives, else indexes for real. false: songs are left, as for a
+// slice that ran out of time.
 const slices = vi.hoisted(() => vi.fn());
 
-// The first slice answers that songs are left, as a slice that ran out of time does.
 vi.mock("@/client/search-index", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/client/search-index")>();
   return {
@@ -13,14 +14,15 @@ vi.mock("@/client/search-index", async (importOriginal) => {
       const index = real.searchIndex();
       return {
         ...index,
-        update: (songs: LocalSong[], until?: number) => {
-          slices(songs, until);
-          return slices.mock.calls.length > 1 && index.update(songs, until);
-        },
+        update: (songs: LocalSong[], until?: number) =>
+          slices(songs, until) ?? index.update(songs, until),
       };
     },
   };
 });
+
+beforeEach(() => slices.mockReset());
+afterEach(() => vi.useRealTimers());
 
 const songs: LocalSong[] = [
   {
@@ -34,9 +36,21 @@ const songs: LocalSong[] = [
 ];
 
 it("indexes the songs in slices while idle, before anything is typed", async () => {
+  slices.mockReturnValueOnce(false);
   const { result } = renderHook(() => useSearch(songs, ""));
   expect(result.current).toBeNull();
   expect(slices).not.toHaveBeenCalled();
   await waitFor(() => expect(slices).toHaveBeenCalledTimes(2));
   expect(slices).toHaveBeenCalledWith(songs, expect.any(Number));
+});
+
+it("stops indexing once the list is gone", () => {
+  vi.useFakeTimers();
+  slices.mockReturnValue(false);
+  const { unmount } = renderHook(() => useSearch(songs, ""));
+  vi.advanceTimersToNextTimer();
+  expect(slices).toHaveBeenCalledOnce();
+  unmount();
+  vi.advanceTimersToNextTimer();
+  expect(slices).toHaveBeenCalledOnce();
 });

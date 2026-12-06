@@ -5,6 +5,19 @@ import type { LocalSong, SongState } from "@/client/db";
 import { readPrefs, writePrefs } from "@/client/prefs";
 import { Library } from "./Library";
 
+const marked = vi.hoisted(() => vi.fn());
+
+vi.mock("@/domain/search-text", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/domain/search-text")>();
+  return {
+    ...real,
+    marks: (...args: Parameters<typeof real.marks>) => {
+      marked();
+      return real.marks(...args);
+    },
+  };
+});
+
 const song = (path: string, state: SongState = "synced"): LocalSong => ({
   path,
   baseSha: null,
@@ -169,6 +182,16 @@ describe("Library", () => {
         "Amazing GraceJohn NewtonAmazing grace! How sweet the sound",
       );
       expect(within(link).getByRole("mark").textContent).toBe("sweet");
+    });
+
+    // The box shows the letter at once; the list renders only with the songs found for it.
+    it("renders the songs found once per letter typed", () => {
+      render(<Searchable songs={list} status="synced" />);
+      type("ра");
+      marked.mockClear();
+      type("ран");
+      // The title, artist and lyric line of the one song found.
+      expect(marked).toHaveBeenCalledTimes(3);
     });
 
     it("keeps the badges in the results", () => {

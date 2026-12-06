@@ -1,5 +1,6 @@
+import "client-only";
 import MiniSearch, { type SearchResult } from "minisearch";
-import { analyzeLine, splitLines } from "@/domain/chords";
+import { sungLines } from "@/domain/chords";
 import { readMeta } from "@/domain/meta";
 import { foldForSearch, words } from "@/domain/search-text";
 import { parseSongPath } from "@/domain/song-name";
@@ -16,31 +17,28 @@ type Doc = {
   artist: string;
   tags: string;
   lyrics: string;
+  // The lyric lines as written, and the words of each, folded.
   lines: string[];
+  lineWords: string[][];
 };
 
 // In the order they rank.
 const FIELDS = ["title", "artist", "tags", "lyrics"];
 
-// The words sung: no chord lines, and no section labels such as Приспів: or [Bridge].
-const sung = (body: string) =>
-  splitLines(body).filter((line) => {
-    const { kind } = analyzeLine(line);
-    return kind !== "chords" && kind !== "section";
-  });
-
 function toDoc(song: LocalSong): Doc {
   const { title, artist } = parseSongPath(song.path);
   const { meta, body } = readMeta(song.text);
-  const lines = sung(body);
+  const lines = sungLines(body);
+  const lyrics = foldForSearch(lines.join("\n"));
   return {
     id: song.path,
     song,
     title: foldForSearch(title),
     artist: foldForSearch(artist),
     tags: foldForSearch(meta.tags.join(" ")),
-    lyrics: foldForSearch(lines.join("\n")),
+    lyrics,
     lines,
+    lineWords: lyrics.split("\n").map(words),
   };
 }
 
@@ -58,23 +56,23 @@ const rank = ({ terms, queryTerms, match }: SearchResult) =>
     FIELDS.length,
   );
 
-// The first line with every word typed, else the one with the most. Each word typed is
-// matched by the lyric terms it found, or by those found through a typo.
+// The first line with every word typed, else the one with the most. A word typed is in a line
+// with a word starting with it; the words typed found only through a typo count as many as the
+// different typo words a line has.
 function matchedLine(doc: Doc, terms: string[], typed: string[]) {
-  const typos = terms.filter((term) => !sure(term, typed));
-  const groups = typed
-    .map((word) => {
-      const own = terms.filter((term) => term.startsWith(word));
-      return own.length ? own : typos;
-    })
-    .filter((group) => group.length);
+  const typos = new Set(terms.filter((term) => !sure(term, typed)));
+  const known = typed.filter((word) =>
+    terms.some((term) => term.startsWith(word)),
+  );
+  const unsure = Math.min(typed.length - known.length, typos.size);
   let best = -1;
   let most = 0;
-  for (const [i, line] of doc.lyrics.split("\n").entries()) {
-    const own = new Set(words(line));
-    const found = groups.filter((group) => group.some((t) => own.has(t)));
-    if (found.length > most) [best, most] = [i, found.length];
-    if (most === groups.length) break;
+  for (const [i, own] of doc.lineWords.entries()) {
+    const found =
+      known.filter((word) => own.some((term) => term.startsWith(word))).length +
+      Math.min(unsure, new Set(own.filter((term) => typos.has(term))).size);
+    if (found > most) [best, most] = [i, found];
+    if (most === known.length + unsure) break;
   }
   return best < 0 ? null : doc.lines[best]!.trim();
 }
@@ -90,8 +88,9 @@ export function searchIndex() {
     searchOptions: {
       boost: { title: 3, artist: 2, tags: 2 },
       prefix: true,
-      // A shorter word with a typo would match too many others: тихо would find лихо.
-      fuzzy: (term) => term.length > 4 && 0.2,
+      // One typo, from 5 letters: a shorter word with a typo would match too many others,
+      // тихо would find лихо.
+      fuzzy: (term) => term.length > 4 && 1,
       combineWith: "AND",
     },
   });

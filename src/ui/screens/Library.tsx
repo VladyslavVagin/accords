@@ -1,7 +1,8 @@
-import { useRef } from "react";
+import { memo, useMemo, useRef } from "react";
 import type { LocalSong } from "@/client/db";
+import type { Hit } from "@/client/search-index";
 import type { SyncResult } from "@/client/sync-engine";
-import { arrange, type Sort } from "@/domain/library";
+import { arrange, type Group, type Sort } from "@/domain/library";
 import { marks } from "@/domain/search-text";
 import { parseSongPath } from "@/domain/song-name";
 import { Link } from "../components/Link";
@@ -83,12 +84,48 @@ function Item({ song, showArtist, terms = [], line }: ItemProps) {
   );
 }
 
+// The lists are memoized, so a letter typed shows in the box at once, and the list renders only
+// with the songs found for it.
+const Hits = memo(function Hits({ hits }: { hits: Hit[] }) {
+  return (
+    <ul className={styles.list}>
+      {hits.map(({ song, terms, line }) => (
+        <li key={song.path}>
+          <Item song={song} showArtist terms={terms} line={line} />
+        </li>
+      ))}
+    </ul>
+  );
+});
+
+type GroupsProps = { groups: Group<LocalSong>[]; sort: Sort };
+
+const Groups = memo(function Groups({ groups, sort }: GroupsProps) {
+  return groups.map(({ label, songs }) => (
+    <section key={label}>
+      {(label || sort === "artist") && (
+        <h2 className={styles.group}>{label || "No artist"}</h2>
+      )}
+      <ul className={styles.list}>
+        {songs.map((song) => (
+          <li key={song.path}>
+            <Item song={song} showArtist={sort !== "artist"} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  ));
+});
+
 export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
   const heading = useScreen();
   const box = useRef<HTMLInputElement>(null);
   const { sort, recent } = usePrefs();
   const hits = useSearch(songs, query);
-  const groups = hits ? [] : arrange(songs, sort, recent);
+  const groups = useMemo(
+    () => arrange(songs, sort, recent),
+    [songs, sort, recent],
+  );
   const unsent = songs.filter(waiting).length;
   const conflicts = songs.filter((song) => song.state === "conflict").length;
   const sync = [
@@ -163,29 +200,11 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
       {hits?.length === 0 && songs.length > 0 && (
         <p className={styles.note}>No songs found.</p>
       )}
-      {hits && hits.length > 0 && (
-        <ul className={styles.list}>
-          {hits.map(({ song, terms, line }) => (
-            <li key={song.path}>
-              <Item song={song} showArtist terms={terms} line={line} />
-            </li>
-          ))}
-        </ul>
+      {hits ? (
+        hits.length > 0 && <Hits hits={hits} />
+      ) : (
+        <Groups groups={groups} sort={sort} />
       )}
-      {groups.map(({ label, songs }) => (
-        <section key={label}>
-          {(label || sort === "artist") && (
-            <h2 className={styles.group}>{label || "No artist"}</h2>
-          )}
-          <ul className={styles.list}>
-            {songs.map((song) => (
-              <li key={song.path}>
-                <Item song={song} showArtist={sort !== "artist"} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
     </section>
   );
 }
