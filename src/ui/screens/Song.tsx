@@ -33,7 +33,7 @@ type Props = {
   onClose?: () => void;
 };
 
-const SIZES = { min: 12, max: 36, step: 2 };
+const SIZES = { min: 8, max: 36, step: 2 };
 const SPEEDS = { min: 0.25, max: 3, step: 0.25 };
 // At 1× about a row every three seconds: a row is 1.3 text sizes tall.
 const PIXELS_PER_SECOND = 0.4;

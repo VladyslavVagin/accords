@@ -11,8 +11,10 @@
   padding-bottom: 0;
 }
 
-/* A pinch here sets the text size; elsewhere it is the page zoom. */
+/* A pinch here sets the text size; elsewhere it is the page zoom. It reaches down to the
+   toolbar, so a pinch under a short song is the sheet's too. */
 .sheet {
+  flex-grow: 1;
   touch-action: pan-x pan-y;
 }
 

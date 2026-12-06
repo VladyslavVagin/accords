@@ -11,8 +11,8 @@ import styles from "./SheetView.module.css";
 
 // The ruler's font size is its own, so the size that fits never depends on the size shown.
 const RULER = 100;
-// A browser rounds a letter width to 1/64 px: up to 0.3 % wider at the smallest text size.
-const ROUNDING = 0.997;
+// A browser rounds a letter width to 1/64 px: up to 0.4 % wider at the smallest text size, 8 px.
+const ROUNDING = 0.996;
 
 // Columns that fit: the sheet's width over the width of one letter of its font.
 // Room: the columns that would fit at a font size of 1 px.
