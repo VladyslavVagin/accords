@@ -1,4 +1,11 @@
-import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { LocalSong } from "@/client/db";
 import { keepScreenOn } from "@/client/platform";
 import { setSongPrefs, songPrefs, toggleFavorite } from "@/client/prefs";
@@ -78,8 +85,9 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
   useEffect(() => {
     if (editingTags) tagsInput.current?.focus();
   }, [editingTags]);
-  // The tags field shows the tags it saves over, so it follows them when they change under it.
-  useEffect(() => {
+  // The tags field shows the tags it saves over, so it follows them when they change under it,
+  // before the next paint or Save.
+  useLayoutEffect(() => {
     if (tagsInput.current) tagsInput.current.value = tags;
   }, [tags]);
 

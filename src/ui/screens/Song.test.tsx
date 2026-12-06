@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSong } from "@/client/db";
 import { readPrefs, songPrefs, writePrefs } from "@/client/prefs";
@@ -430,6 +436,22 @@ describe("Song", () => {
         pulled,
       ),
     );
+  });
+
+  it("shows tags pulled meanwhile in the field as soon as the song shows them", async () => {
+    // A Save in between would go over tags the field has not shown.
+    const songs = repository(TEXT);
+    const { rerender } = render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    songs.get.mockResolvedValue(stored("Tags: old\n\nG\nНовий рядок\n"));
+    rerender(<Song songs={songs} path={PATH} syncs={1} />);
+    const shown = await waitFor(() => {
+      screen.getByText("Новий рядок");
+      return screen.getByRole<HTMLInputElement>("textbox", { name: "Tags" })
+        .value;
+    });
+    expect(shown).toBe("old");
   });
 
   it("puts the focus in the tags field when Edit tags is chosen while it is open", async () => {
