@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   opened,
+  parsePrefs,
+  prefsText,
   readPrefs,
   setSongPrefs,
   songPrefs,
@@ -74,6 +76,18 @@ describe("preferences", () => {
     for (const stored of ["{", "null", "5", '"x"']) {
       expect(readPrefs(memory(stored))).toEqual(DEFAULTS);
     }
+  });
+
+  it("starts from defaults where there is no storage, as on the server", () => {
+    expect(readPrefs()).toEqual(DEFAULTS);
+  });
+
+  it("reads the stored text, and parses it on its own", () => {
+    const text = JSON.stringify({ theme: "dark" });
+    expect(prefsText(memory(text))).toBe(text);
+    expect(prefsText()).toBeNull();
+    expect(parsePrefs(text)).toEqual({ ...DEFAULTS, theme: "dark" });
+    expect(parsePrefs(null)).toEqual(DEFAULTS);
   });
 
   it("stars and unstars a song", () => {

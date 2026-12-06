@@ -1,18 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
-
-const PASSWORD = "e2e-password-e2e";
-
-async function expectAccessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations).toEqual([]);
-}
-
-async function logIn(page: Page, password = PASSWORD) {
-  await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
-}
+import { expect, test } from "@playwright/test";
+import { expectAccessible, logIn } from "./app";
 
 test("opens on the login screen without accessibility violations", async ({
   page,

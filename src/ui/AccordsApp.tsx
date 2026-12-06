@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import type { LocalSong } from "@/client/db";
-import { readPrefs } from "@/client/prefs";
+import { opened } from "@/client/prefs";
 import { parseSongPath } from "@/domain/song-name";
 import styles from "./AccordsApp.module.css";
 import { Toasts } from "./components/Toasts";
 import { useLayout } from "./hooks/useLayout";
+import { updatePrefs, usePrefs } from "./hooks/usePrefs";
 import { useSongStore, useSync } from "./hooks/useSongs";
 import { back, useRoute } from "./router";
 import { Library } from "./screens/Library";
@@ -23,21 +24,25 @@ export function AccordsApp() {
 
 function App() {
   const { songs, closed, failed } = useSongStore();
-  const { result, syncs, run } = useSync(closed ? undefined : songs);
+  const { result, syncing, syncs, run } = useSync(closed ? undefined : songs);
   const [list, setList] = useState<LocalSong[]>([]);
   const route = useRoute();
   const layout = useLayout();
+  const { theme } = usePrefs();
 
   useEffect(() => {
-    document.documentElement.dataset.theme = readPrefs().theme;
-  }, []);
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
-  // The open song names the page, whatever shows beside it.
+  // The open song names the page, whatever shows beside it, and goes first in the recent list.
   useEffect(() => {
     document.title =
       route.screen === "song"
         ? `${parseSongPath(route.path).title} – Accords`
         : "Accords";
+    if (route.screen === "song") {
+      updatePrefs((prefs) => opened(prefs, route.path));
+    }
   }, [route]);
 
   useEffect(() => {
@@ -59,7 +64,15 @@ function App() {
   // The login takes the library's place, so a song open on stage stays in front.
   // Once the store is closed, logging in cannot sync, and only Reload helps.
   const login = result === "login" && !closed;
-  const library = login ? <Login onLoggedIn={run} /> : <Library songs={list} />;
+  const library = login ? (
+    <Login onLoggedIn={run} />
+  ) : (
+    <Library
+      songs={list}
+      status={closed ? "stopped" : syncing ? "syncing" : result}
+      onRefresh={closed ? undefined : () => void run()}
+    />
+  );
   const song = route.screen === "song" && (
     <Song
       key={route.path}

@@ -16,6 +16,7 @@ import { keepStorage } from "@/client/platform";
 import { readPrefs, writePrefs } from "@/client/prefs";
 import { sync, type SyncResult } from "@/client/sync-engine";
 import { AccordsApp } from "./AccordsApp";
+import { updatePrefs } from "./hooks/usePrefs";
 import { back, routeHref } from "./router";
 
 vi.mock("@/client/sync-engine", async (original) => ({
@@ -255,6 +256,29 @@ describe("the frame", () => {
     await waitFor(() =>
       expect(document.documentElement.dataset.theme).toBe("dark"),
     );
+    act(() => updatePrefs((prefs) => ({ ...prefs, theme: "light" })));
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("shows the sync while it runs, and syncs again on Refresh", async () => {
+    let answer!: (result: SyncResult) => void;
+    vi.mocked(sync).mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    render(<AccordsApp />);
+    const status = await screen.findByText("Syncing…");
+    await act(async () => answer("offline"));
+    expect(status.textContent).toBe("Offline");
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await waitFor(() => expect(status.textContent).toBe("Synced"));
+    expect(sync).toHaveBeenCalledTimes(2);
+  });
+
+  it("remembers the songs opened, newest first", async () => {
+    render(<AccordsApp />);
+    fireEvent.click(await songLink());
+    await screen.findByRole("heading", { name: "Ранок" });
+    expect(readPrefs().recent).toEqual([PATH]);
   });
 
   it("asks the browser to keep the songs once the first sync worked", async () => {
@@ -289,6 +313,8 @@ describe("the frame", () => {
     expect(screen.getByRole("button", { name: "Reload" })).toBeDefined();
     act(() => window.dispatchEvent(new Event("online")));
     expect(sync).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("sync").textContent).toBe("Reload to sync");
+    expect(screen.queryByRole("button", { name: "Refresh" })).toBeNull();
   });
 
   it("offers a reload when a newer version already changed the songs", async () => {

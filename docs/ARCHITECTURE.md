@@ -98,6 +98,7 @@ accords/
 │   │   ├── chord-edit.ts        put / move / delete a chord above a letter (chord mode)
 │   │   ├── meta.ts              Key / Capo / Tags info lines: read and write
 │   │   ├── song-name.ts         path ↔ artist + title, safe file names
+│   │   ├── library.ts           library groups: by first letter, by artist, recently opened first
 │   │   ├── language.ts          ukrainian / russian / english detection
 │   │   └── search-text.ts       text normalisation for search (case, accents, ё=е)
 │   │
@@ -126,7 +127,7 @@ accords/
 │       ├── screens/             Login, Library, Song, Editor, NewSong, Settings
 │       ├── components/          SearchBox, FilterChips, FilterSheet, SongList, SheetView,
 │       │                        Toolbar, ChordPicker, ConflictBanner, Toast…
-│       ├── hooks/               useSongs, useSearch, useAutoScroll, usePinchZoom, useLayout, useShortcuts…
+│       ├── hooks/               useSongs, usePrefs, useSearch, useAutoScroll, usePinchZoom, useLayout, useShortcuts…
 │       └── styles/              CSS Modules + theme variables
 │
 ├── scripts/songs_prep/          Python: one-time repair + rename of the song files
@@ -277,6 +278,10 @@ Phone (sync-engine)                     Server                      GitHub
 
 First start downloads ~400 songs in 4 batch requests.
 Later syncs usually = 1 list request and nothing else.
+
+The library shows the sync under its title: **Syncing…** while one runs, then how the last one ended, and how many
+songs are not uploaded yet (each with a badge, conflicts too). **Refresh** starts one at once. A sync in the background
+changes no screen until it ends.
 
 ### 6.2 Save an edit
 

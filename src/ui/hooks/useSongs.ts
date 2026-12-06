@@ -45,17 +45,21 @@ export function useSongStore() {
 }
 
 // result is the last finished sync, so a sync running in the background changes no screen.
+// syncing is only for showing it: syncs queue up behind each other, so several can be waiting.
 export function useSync(songs: Repository | undefined) {
   const [result, setResult] = useState<SyncResult>();
   const [syncs, setSyncs] = useState(0);
+  const [running, setRunning] = useState(0);
   const kept = useRef(false);
 
   const run = useCallback(async () => {
     if (!songs) return undefined;
+    setRunning((count) => count + 1);
     const done = await sync(songs).catch((error: unknown) => {
       console.error(error);
       return "unavailable" as const;
     });
+    setRunning((count) => count - 1);
     setResult(done);
     setSyncs((count) => count + 1);
     // Firefox asks the user about it, so only once the app has shown it works.
@@ -68,5 +72,5 @@ export function useSync(songs: Repository | undefined) {
 
   useEffect(() => (songs ? syncWhenNeeded(run) : undefined), [songs, run]);
 
-  return { result, syncs, run };
+  return { result, syncing: running > 0, syncs, run };
 }

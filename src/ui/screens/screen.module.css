@@ -34,6 +34,73 @@
   color: var(--muted);
 }
 
+.count {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 4px 0 8px;
+}
+
+.sync {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.tools button,
+.sort select {
+  padding: 6px 10px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.tools button {
+  color: var(--accent);
+}
+
+.tools button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.sort {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.sort select {
+  margin-left: 4px;
+  color: var(--text);
+}
+
+.group {
+  margin: 16px 0 0;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.badge {
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  color: var(--chord);
+  font-size: 0.75rem;
+}
+
 .list {
   margin: 0;
   padding: 0;
