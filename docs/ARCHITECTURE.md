@@ -296,7 +296,8 @@ changes no screen until it ends.
    Save with the text as opened only closes the editor: saving it would put back a version a sync replaced meanwhile.
    A new song (New song, Import, Duplicate) is stored with `create`, which refuses a name already on this device, also
    one that differs only in capitals (a PC keeps one file for both): the form says so at the title and keeps everything
-   typed. A name taken on GitHub but not pulled yet ends in a conflict on upload.
+   typed. The same name taken on GitHub but not pulled yet ends in a conflict on upload; one in other capitals is not
+   caught there yet.
 2. Save picks the `baseSha`: if the song's `rev` and text are still the editor's, the song's current `baseSha`
    (it already includes the editor's own earlier uploads); if a sync pulled a newer version meanwhile, the editor's remembered one.
    A change made on this phone that the editor has not seen (another tab: an edit or a delete not yet uploaded) is never

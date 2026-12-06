@@ -1,7 +1,12 @@
 import { isChord } from "./chords";
 import { languages } from "./language";
 import { readMeta, writeMeta } from "./meta";
-import { isSafeSongPath, parseSongPath, songPath } from "./song-name";
+import {
+  cleanName,
+  isSafeSongPath,
+  parseSongPath,
+  songPath,
+} from "./song-name";
 
 // What the New song form holds. Duplicate and Import fill it in from a song.
 export type Draft = {
@@ -24,7 +29,6 @@ export const NEW_SONG: Draft = {
 };
 
 const WORD = /[\p{L}\p{N}]/u;
-const DASH = /\s-\s/;
 const pcLines = (text: string) => text.replace(/\r\n?/g, "\n");
 
 // Once each, whatever the capitals: the first spelling stays.
@@ -68,21 +72,24 @@ export function songFromForm(
       "Write the artist with letters or numbers, or leave it empty.";
     return { field: "artist", problem };
   }
-  // The file name parts the artist from the title at the first " - ".
-  if (DASH.test(draft.artist)) {
-    const problem =
-      'Write the artist without " - ": it comes before the title.';
-    return { field: "artist", problem };
-  }
-  if (!draft.artist.trim() && DASH.test(draft.title)) {
-    const problem = 'Fill in the artist, or write the title without " - ".';
-    return { field: "title", problem };
-  }
   if (key && !isChord(key)) {
     const problem = "Write the key as a chord, like Am or F#.";
     return { field: "key", problem };
   }
   const path = songPath({ folder: "", ...draft });
+  // The file name parts the artist from the title at its first " - ".
+  const artist = cleanName(draft.artist);
+  if (parseSongPath(path).artist !== artist) {
+    return artist
+      ? {
+          field: "artist",
+          problem: 'Write the artist without " - ": it comes before the title.',
+        }
+      : {
+          field: "title",
+          problem: 'Fill in the artist, or write the title without " - ".',
+        };
+  }
   if (!isSafeSongPath(path)) {
     return { field: "title", problem: "Make the title shorter." };
   }

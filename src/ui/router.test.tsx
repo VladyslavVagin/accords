@@ -93,6 +93,12 @@ describe("moving between screens", () => {
     expect(result.current).toEqual({ screen: "library" });
   });
 
+  it("leaves Next's own marks out of a place taken, so Next follows the address", () => {
+    history.replaceState({ accords: true, __NA: true }, "", routeHref(song));
+    go({ screen: "library" }, { replace: true });
+    expect(history.state).toEqual({ accords: true });
+  });
+
   it("can take the open screen's place, so Back skips it", () => {
     go(song);
     const { result } = renderHook(useRoute);

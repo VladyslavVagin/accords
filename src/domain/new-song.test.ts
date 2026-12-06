@@ -69,6 +69,19 @@ describe("a new song", () => {
     expect(songFromForm(form({ title: "Ранок - live" }))).toMatchObject({
       path: "Тестовий гурт - Ранок - live.txt",
     });
+    // As the file name has it, without the signs a PC can't take.
+    for (const artist of ["Гурт -", "Гурт -: Інший"]) {
+      expect(songFromForm(form({ artist }))).toMatchObject({ field: "artist" });
+    }
+    expect(songFromForm(form({ artist: "", title: "Гурт -: Ранок" }))).toEqual(
+      expect.objectContaining({ field: "title" }),
+    );
+    expect(songFromForm(form({ artist: "", title: " - Ранок" }))).toMatchObject(
+      { path: "- Ранок.txt" },
+    );
+    expect(songFromForm(form({ artist: " AC/DC  " }))).toMatchObject({
+      path: "ACDC - Ранок.txt",
+    });
   });
 
   it("asks for a key that is a chord", () => {

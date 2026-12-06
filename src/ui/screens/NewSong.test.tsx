@@ -100,7 +100,7 @@ describe("a new song", () => {
     expect(read).toHaveReturnedWith("Write a title.");
     expect(title.getAttribute("aria-invalid")).toBe("true");
     expect(document.activeElement).toBe(title);
-    // Also when the field had the focus already.
+    // An alert, so it is read also when the field has the focus already.
     expect(screen.getByRole("alert").textContent).toBe("Write a title.");
 
     fill("Title", "Ранок");

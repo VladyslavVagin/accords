@@ -75,11 +75,12 @@ export function repository(db: Db) {
     create: (path: string, text: string) =>
       change(db, async (store) => {
         const name = path.toLowerCase();
-        const same = (await store.getAll()).filter(
-          (song) => song.path.toLowerCase() === name,
+        const paths = (await store.getAllKeys()).filter(
+          (key) => key.toLowerCase() === name,
         );
-        if (same.some((song) => song.state !== "deleted")) return undefined;
-        const old = same.find((song) => song.path === path);
+        const same = await Promise.all(paths.map((key) => store.get(key)));
+        if (same.some((song) => song?.state !== "deleted")) return undefined;
+        const old = same.find((song) => song?.path === path);
         const blank: LocalSong = {
           path,
           baseSha: null,

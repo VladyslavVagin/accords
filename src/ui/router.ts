@@ -70,9 +70,11 @@ function subscribe(listener: () => void) {
 // replace takes the open screen's place, for one that is gone.
 export function go(route: Route, { replace = false } = {}) {
   if (location.hash === routeHref(route) || !mayLeave()) return;
-  // A place taken keeps its mark: Back from a screen opened by its address stays in the app.
-  if (replace) history.replaceState(history.state, "", routeHref(route));
-  else history.pushState({ accords: true }, "", routeHref(route));
+  // A place taken keeps the app's mark only: Back from a screen opened by its address stays in the
+  // app, and Next follows an address change whose state is not its own.
+  const entry = replace && !history.state?.accords ? null : { accords: true };
+  if (replace) history.replaceState(entry, "", routeHref(route));
+  else history.pushState(entry, "", routeHref(route));
   changed();
 }
 
