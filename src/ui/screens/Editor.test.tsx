@@ -127,6 +127,14 @@ describe("the editor", () => {
     await waitFor(() => expect(again.save).toHaveBeenCalledOnce());
   });
 
+  it("reads the song from the songs opened again when the first read never ended", async () => {
+    const songs = repository(TEXT);
+    songs.get.mockReturnValue(new Promise(() => {}));
+    const { reopen } = open(songs);
+    reopen(repository(TEXT));
+    expect(await field()).toHaveProperty("value", TEXT);
+  });
+
   it("does not go back from where the user went while it saved", async () => {
     const songs = repository(TEXT);
     let saved: (song: LocalSong) => void = () => {};
