@@ -2,7 +2,7 @@ import "client-only";
 import MiniSearch, { type SearchResult } from "minisearch";
 import { sungLines } from "@/domain/chords";
 import { readMeta } from "@/domain/meta";
-import { foldForSearch, words } from "@/domain/search-text";
+import { foldForSearch, oneTypo, words } from "@/domain/search-text";
 import { parseSongPath } from "@/domain/song-name";
 import type { LocalSong } from "./db";
 
@@ -56,23 +56,26 @@ const rank = ({ terms, queryTerms, match }: SearchResult) =>
     FIELDS.length,
   );
 
+// A typo is forgiven from 5 letters: a shorter word with one would match too many others,
+// тихо would find лихо.
+const forgiving = (word: string) => word.length > 4;
+
 // The first line with every word typed, else the one with the most. A word typed is in a line
-// with a word starting with it; the words typed found only through a typo count as many as the
-// different typo words a line has.
+// with one of the lyric words it found: those starting with it, else those one typo away.
 function matchedLine(doc: Doc, terms: string[], typed: string[]) {
-  const typos = new Set(terms.filter((term) => !sure(term, typed)));
-  const known = typed.filter((word) =>
-    terms.some((term) => term.startsWith(word)),
-  );
-  const unsure = Math.min(typed.length - known.length, typos.size);
+  const found = typed.map((word) => {
+    const own = terms.filter((term) => term.startsWith(word));
+    if (own.length || !forgiving(word)) return own;
+    return terms.filter((term) => oneTypo(word, term));
+  });
   let best = -1;
   let most = 0;
-  for (const [i, own] of doc.lineWords.entries()) {
-    const found =
-      known.filter((word) => own.some((term) => term.startsWith(word))).length +
-      Math.min(unsure, new Set(own.filter((term) => typos.has(term))).size);
-    if (found > most) [best, most] = [i, found];
-    if (most === known.length + unsure) break;
+  for (const [i, line] of doc.lineWords.entries()) {
+    const count = found.filter((own) =>
+      own.some((term) => line.includes(term)),
+    ).length;
+    if (count > most) [best, most] = [i, count];
+    if (most === found.length) break;
   }
   return best < 0 ? null : doc.lines[best]!.trim();
 }
@@ -88,9 +91,7 @@ export function searchIndex() {
     searchOptions: {
       boost: { title: 3, artist: 2, tags: 2 },
       prefix: true,
-      // One typo, from 5 letters: a shorter word with a typo would match too many others,
-      // тихо would find лихо.
-      fuzzy: (term) => term.length > 4 && 1,
+      fuzzy: (term) => forgiving(term) && 1,
       combineWith: "AND",
     },
   });

@@ -1,8 +1,8 @@
-import { memo, useMemo, useRef } from "react";
+import { memo, useRef } from "react";
 import type { LocalSong } from "@/client/db";
 import type { Hit } from "@/client/search-index";
 import type { SyncResult } from "@/client/sync-engine";
-import { arrange, type Group, type Sort } from "@/domain/library";
+import { arrange, type Sort } from "@/domain/library";
 import { marks } from "@/domain/search-text";
 import { parseSongPath } from "@/domain/song-name";
 import { Link } from "../components/Link";
@@ -98,10 +98,10 @@ const Hits = memo(function Hits({ hits }: { hits: Hit[] }) {
   );
 });
 
-type GroupsProps = { groups: Group<LocalSong>[]; sort: Sort };
+type GroupsProps = { songs: LocalSong[]; sort: Sort; recent: string[] };
 
-const Groups = memo(function Groups({ groups, sort }: GroupsProps) {
-  return groups.map(({ label, songs }) => (
+const Groups = memo(function Groups({ songs, sort, recent }: GroupsProps) {
+  return arrange(songs, sort, recent).map(({ label, songs }) => (
     <section key={label}>
       {(label || sort === "artist") && (
         <h2 className={styles.group}>{label || "No artist"}</h2>
@@ -122,10 +122,6 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
   const box = useRef<HTMLInputElement>(null);
   const { sort, recent } = usePrefs();
   const hits = useSearch(songs, query);
-  const groups = useMemo(
-    () => arrange(songs, sort, recent),
-    [songs, sort, recent],
-  );
   const unsent = songs.filter(waiting).length;
   const conflicts = songs.filter((song) => song.state === "conflict").length;
   const sync = [
@@ -203,7 +199,7 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
       {hits ? (
         hits.length > 0 && <Hits hits={hits} />
       ) : (
-        <Groups groups={groups} sort={sort} />
+        <Groups songs={songs} sort={sort} recent={recent} />
       )}
     </section>
   );

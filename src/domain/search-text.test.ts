@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { foldForSearch, marks, words } from "./search-text";
+import { foldForSearch, marks, oneTypo, words } from "./search-text";
 
 const STRESS = String.fromCharCode(0x301);
 const BREVE = String.fromCharCode(0x306);
@@ -25,6 +25,17 @@ describe("search text", () => {
     expect(foldForSearch("пам`ять пам´ять пам‘ять")).toBe(
       "память память память",
     );
+  });
+
+  it("tells the words one typo apart: a letter added, dropped or changed", () => {
+    expect(oneTypo("sweat", "sweet")).toBe(true);
+    expect(oneTypo("lovly", "lovely")).toBe(true);
+    expect(oneTypo("lovely", "lovly")).toBe(true);
+    expect(oneTypo("aa", "aaa")).toBe(true);
+    expect(oneTypo("сонце", "сонце")).toBe(true);
+    expect(oneTypo("ab", "ba")).toBe(false);
+    expect(oneTypo("sweat", "sweets")).toBe(false);
+    expect(oneTypo("abc", "abcde")).toBe(false);
   });
 
   it("splits a folded text into words at spaces, punctuation and symbols", () => {

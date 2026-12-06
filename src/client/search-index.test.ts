@@ -121,12 +121,18 @@ describe("song search", () => {
     expect(search(sweet, "amazing swe")![0]!.line).toBe("Amazing, how sweet");
     // Two words typed with a typo need two words found through one.
     const typos = [
-      song("Song.txt", "sweet, so sweet\nlovely day\nsweet and lovely\n"),
+      song("Song.txt", "swear, sweet\nlovely day\nsweet and lovely\n"),
     ];
     expect(search(typos, "sweat lovly")![0]!.line).toBe("sweet and lovely");
     // And one word typed with a typo counts once, however many words it found in a line.
     const near = [song("Song.txt", "swear and sweet\namazing sweet\n")];
     expect(search(near, "amazing sweat")![0]!.line).toBe("amazing sweet");
+    // A word typed found only in the name leaves the line to the others.
+    const named = [song("Ранок.txt", "Сонця нема\nСонце сходить\n")];
+    expect(search(named, "ранок сонце")![0]!.line).toBe("Сонце сходить");
+    // A short word is never found through a typo: ніч takes no lyric word from ніж.
+    const short = [song("Ніч.txt", "ніжний\nніж\n")];
+    expect(search(short, "ніч ніж")![0]!.line).toBe("ніжний");
   });
 
   it("gives no lyric line when only the name matched", () => {

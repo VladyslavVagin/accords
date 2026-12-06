@@ -187,11 +187,17 @@ describe("Library", () => {
     // The box shows the letter at once; the list renders only with the songs found for it.
     it("renders the songs found once per letter typed", () => {
       render(<Searchable songs={list} status="synced" />);
+      // The title, artist and lyric line of the one song found, each time.
+      marked.mockClear();
       type("ра");
+      expect(marked).toHaveBeenCalledTimes(3);
       marked.mockClear();
       type("ран");
-      // The title, artist and lyric line of the one song found.
       expect(marked).toHaveBeenCalledTimes(3);
+      // A space or a capital finds the same songs, so the list stays.
+      marked.mockClear();
+      type("Ран ");
+      expect(marked).not.toHaveBeenCalled();
     });
 
     it("keeps the badges in the results", () => {

@@ -41,3 +41,18 @@ export function marks(text: string, found: readonly string[]): Mark[] {
   add(text.slice(end), false);
   return pieces;
 }
+
+// Whether two words differ by one letter added, dropped or changed at most.
+export function oneTypo(a: string, b: string) {
+  let start = 0;
+  while (start < a.length && a[start] === b[start]) start++;
+  let end = 0;
+  while (
+    end < a.length - start &&
+    end < b.length - start &&
+    a.at(-1 - end) === b.at(-1 - end)
+  ) {
+    end++;
+  }
+  return a.length - start - end <= 1 && b.length - start - end <= 1;
+}

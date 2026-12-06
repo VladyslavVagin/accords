@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useMemo } from "react";
 import type { LocalSong } from "@/client/db";
 import { searchIndex } from "@/client/search-index";
+import { foldForSearch, words } from "@/domain/search-text";
 
 // One index for the app, kept while screens come and go. A search brings it up to date with
 // the songs it is given, so a render React throws away does no harm.
@@ -22,5 +23,7 @@ export function useSearch(songs: LocalSong[], query: string) {
     timer = setTimeout(slice);
     return () => clearTimeout(timer);
   }, [songs]);
-  return useMemo(() => index.search(songs, deferred), [songs, deferred]);
+  // The words typed, so a space or a capital more finds the same songs without searching again.
+  const text = words(foldForSearch(deferred)).join(" ");
+  return useMemo(() => index.search(songs, text), [songs, text]);
 }
