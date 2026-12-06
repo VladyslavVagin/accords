@@ -367,11 +367,17 @@ describe("the frame", () => {
     vi.mocked(openDb).mockRejectedValueOnce(
       new DOMException("Connection lost", "UnknownError"),
     );
+    const unlistens = vi.spyOn(window, "removeEventListener");
     // fake-indexeddb types it with the class where it means a connection.
     forceCloseDatabase(unwrap(opened) as never);
     await screen.findByRole("button", { name: "Reload" });
     expect(screen.getByText(/Ранок настав/)).toBeDefined();
     expect(screen.queryByText(/cannot keep songs/)).toBeNull();
+    // The app stops listening in an effect, which can run a moment after the toast shows.
+    await waitFor(() =>
+      expect(unlistens).toHaveBeenCalledWith("online", expect.any(Function)),
+    );
+    unlistens.mockRestore();
     act(() => window.dispatchEvent(new Event("online")));
     expect(sync).toHaveBeenCalledOnce();
   });

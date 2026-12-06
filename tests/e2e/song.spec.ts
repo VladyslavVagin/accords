@@ -71,7 +71,7 @@ async function growsAsWide(page: Page) {
 test("keeps the song as wide when it grows taller than the screen", async ({
   page,
 }) => {
-  // The page itself never scrolls here, so it keeps no room: the app reaches the window's edge.
+  // Two panes leave the page no room to keep, and a phone's scrollbars take none: the app reaches the edge.
   const right = await page
     .getByRole("main")
     .evaluate((main) => main.getBoundingClientRect().right);

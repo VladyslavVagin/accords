@@ -46,8 +46,8 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
   const play = useRef<HTMLButtonElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const tagsInput = useRef<HTMLInputElement>(null);
-  // The song as the tags field opened with it: what the tags are saved over.
-  const [tagging, setTagging] = useState<LocalSong>();
+  const [editingTags, setEditingTags] = useState(false);
+  const [savingTags, setSavingTags] = useState(false);
   const [fitSize, setFitSize] = useState(Infinity);
   const toast = useToast();
   const prefs = usePrefs();
@@ -74,9 +74,11 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
   usePinchZoom(sheet, size, setTextSize);
   useEffect(() => keepScreenOn(), []);
 
+  // The tags field shows the tags it saves over, so it starts again when they change under it.
+  const tags = song ? readMeta(song.text).meta.tags.join(", ") : "";
   useEffect(() => {
-    if (tagging) tagsInput.current?.focus();
-  }, [tagging]);
+    if (editingTags) tagsInput.current?.focus();
+  }, [editingTags, tags]);
 
   useEffect(() => {
     let current = true;
@@ -106,21 +108,22 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
   const favorite = prefs.favorites.includes(path);
 
   const closeTags = () => {
-    setTagging(undefined);
+    setEditingTags(false);
     more.current?.focus();
   };
 
   // A change made here that this screen has not shown (another tab) is never saved over.
   // A version pulled since seen is not either: the upload ends in a conflict.
-  // An open tags field goes on from the song this screen stored or read again.
   const write = async (seen: LocalSong, text: string) => {
     try {
       const saved = await songs.save(path, text, seen);
-      const shown = saved ?? (await songs.get(path));
-      setSong(shown ?? null);
-      setTagging((opened) => opened && shown);
-      if (saved) onChanged?.();
-      else toast("This song changed meanwhile. Nothing was saved.");
+      if (saved) {
+        setSong(saved);
+        onChanged?.();
+      } else {
+        toast("This song changed meanwhile. Nothing was saved.");
+        setSong((await songs.get(path)) ?? null);
+      }
       return saved;
     } catch (error) {
       console.error(error);
@@ -132,10 +135,14 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
       updatePrefs((prefs) => setSongPrefs(prefs, path, { transpose: 0 }));
     }
   };
-  const saveTags = async (opened: LocalSong) => {
-    if (await write(opened, withTags(opened.text, tagsInput.current!.value))) {
+  const saveTags = async (current: LocalSong) => {
+    setSavingTags(true);
+    if (
+      await write(current, withTags(current.text, tagsInput.current!.value))
+    ) {
       closeTags();
     }
+    setSavingTags(false);
   };
 
   return (
@@ -183,29 +190,30 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
                   disabled: !transpose,
                   run: () => void saveKey(song),
                 },
-                { label: "Edit tags", run: () => setTagging(song) },
+                { label: "Edit tags", run: () => setEditingTags(true) },
               ]}
             />
           )}
         </div>
         {artist && <p className={styles.artist}>{artist}</p>}
-        {song && tagging ? (
+        {song && editingTags ? (
           <form
             className={styles.tags}
             onSubmit={(event) => {
               event.preventDefault();
-              void saveTags(tagging);
+              if (!savingTags) void saveTags(song);
             }}
           >
             <label>
               Tags
               <input
+                key={tags}
                 ref={tagsInput}
                 onKeyDown={(event) => {
                   if (event.key === "Escape") closeTags();
                 }}
                 autoCapitalize="none"
-                defaultValue={readMeta(tagging.text).meta.tags.join(", ")}
+                defaultValue={tags}
               />
             </label>
             <button>Save</button>

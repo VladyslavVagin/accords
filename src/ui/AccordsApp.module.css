@@ -11,22 +11,20 @@
   margin: 0 auto calc(-1 * env(safe-area-inset-bottom));
 }
 
-/* One screen scrolls the page, which keeps the room of a scrollbar that takes room whether it shows or not,
-   so the song never narrows as it grows. */
-:global(html):has(.one) {
-  scrollbar-gutter: stable;
-}
-
 .two {
   display: grid;
   grid-template-columns: 360px minmax(0, 1fr);
   height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 
-/* Two panes scroll each on its own, and so each keeps that room. */
+/* Two panes scroll each on its own, so each keeps the room of its scrollbar, and the page keeps none. */
 .two > * {
   overflow-y: auto;
   scrollbar-gutter: stable;
+}
+
+:global(html):has(.two) {
+  scrollbar-gutter: auto;
 }
 
 .two > :first-child {

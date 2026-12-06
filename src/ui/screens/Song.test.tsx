@@ -353,14 +353,10 @@ describe("Song", () => {
     await screen.findByText(/This song changed meanwhile/);
     await screen.findByText("Новий рядок");
     expect(onChanged).not.toHaveBeenCalled();
-    // The field stays, now over the song as it is.
-    fireEvent.click(button("Save"));
-    await vi.waitFor(() =>
-      expect(songs.save).toHaveBeenLastCalledWith(
-        PATH,
-        "Tags: ukrainian, new\n\nG\nНовий рядок\n",
-        stored("Tags: old\n\nG\nНовий рядок\n"),
-      ),
+    // The field stays, now with the tags it saves over.
+    expect(screen.getByRole("textbox", { name: "Tags" })).toHaveProperty(
+      "value",
+      "old",
     );
   });
 
@@ -400,25 +396,44 @@ describe("Song", () => {
     expect(screen.queryByRole("textbox", { name: "Tags" })).toBeNull();
   });
 
-  it("saves the tags over the song as the field opened with it, so a newer one pulled meanwhile ends in a conflict", async () => {
+  it("shows the tags a sync pulled meanwhile, and keeps what was typed while they stay", async () => {
     const songs = repository(TEXT);
     const { rerender } = render(<Song songs={songs} path={PATH} syncs={0} />);
     await screen.findByText(/Key Am/);
     choose("Edit tags");
-    songs.get.mockResolvedValue(stored("Tags: old\n\nG\nНовий рядок\n"));
+    const field = () => screen.getByRole("textbox", { name: "Tags" });
+    fireEvent.change(field(), { target: { value: "christmas" } });
+    songs.get.mockResolvedValue(stored(TEXT.replace("тихо", "новий")));
     rerender(<Song songs={songs} path={PATH} syncs={1} />);
+    await screen.findByText("Ранок новий");
+    expect(field()).toHaveProperty("value", "christmas");
+
+    songs.get.mockResolvedValue(stored("Tags: old\n\nG\nНовий рядок\n"));
+    rerender(<Song songs={songs} path={PATH} syncs={2} />);
     await screen.findByText("Новий рядок");
-    fireEvent.change(screen.getByRole("textbox", { name: "Tags" }), {
-      target: { value: "ukrainian" },
-    });
+    expect(field()).toHaveProperty("value", "old");
+    fireEvent.change(field(), { target: { value: "old, christmas" } });
     fireEvent.click(button("Save"));
     await vi.waitFor(() =>
       expect(songs.save).toHaveBeenCalledWith(
         PATH,
-        TEXT.replace("ukrainian, new", "ukrainian"),
-        stored(TEXT),
+        "Tags: old, christmas\n\nG\nНовий рядок\n",
+        stored("Tags: old\n\nG\nНовий рядок\n"),
       ),
     );
+  });
+
+  it("stores the tags once when Save is pressed twice", async () => {
+    const songs = repository(TEXT);
+    render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    fireEvent.click(button("Save"));
+    fireEvent.click(button("Save"));
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: "Tags" })).toBeNull(),
+    );
+    expect(songs.save).toHaveBeenCalledOnce();
   });
 
   it("says so when the song cannot be stored", async () => {
