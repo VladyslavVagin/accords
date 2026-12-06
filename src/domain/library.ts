@@ -42,7 +42,6 @@ export function arrange<T extends { path: string }>(
   const named = songs
     .map((song) => ({ ...song, ...parseSongPath(song.path) }))
     .sort((a, b) => byName(a.title, b.title) || compare(a.artist, b.artist));
-  if (sort === "artist") named.sort((a, b) => byName(a.artist, b.artist));
   if (sort === "recent") {
     const order = (path: string) => rank.get(path) ?? recent.length;
     named.sort((a, b) => order(a.path) - order(b.path));
