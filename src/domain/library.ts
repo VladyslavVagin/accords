@@ -6,9 +6,11 @@ export type Group<T> = { label: string; songs: (T & SongName)[] };
 // A fixed language keeps the order the same on every phone: Latin, then Cyrillic.
 const compare = new Intl.Collator("en", { sensitivity: "base", numeric: true })
   .compare;
-// Headings keep letters with marks apart (Ї after І, Ґ after Г), which compare ignores.
-const compareLabels = new Intl.Collator("en", { sensitivity: "accent" })
-  .compare;
+// Keeps letters with marks apart (Ї after І, Ґ after Г), which compare ignores.
+const compareLabels = new Intl.Collator("en", {
+  sensitivity: "accent",
+  numeric: true,
+}).compare;
 
 const letter = (title: string) => {
   const first = title.charAt(0).toUpperCase();
@@ -33,7 +35,12 @@ export function arrange<T extends { path: string }>(
   const rank = new Map(recent.map((path, i) => [path, i]));
   const named = songs
     .map((song) => ({ ...song, ...parseSongPath(song.path) }))
-    .sort((a, b) => compare(a.title, b.title) || compare(a.artist, b.artist));
+    .sort(
+      (a, b) =>
+        compareLabels(letter(a.title), letter(b.title)) ||
+        compare(a.title, b.title) ||
+        compare(a.artist, b.artist),
+    );
   if (sort === "artist") named.sort((a, b) => compare(a.artist, b.artist));
   if (sort === "recent") {
     const order = (path: string) => rank.get(path) ?? recent.length;

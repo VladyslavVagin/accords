@@ -74,6 +74,32 @@ describe("arrange", () => {
     ]);
   });
 
+  it("keeps that letter order in the views without letter headings", () => {
+    const paths = ["Гурт - Їде.txt", "Гурт - Іней.txt"];
+    const order = (sort: "artist" | "recent") =>
+      arrange(
+        paths.map((path) => ({ path })),
+        sort,
+        [],
+      ).flatMap((group) => group.songs.map((song) => song.title));
+    expect(order("artist")).toEqual(["Іней", "Їде"]);
+    expect(order("recent")).toEqual(["Іней", "Їде"]);
+  });
+
+  it("orders artists by the value of their numbers", () => {
+    const paths = ["10 Years - A.txt", "Abba - B.txt", "2 Cellos - C.txt"];
+    const groups = arrange(
+      paths.map((path) => ({ path })),
+      "artist",
+      [],
+    );
+    expect(groups.map((group) => group.label)).toEqual([
+      "2 Cellos",
+      "10 Years",
+      "Abba",
+    ]);
+  });
+
   it("groups a title starting with a small letter under the capital", () => {
     const [group] = arrange([{ path: "ой.txt" }], "title", []);
     expect(group!.label).toBe("О");
