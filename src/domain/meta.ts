@@ -61,12 +61,17 @@ export function playedKey(text: string, steps: number): string | null {
   return key && transposeChord(key, steps, detectNotation(body));
 }
 
+// In H notation a bare B is B flat. With no H left the saved file would read it as B,
+// so then it is written in the other notation.
 export function transposeSong(text: string, steps: number): string {
   const { meta, body } = readMeta(text);
-  const key = meta.key && transposeChord(meta.key, steps, detectNotation(body));
+  const from = detectNotation(body);
+  const keepsH = detectNotation(transposeText(body, steps)).hMode;
+  const to = keepsH ? from : { ...from, hMode: false };
+  const key = meta.key && transposeChord(meta.key, steps, from, to);
   return writeMeta({
     meta: { ...meta, key },
-    body: transposeText(body, steps),
+    body: transposeText(body, steps, to),
   });
 }
 

@@ -19,17 +19,16 @@ const choose = async (page: Page, item: string) => {
 test("fits the song to the width until the text size is set by hand", async ({
   page,
 }) => {
-  await openNewSong(
-    page,
-    "Fit",
-    "G          D\nShort lines sing well,\nEm         C\nfit them to the width.\n",
-  );
+  // 19 letters on a phone, 59 on a desktop: each fits somewhere between 18 and 36 px.
+  const words = page.viewportSize()!.width > 1000 ? 12 : 4;
+  const line = Array(words).fill("sing").join(" ");
+  await openNewSong(page, "Fit", `G         D\n${line}\n`);
   const song = page.getByRole("region", { name: /Fit/ });
   const size = () =>
     song.evaluate((screen) =>
       parseFloat(getComputedStyle(screen).getPropertyValue("--text-size")),
     );
-  await expect(song.getByText("Short lines sing well,")).toBeVisible();
+  await expect(song.getByText(line)).toBeVisible();
   expect(await size()).toBe(18);
 
   await page.getByRole("button", { name: "More" }).click();
@@ -37,10 +36,9 @@ test("fits the song to the width until the text size is set by hand", async ({
   await page.getByRole("button", { name: "Fit to width" }).click();
   await expect.poll(size).toBeGreaterThan(18);
   const fitted = await size();
+  expect(fitted).toBeLessThan(36);
   // The widest line is still one row.
-  await expect(
-    song.getByText("Short lines sing well,", { exact: true }),
-  ).toBeVisible();
+  await expect(song.getByText(line, { exact: true })).toBeVisible();
   await page.reload();
   await expect.poll(size).toBe(fitted);
 

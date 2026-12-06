@@ -46,7 +46,8 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
   const play = useRef<HTMLButtonElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const tagsInput = useRef<HTMLInputElement>(null);
-  const [tagging, setTagging] = useState(false);
+  // The song as the tags field opened with it: what the tags are saved over.
+  const [tagging, setTagging] = useState<LocalSong>();
   const [fitSize, setFitSize] = useState(Infinity);
   const toast = useToast();
   const prefs = usePrefs();
@@ -105,33 +106,37 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
   const favorite = prefs.favorites.includes(path);
 
   const closeTags = () => {
-    setTagging(false);
+    setTagging(undefined);
     more.current?.focus();
   };
 
   // A change made here that this screen has not shown (another tab) is never saved over.
-  const write = async (current: LocalSong, text: string) => {
-    const saved = await songs.save(path, text, current);
-    if (!saved) {
-      toast("This song changed meanwhile. Nothing was saved.");
-      setSong((await songs.get(path)) ?? null);
-      return false;
+  // A version pulled since seen is not either: the upload ends in a conflict.
+  const write = async (seen: LocalSong, text: string) => {
+    try {
+      const saved = await songs.save(path, text, seen);
+      if (saved) {
+        setSong(saved);
+        onChanged?.();
+      } else {
+        toast("This song changed meanwhile. Nothing was saved.");
+        setSong((await songs.get(path)) ?? null);
+      }
+      return saved;
+    } catch (error) {
+      console.error(error);
+      toast("This song could not be saved.");
     }
-    setSong(saved);
-    onChanged?.();
-    return true;
   };
   const saveKey = async (current: LocalSong) => {
     if (await write(current, transposeSong(current.text, transpose))) {
       updatePrefs((prefs) => setSongPrefs(prefs, path, { transpose: 0 }));
     }
   };
-  const saveTags = async (current: LocalSong) => {
-    if (
-      await write(current, withTags(current.text, tagsInput.current!.value))
-    ) {
-      closeTags();
-    }
+  const saveTags = (opened: LocalSong) => {
+    const typed = tagsInput.current!.value;
+    closeTags();
+    void write(opened, withTags(opened.text, typed));
   };
 
   return (
@@ -179,41 +184,43 @@ export function Song({ songs, path, syncs, onBack, onChanged }: Props) {
                   disabled: !transpose,
                   run: () => void saveKey(song),
                 },
-                { label: "Edit tags", run: () => setTagging(true) },
+                { label: "Edit tags", run: () => setTagging(song) },
               ]}
             />
           )}
         </div>
         {artist && <p className={styles.artist}>{artist}</p>}
-        {song &&
-          (tagging ? (
-            <form
-              className={styles.tags}
-              onSubmit={(event) => {
-                event.preventDefault();
-                void saveTags(song);
-              }}
-            >
-              <label>
-                Tags
-                <input
-                  ref={tagsInput}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") closeTags();
-                  }}
-                  defaultValue={readMeta(song.text).meta.tags.join(", ")}
-                />
-              </label>
-              <button>Save</button>
-              <button type="button" onClick={closeTags}>
-                Cancel
-              </button>
-            </form>
-          ) : (
+        {tagging ? (
+          <form
+            className={styles.tags}
+            onSubmit={(event) => {
+              event.preventDefault();
+              saveTags(tagging);
+            }}
+          >
+            <label>
+              Tags
+              <input
+                ref={tagsInput}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") closeTags();
+                }}
+                autoCapitalize="none"
+                defaultValue={readMeta(tagging.text).meta.tags.join(", ")}
+              />
+            </label>
+            <button>Save</button>
+            <button type="button" onClick={closeTags}>
+              Cancel
+            </button>
+          </form>
+        ) : (
+          song && (
             <p className={styles.info} aria-live="polite">
               {info(song.text, transpose)}
             </p>
-          ))}
+          )
+        )}
       </header>
       {song === null && (
         <p className={styles.note}>This song is not on this device.</p>

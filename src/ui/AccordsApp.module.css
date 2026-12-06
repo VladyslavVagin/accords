@@ -17,8 +17,10 @@
   height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 
+/* Like the page, a pane keeps the room of its scrollbar. */
 .two > * {
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .two > :first-child {

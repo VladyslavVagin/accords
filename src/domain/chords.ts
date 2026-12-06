@@ -142,10 +142,12 @@ export function detectNotation(text: string): Notation {
   return { hMode, useFlats: flats > sharps };
 }
 
+// Read in one notation, written in another: the same one unless told.
 export function transposeChord(
   chord: string,
   steps: number,
   notation: Notation,
+  to = notation,
 ): string {
   const match = CHORD.exec(chord);
   if (!match || !steps) return chord;
@@ -155,9 +157,9 @@ export function transposeChord(
     if (sign === "#") step++;
     if (sign === "b") step--;
     step = (((step + steps) % 12) + 12) % 12;
-    if (notation.hMode && step === 11) return "H";
-    if (notation.hMode && step === 10) return "B";
-    return (notation.useFlats ? FLAT_NAMES : SHARP_NAMES)[step];
+    if (to.hMode && step === 11) return "H";
+    if (to.hMode && step === 10) return "B";
+    return (to.useFlats ? FLAT_NAMES : SHARP_NAMES)[step];
   };
   const slash = bass ? `/${note(bass, bassAccidental)}` : "";
   return note(root, accidental) + quality + slash;
@@ -167,6 +169,7 @@ export function transposeLine(
   line: string,
   steps: number,
   notation: Notation,
+  to = notation,
 ): string {
   if (!steps) return line;
   const info = analyzeLine(line);
@@ -176,7 +179,9 @@ export function transposeLine(
       start: token.start,
       text: token.parts
         .map((part) =>
-          part.chord ? transposeChord(part.text, steps, notation) : part.text,
+          part.chord
+            ? transposeChord(part.text, steps, notation, to)
+            : part.text,
         )
         .join(""),
     })),
@@ -200,11 +205,15 @@ export function expandTabs(line: string): string {
   return out;
 }
 
-export function transposeText(text: string, steps: number): string {
+export function transposeText(
+  text: string,
+  steps: number,
+  to?: Notation,
+): string {
   if (!steps) return text;
   const notation = detectNotation(text);
   return splitLines(text)
-    .map((line) => transposeLine(expandTabs(line), steps, notation))
+    .map((line) => transposeLine(expandTabs(line), steps, notation, to))
     .join("\n");
 }
 

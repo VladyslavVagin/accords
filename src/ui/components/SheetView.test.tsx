@@ -94,5 +94,8 @@ describe("SheetView", () => {
     expect(onFit).toHaveBeenLastCalledWith(19);
     resize(600);
     expect(onFit).toHaveBeenLastCalledWith(38);
+    // Just over 19 px, less the room for letters a browser rounds up.
+    resize(296.5);
+    expect(onFit).toHaveBeenLastCalledWith(18.5);
   });
 });

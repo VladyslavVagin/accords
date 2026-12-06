@@ -76,6 +76,7 @@ describe("Song", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     for (const name of ["scrollHeight", "clientHeight", "scrollTop"]) {
       Reflect.deleteProperty(document.scrollingElement!, name);
     }
@@ -352,5 +353,41 @@ describe("Song", () => {
     await screen.findByText(/This song changed meanwhile/);
     await screen.findByText("Новий рядок");
     expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it("saves the tags over the song as the field opened with it, so a newer one pulled meanwhile ends in a conflict", async () => {
+    const songs = repository(TEXT);
+    const { rerender } = render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    songs.get.mockResolvedValue(stored("Tags: old\n\nG\nНовий рядок\n"));
+    rerender(<Song songs={songs} path={PATH} syncs={1} />);
+    await screen.findByText("Новий рядок");
+    fireEvent.change(screen.getByRole("textbox", { name: "Tags" }), {
+      target: { value: "ukrainian" },
+    });
+    fireEvent.click(button("Save"));
+    await vi.waitFor(() =>
+      expect(songs.save).toHaveBeenCalledWith(
+        PATH,
+        TEXT.replace("ukrainian, new", "ukrainian"),
+        stored(TEXT),
+      ),
+    );
+  });
+
+  it("says so when the song cannot be stored", async () => {
+    const songs = repository(TEXT);
+    songs.save.mockRejectedValue(new Error("QuotaExceededError"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <Toasts>
+        <Song songs={songs} path={PATH} syncs={0} />
+      </Toasts>,
+    );
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    fireEvent.click(button("Save"));
+    await screen.findByText("This song could not be saved.");
   });
 });

@@ -101,6 +101,13 @@ describe("a song saved in the key it is played in", () => {
     ).toBe("Tags: new\nKey: Cm\nCapo: 2\n\nCm  F\nla la\n");
   });
 
+  it("leaves H notation when no H is left, so a bare B is never read as B natural", () => {
+    expect(transposeSong("Key: Em\n\nEm   H7   G    C\nla\n", 3)).toBe(
+      "Key: Gm\n\nGm   D7   A#   D#\nla\n",
+    );
+    expect(transposeSong("A   G#  Hm\nla\n", 2)).toBe("H   B   C#m\nla\n");
+  });
+
   it("gets no Key line when it had none", () => {
     expect(transposeSong("Am\nla\n", -2)).toBe("Gm\nla\n");
   });

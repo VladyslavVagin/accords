@@ -51,6 +51,22 @@ test("changes the key and keeps it after a reload", async ({ page }) => {
   await expect(page.locator("b").first()).toHaveText("A");
 });
 
+test("keeps the song as wide when it grows taller than the screen", async ({
+  page,
+}) => {
+  // A scrollbar that takes room must not narrow the song: Fit to width would follow it round.
+  const song = page.getByRole("region", { name: "Amazing Grace" });
+  const width = () => song.evaluate((screen) => screen.clientWidth);
+  const short = await width();
+  for (let i = 0; i < 9; i++) {
+    await page.getByRole("button", { name: "bigger text" }).click();
+  }
+  await expect
+    .poll(() => song.evaluate((screen) => screen.scrollHeight))
+    .toBeGreaterThan(page.viewportSize()!.height);
+  expect(await width()).toBe(short);
+});
+
 test("makes the text bigger", async ({ page }) => {
   const chord = page.locator("b").first();
   const size = () => chord.evaluate((b) => getComputedStyle(b).fontSize);

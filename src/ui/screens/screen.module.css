@@ -81,7 +81,6 @@
   gap: 8px;
 }
 
-/* 16 px at least, or iOS zooms the page into the field. */
 .tags input {
   flex: 1;
   min-width: 0;
@@ -90,7 +89,6 @@
   border-radius: 8px;
   background: var(--bg);
   color: var(--text);
-  font-size: 1rem;
 }
 
 .tags button {
