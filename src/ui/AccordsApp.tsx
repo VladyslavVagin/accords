@@ -57,8 +57,9 @@ function App() {
   if (!songs) return null;
 
   // The login takes the library's place, so a song open on stage stays in front.
-  const library =
-    result === "login" ? <Login onLoggedIn={run} /> : <Library songs={list} />;
+  // Once the store is closed, logging in cannot sync, and only Reload helps.
+  const login = result === "login" && !closed;
+  const library = login ? <Login onLoggedIn={run} /> : <Library songs={list} />;
   const song = route.screen === "song" && (
     <Song
       key={route.path}
@@ -68,7 +69,7 @@ function App() {
     />
   );
 
-  if (layout === "one" || (result === "login" && !song)) {
+  if (layout === "one" || (login && !song)) {
     return <main className={styles.one}>{song || library}</main>;
   }
   return (

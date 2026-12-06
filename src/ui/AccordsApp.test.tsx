@@ -323,6 +323,18 @@ describe("the frame", () => {
     await screen.findByRole("button", { name: "Reload" });
     expect(screen.getByText(/Ранок настав/)).toBeDefined();
     expect(screen.queryByText(/cannot keep songs/)).toBeNull();
+    act(() => window.dispatchEvent(new Event("online")));
+    expect(sync).toHaveBeenCalledOnce();
+  });
+
+  it("shows the saved songs instead of the login once only a reload can help", async () => {
+    vi.mocked(sync).mockResolvedValue("login");
+    render(<AccordsApp />);
+    await screen.findByLabelText("Password");
+    (await openDB("accords", 2)).close();
+    await screen.findByRole("button", { name: "Reload" });
+    await songLink();
+    expect(screen.queryByLabelText("Password")).toBeNull();
   });
 
   it("says when this browser cannot keep songs", async () => {
