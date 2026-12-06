@@ -331,6 +331,10 @@
 
 .chips button,
 .clear {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   min-height: 44px;
   padding: 4px 14px;
   border: 1px solid var(--field-line);
@@ -338,7 +342,8 @@
   background: var(--bg);
 }
 
-.chips [aria-pressed="true"] {
+.chips [aria-pressed="true"],
+.chips .chosen {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--bg);
@@ -346,7 +351,8 @@
 
 /* High-contrast modes drop the fill, so the system's highlight marks the chips on. */
 @media (forced-colors: active) {
-  .chips [aria-pressed="true"] {
+  .chips [aria-pressed="true"],
+  .chips .chosen {
     forced-color-adjust: none;
     border-color: Highlight;
     background: Highlight;

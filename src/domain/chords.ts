@@ -217,8 +217,13 @@ export function transposeText(
     .join("\n");
 }
 
-export const firstChord = (text: string): string | null =>
-  splitLines(text).flatMap(lineChords)[0] ?? null;
+export function firstChord(text: string): string | null {
+  for (const line of splitLines(text)) {
+    const [chord] = lineChords(line);
+    if (chord) return chord;
+  }
+  return null;
+}
 
 export const lyrics = (text: string) =>
   splitLines(text)

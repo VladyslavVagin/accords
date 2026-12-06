@@ -55,10 +55,11 @@ export function writeMeta({ meta, body }: SongParts): string {
 }
 
 // The key the song is played in: its Key line, or else its first chord, moved by the steps.
+// Reading the notation takes the whole song, so only a moved key does.
 export function playedKey(text: string, steps: number): string | null {
   const { meta, body } = readMeta(text);
   const key = meta.key ?? firstChord(body);
-  return key && transposeChord(key, steps, detectNotation(body));
+  return key && steps ? transposeChord(key, steps, detectNotation(body)) : key;
 }
 
 // In H notation a bare B is B flat. With no H left the saved file would read it as B,

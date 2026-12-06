@@ -337,6 +337,12 @@ section labels are not indexed. No network, no IndexedDB read. The index is buil
 once. The list follows the typing through `useDeferredValue` and is memoized, so the box shows each letter without the
 list rendering again for it.
 
+Filters (`domain/filters.ts`) apply to the songs found, or to every song while the box is empty. A song passes every
+filter set: ★, recent, not uploaded; any of the artists or keys chosen; every tag chosen (capitals ignored). The key is
+the one played on this phone, after the song's own transposition. The artist, tags and key are read from the texts once
+for each new list or change of a song's settings. The Artist, Key and Tags sheets list each value with the songs it
+would leave once the other filters apply; a value chosen stays listed even with none left.
+
 ### 6.5 Chord mode (create / edit)
 
 Lyrics are shown with every letter tappable. Tap → `ChordPicker` → `domain/chord-edit.ts`
@@ -396,6 +402,7 @@ which does not fit the offline cache. The risk is low because song text is alway
 | Open a song (from IndexedDB, rendered)       | ≤ 100 ms                                                                                                                |
 | First full download of 400 songs on 4G       | ≤ 10 s                                                                                                                  |
 | Building the search index for 1,000 songs    | ≤ 600 ms in all, in 10 ms slices (Vitest benchmark); if it takes over a second on the iPhone, move it into a Web Worker |
+| Reading artist, tags and key of 1,000 songs  | ≤ 50 ms (Vitest benchmark)                                                                                              |
 
 ---
 

@@ -1,11 +1,20 @@
-import { memo, type ReactNode, useMemo, useRef } from "react";
+import { memo, type ReactNode, useMemo, useRef, useState } from "react";
 import type { LocalSong } from "@/client/db";
 import type { Hit } from "@/client/search-index";
 import type { SyncResult } from "@/client/sync-engine";
-import { type Filters, filtering, NO_FILTERS, passes } from "@/domain/filters";
+import {
+  type Facet,
+  type Facts,
+  filtering,
+  NO_FILTERS,
+  options,
+  passes,
+  songFacts,
+} from "@/domain/filters";
 import { arrange, type Sort } from "@/domain/library";
 import { marks } from "@/domain/search-text";
 import { parseSongPath } from "@/domain/song-name";
+import { FilterSheet } from "../components/FilterSheet";
 import { Link } from "../components/Link";
 import { updatePrefs, usePrefs } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
@@ -119,7 +128,7 @@ const Groups = memo(function Groups({ songs, sort, recent }: GroupsProps) {
 });
 
 // A screen reader says the name alone, as on the song's own star.
-const CHIPS: [keyof Filters, ReactNode][] = [
+const CHIPS: ["favorites" | "recent" | "unsynced", ReactNode][] = [
   [
     "favorites",
     <>
@@ -130,25 +139,57 @@ const CHIPS: [keyof Filters, ReactNode][] = [
   ["unsynced", "Not uploaded"],
 ];
 
+const PICKERS: Record<Facet, string> = {
+  artists: "Artist",
+  keys: "Key",
+  tags: "Tags",
+};
+
+// The chip tells what is chosen: one by its name, more by their number.
+function picked(facet: Facet, values: string[]) {
+  const label = PICKERS[facet];
+  if (values.length > 1) return `${label}: ${values.length}`;
+  return values[0] ? `${label}: ${values[0]}` : label;
+}
+
+const toggled = (values: string[], value: string) =>
+  values.includes(value)
+    ? values.filter((other) => other !== value)
+    : [...values, value];
+
 export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
   const heading = useScreen();
   const box = useRef<HTMLInputElement>(null);
   const firstChip = useRef<HTMLButtonElement>(null);
-  const { sort, recent, favorites, filters } = usePrefs();
+  const pickers = useRef<Partial<Record<Facet, HTMLButtonElement | null>>>({});
+  const { sort, recent, favorites, filters, songs: settings } = usePrefs();
+  const [sheet, setSheet] = useState<Facet | null>(null);
   const found = useSearch(songs, query);
-  const pass = useMemo(() => {
+  // Read from the texts again only for a new list or a song's settings changed.
+  const read = useMemo(
+    () =>
+      new Map(
+        songs.map((song) => [
+          song.path,
+          songFacts(song.path, song.text, settings[song.path]?.transpose ?? 0),
+        ]),
+      ),
+    [songs, settings],
+  );
+  const factsOf = useMemo(() => {
     const starred = new Set(favorites);
     const opened = new Set(recent);
-    return (song: LocalSong) =>
-      passes(
-        {
-          favorite: starred.has(song.path),
-          recent: opened.has(song.path),
-          unsynced: song.state !== "synced",
-        },
-        filters,
-      );
-  }, [favorites, recent, filters]);
+    return (song: LocalSong): Facts => ({
+      ...read.get(song.path)!,
+      favorite: starred.has(song.path),
+      recent: opened.has(song.path),
+      unsynced: song.state !== "synced",
+    });
+  }, [read, favorites, recent]);
+  const pass = useMemo(
+    () => (song: LocalSong) => passes(factsOf(song), filters),
+    [factsOf, filters],
+  );
   const on = filtering(filters);
   const shown = useMemo(
     () => (on ? songs.filter(pass) : songs),
@@ -160,7 +201,7 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
   );
   // The songs left by the search or the filters; null while all of them show.
   const left = songs.length > 0 ? (hits ?? (on ? shown : null)) : null;
-  const setFilters = (change: Partial<Filters>) =>
+  const setFilters = (change: Partial<typeof filters>) =>
     updatePrefs((prefs) => ({
       ...prefs,
       filters: { ...prefs.filters, ...change },
@@ -234,7 +275,39 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
             {label}
           </button>
         ))}
+        {(Object.keys(PICKERS) as Facet[]).map((facet) => (
+          <button
+            key={facet}
+            ref={(chip) => {
+              pickers.current[facet] = chip;
+            }}
+            aria-haspopup="dialog"
+            className={filters[facet].length ? styles.chosen : undefined}
+            onClick={() => setSheet(facet)}
+          >
+            {picked(facet, filters[facet])}
+          </button>
+        ))}
       </div>
+      {sheet && (
+        <FilterSheet
+          title={PICKERS[sheet]}
+          options={options(
+            (found?.map((hit) => hit.song) ?? songs).map(factsOf),
+            filters,
+            sheet,
+          )}
+          chosen={filters[sheet]}
+          onToggle={(value) =>
+            setFilters({ [sheet]: toggled(filters[sheet], value) })
+          }
+          onClose={() => {
+            setSheet(null);
+            // Safari does not focus a chip tapped, so the browser has none to give it back to.
+            pickers.current[sheet]?.focus();
+          }}
+        />
+      )}
       <div className={styles.tools}>
         <p className={styles.sync} data-testid="sync" aria-live="polite">
           {sync}

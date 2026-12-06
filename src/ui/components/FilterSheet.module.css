@@ -1,0 +1,72 @@
+/* A sheet from the bottom on a phone, a box in the middle on a wider screen. */
+.sheet {
+  width: min(100%, 420px);
+  max-width: 100%;
+  max-height: 80dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px 16px 0 0;
+  background: var(--bg);
+  color: inherit;
+}
+
+.sheet::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+/* The sheet's own padding would take taps meant for closing it. */
+.inside {
+  display: flex;
+  flex-direction: column;
+  max-height: 80dvh;
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+}
+
+.inside h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+
+.inside ul {
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inside label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.inside input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.count {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.none {
+  color: var(--muted);
+}
+
+.done {
+  align-self: flex-end;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 4px 20px;
+}
+
+@media (min-width: 768px) {
+  .sheet {
+    margin: auto;
+    border-radius: 16px;
+  }
+}

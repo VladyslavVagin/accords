@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { type ComponentProps, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSong, SongState } from "@/client/db";
-import { readPrefs, writePrefs } from "@/client/prefs";
+import { readPrefs, setSongPrefs, writePrefs } from "@/client/prefs";
 import { updatePrefs } from "../hooks/usePrefs";
 import { Library } from "./Library";
 
@@ -337,6 +337,103 @@ describe("Library", () => {
       expect(screen.getByText("0 songs")).toBeDefined();
       expect(screen.getByText("No songs yet.")).toBeDefined();
       expect(screen.queryByText("No songs found.")).toBeNull();
+    });
+  });
+
+  describe("artist, key and tags", () => {
+    const chip = (name: string | RegExp) =>
+      screen.getByRole("button", { name });
+    const sheet = () => screen.getByRole("dialog");
+    const choices = () =>
+      within(sheet())
+        .getAllByRole("checkbox")
+        .map((box) => `${box.closest("label")!.textContent}`);
+    const pick = (name: string) =>
+      fireEvent.click(within(sheet()).getByRole("checkbox", { name }));
+    const done = () =>
+      fireEvent.click(within(sheet()).getByRole("button", { name: "Done" }));
+    const texts = [
+      { ...song(MORNING), text: "Key: Am\nTags: ukrainian\n\nAm\nla\n" },
+      { ...song(GRACE), text: "Tags: English, christmas\n\nG\nla\n" },
+      { ...song(AGAIN), text: "C\nla\n" },
+    ];
+
+    it("chooses artists in a sheet, each with its count", () => {
+      render(<Searchable songs={texts} status="synced" />);
+      fireEvent.click(chip("Artist"));
+      expect(sheet().getAttribute("aria-labelledby")).toBeTruthy();
+      expect(within(sheet()).getByRole("heading").textContent).toBe("Artist");
+      expect(choices()).toEqual(["John Newton 2", "Тестовий гурт 1"]);
+      pick("John Newton 2");
+      expect(titles()).toEqual(["Again", "Amazing Grace"]);
+      expect(screen.getByText("2 of 3 songs")).toBeDefined();
+      expect(readPrefs().filters.artists).toEqual(["John Newton"]);
+      done();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(chip("Artist: John Newton").getAttribute("aria-haspopup")).toBe(
+        "dialog",
+      );
+      // Safari does not focus a chip tapped, so the focus would be lost.
+      expect(document.activeElement).toBe(chip("Artist: John Newton"));
+    });
+
+    it("chooses keys as played on this phone, and tags with the songs left", () => {
+      render(<Searchable songs={texts} status="synced" />);
+      // As in the song beside the list.
+      act(() =>
+        updatePrefs((prefs) => setSongPrefs(prefs, GRACE, { transpose: 2 })),
+      );
+      fireEvent.click(chip("Key"));
+      expect(choices()).toEqual(["A 1", "Am 1", "C 1"]);
+      pick("A 1");
+      pick("C 1");
+      done();
+      expect(titles()).toEqual(["Again", "Amazing Grace"]);
+      expect(chip("Key: 2")).toBeDefined();
+
+      fireEvent.click(chip("Tags"));
+      expect(choices()).toEqual(["christmas 1", "english 1"]);
+      pick("english 1");
+      expect(titles()).toEqual(["Amazing Grace"]);
+      expect(readPrefs().filters.tags).toEqual(["english"]);
+    });
+
+    it("counts the songs found, and keeps a choice with none left", () => {
+      writePrefs({
+        ...readPrefs(),
+        filters: { ...readPrefs().filters, artists: ["Тестовий гурт"] },
+      });
+      render(<Searchable songs={texts} status="synced" />);
+      type("newton");
+      fireEvent.click(chip("Artist: Тестовий гурт"));
+      expect(choices()).toEqual(["John Newton 2", "Тестовий гурт 0"]);
+      pick("Тестовий гурт 0");
+      expect(choices()).toEqual(["John Newton 2"]);
+    });
+
+    it("closes the sheet with Escape or a tap beside it", () => {
+      render(<Searchable songs={texts} status="synced" />);
+      fireEvent.click(chip("Tags"));
+      // What the browser does on Escape.
+      act(() => sheet().dispatchEvent(new Event("close")));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      fireEvent.click(chip("Tags"));
+      fireEvent.click(within(sheet()).getByRole("heading"));
+      expect(screen.getByRole("dialog")).toBeDefined();
+      fireEvent.click(sheet());
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("clears them with the other filters", () => {
+      writePrefs({
+        ...readPrefs(),
+        filters: { ...readPrefs().filters, keys: ["Am"], tags: ["ukrainian"] },
+      });
+      render(<Searchable songs={texts} status="synced" />);
+      expect(titles()).toEqual(["Ранок"]);
+      fireEvent.click(chip("Clear filters"));
+      expect(titles()).toEqual(["Again", "Amazing Grace", "Ранок"]);
+      expect(readPrefs().filters).toMatchObject({ keys: [], tags: [] });
     });
   });
 });
