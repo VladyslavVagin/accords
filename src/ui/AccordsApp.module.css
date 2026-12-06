@@ -1,9 +1,14 @@
-/* One screen scrolls the whole page, which runs under the notch. */
+/* One screen scrolls the whole page, which runs under the notch and the home bar:
+   the screen keeps its own end clear of the home bar, so a bar at the bottom can reach the edge. */
 .one {
   --sticky-top: env(safe-area-inset-top);
+  --sticky-bottom: env(safe-area-inset-bottom);
 
+  display: flex;
+  flex-direction: column;
   max-width: 720px;
-  margin: 0 auto;
+  min-height: calc(100dvh - env(safe-area-inset-top));
+  margin: 0 auto calc(-1 * env(safe-area-inset-bottom));
 }
 
 .two {

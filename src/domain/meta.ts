@@ -1,4 +1,4 @@
-import { isChord } from "./chords";
+import { detectNotation, firstChord, isChord, transposeChord } from "./chords";
 
 export type Meta = { tags: string[]; key: string | null; capo: number | null };
 export type SongParts = { meta: Meta; body: string };
@@ -46,4 +46,11 @@ export function writeMeta({ meta, body }: SongParts): string {
     meta.capo ? `Capo: ${meta.capo}\n` : "",
   ];
   return lines.join("") + body;
+}
+
+// The key the song is played in: its Key line, or else its first chord, moved by the steps.
+export function playedKey(text: string, steps: number): string | null {
+  const { meta, body } = readMeta(text);
+  const key = meta.key ?? firstChord(body);
+  return key && transposeChord(key, steps, detectNotation(body));
 }

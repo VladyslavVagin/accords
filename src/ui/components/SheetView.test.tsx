@@ -1,0 +1,84 @@
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SheetView } from "./SheetView";
+
+const SONG = [
+  "Verse 1",
+  "Am                C",
+  "Ранок тихо стука у вікно,",
+  "",
+  "G  Am",
+].join("\n");
+
+const chords = (container: HTMLElement) =>
+  [...container.querySelectorAll("b")].map((chord) => chord.textContent);
+
+// The test DOM has no layout: a sheet of the given width, 10 px a letter.
+// The observer reports only when the test resizes; the first width is measured without it.
+let resized = () => {};
+const letterWidth = (px: number) =>
+  vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockReturnValue({ width: px * 10 } as DOMRect);
+
+function sheetWidth(width: number) {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(measure: () => void) {
+        resized = measure;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const clientWidth = vi.spyOn(HTMLElement.prototype, "clientWidth", "get");
+  clientWidth.mockReturnValue(width);
+  letterWidth(10);
+  return (next: number) => {
+    clientWidth.mockReturnValue(next);
+    act(() => resized());
+  };
+}
+
+describe("SheetView", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("shows each chord over its lyrics, with the chords marked", () => {
+    const { container } = render(<SheetView text={SONG} steps={0} />);
+    expect(chords(container)).toEqual(["Am", "C", "G", "Am"]);
+    expect(screen.getByText("Ранок тихо стука у вікно,")).toBeDefined();
+    expect(screen.getByText("Verse 1")).toBeDefined();
+  });
+
+  it("shows the chords moved by the transpose steps", () => {
+    const { container } = render(<SheetView text={SONG} steps={2} />);
+    expect(chords(container)).toEqual(["Bm", "D", "A", "Bm"]);
+  });
+
+  it("wraps a line that is wider than the sheet, keeping each chord over its word", () => {
+    sheetWidth(160);
+    render(<SheetView text={SONG} steps={0} />);
+    // 16 columns, one kept for the indent of a continued piece.
+    expect(screen.getByText("Ранок тихо")).toBeDefined();
+    expect(screen.getByText("стука у вікно,")).toBeDefined();
+  });
+
+  it("measures again when the sheet changes size", () => {
+    const resize = sheetWidth(160);
+    render(<SheetView text={SONG} steps={0} />);
+    resize(1000);
+    expect(screen.getByText("Ранок тихо стука у вікно,")).toBeDefined();
+  });
+
+  it("measures again on each render, so a new text size never shows wrapped for the old one", () => {
+    sheetWidth(160);
+    const { rerender } = render(<SheetView text={SONG} steps={0} />);
+    letterWidth(5);
+    rerender(<SheetView text={SONG} steps={0} />);
+    expect(screen.getByText("Ранок тихо стука у вікно,")).toBeDefined();
+  });
+});
