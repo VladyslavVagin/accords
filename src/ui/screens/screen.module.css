@@ -303,3 +303,25 @@
 .login button:disabled {
   opacity: 0.6;
 }
+
+/* Each on or off; the ones on are filled. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.chips button {
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 1px solid var(--field-line);
+  border-radius: 22px;
+  background: var(--bg);
+}
+
+.chips [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}

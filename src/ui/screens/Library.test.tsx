@@ -238,4 +238,68 @@ describe("Library", () => {
       expect(document.activeElement === box).toBe(kept);
     });
   });
+
+  describe("filters", () => {
+    const chip = (name: string) => screen.getByRole("button", { name });
+    const pressed = (name: string) => chip(name).getAttribute("aria-pressed");
+
+    it("shows only the favorites, and remembers the choice", () => {
+      writePrefs({ ...readPrefs(), favorites: [GRACE] });
+      render(<Searchable songs={songs} status="synced" />);
+      expect(pressed("★ Favorites")).toBe("false");
+      fireEvent.click(chip("★ Favorites"));
+      expect(titles()).toEqual(["Amazing Grace"]);
+      expect(pressed("★ Favorites")).toBe("true");
+      expect(screen.getByText("1 of 3 songs")).toBeDefined();
+      expect(readPrefs().filters.favorites).toBe(true);
+    });
+
+    it("shows only the songs opened lately, or the ones not uploaded", () => {
+      writePrefs({ ...readPrefs(), recent: [MORNING] });
+      const states = [
+        song(MORNING),
+        song(GRACE, "modified"),
+        song(AGAIN, "conflict"),
+      ];
+      render(<Searchable songs={states} status="synced" />);
+      fireEvent.click(chip("Recent"));
+      expect(titles()).toEqual(["Ранок"]);
+      fireEvent.click(chip("Recent"));
+      fireEvent.click(chip("Not uploaded"));
+      expect(titles()).toEqual(["Again", "Amazing Grace"]);
+    });
+
+    it("keeps the songs found that pass the filters", () => {
+      writePrefs({ ...readPrefs(), favorites: [GRACE] });
+      const texts = [
+        { ...song(MORNING), text: "Ранок тихо\n" },
+        { ...song(GRACE), text: "Amazing grace\n" },
+        song(AGAIN),
+      ];
+      render(<Searchable songs={texts} status="synced" />);
+      fireEvent.click(chip("★ Favorites"));
+      type("ран");
+      expect(screen.getByText("No songs found.")).toBeDefined();
+      expect(screen.getByText("0 of 3 songs")).toBeDefined();
+      type("amazing");
+      expect(titles()).toEqual(["Amazing Grace"]);
+    });
+
+    it("starts with the filters last chosen, and clears them", () => {
+      writePrefs({
+        ...readPrefs(),
+        filters: { ...readPrefs().filters, favorites: true },
+      });
+      render(<Searchable songs={songs} status="synced" />);
+      expect(screen.getByText("No songs found.")).toBeDefined();
+      fireEvent.click(chip("Clear filters"));
+      expect(titles()).toEqual(["Again", "Amazing Grace", "Ранок"]);
+      expect(screen.getByText("3 songs")).toBeDefined();
+      expect(readPrefs().filters.favorites).toBe(false);
+      expect(
+        screen.queryByRole("button", { name: "Clear filters" }),
+      ).toBeNull();
+      expect(document.activeElement).toBe(chip("★ Favorites"));
+    });
+  });
 });

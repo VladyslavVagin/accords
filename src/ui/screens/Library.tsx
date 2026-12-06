@@ -1,7 +1,9 @@
-import { memo, useRef } from "react";
+import { memo, useMemo, useRef } from "react";
 import type { LocalSong } from "@/client/db";
 import type { Hit } from "@/client/search-index";
+import type { Prefs } from "@/client/prefs";
 import type { SyncResult } from "@/client/sync-engine";
+import { type Filters, filtering, NO_FILTERS, passes } from "@/domain/filters";
 import { arrange, type Sort } from "@/domain/library";
 import { marks } from "@/domain/search-text";
 import { parseSongPath } from "@/domain/song-name";
@@ -117,11 +119,48 @@ const Groups = memo(function Groups({ songs, sort, recent }: GroupsProps) {
   ));
 });
 
+const CHIPS: [keyof Filters, string][] = [
+  ["favorites", "★ Favorites"],
+  ["recent", "Recent"],
+  ["unsynced", "Not uploaded"],
+];
+
 export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
   const heading = useScreen();
   const box = useRef<HTMLInputElement>(null);
-  const { sort, recent } = usePrefs();
-  const hits = useSearch(songs, query);
+  const firstChip = useRef<HTMLButtonElement>(null);
+  const { sort, recent, favorites, filters } = usePrefs();
+  const found = useSearch(songs, query);
+  const pass = useMemo(() => {
+    const starred = new Set(favorites);
+    const opened = new Set(recent);
+    return (song: LocalSong) =>
+      passes(
+        {
+          favorite: starred.has(song.path),
+          recent: opened.has(song.path),
+          unsynced: song.state !== "synced",
+        },
+        filters,
+      );
+  }, [favorites, recent, filters]);
+  const shown = useMemo(
+    () => (filtering(filters) ? songs.filter(pass) : songs),
+    [songs, pass, filters],
+  );
+  const hits = useMemo(
+    () => found?.filter((hit) => pass(hit.song)) ?? null,
+    [found, pass],
+  );
+  // The songs left by the search or the filters; null while all of them show.
+  const left = hits ?? (filtering(filters) ? shown : null);
+  const setFilters = (
+    change: (filters: Prefs["filters"]) => Partial<Filters>,
+  ) =>
+    updatePrefs((prefs) => ({
+      ...prefs,
+      filters: { ...prefs.filters, ...change(prefs.filters) },
+    }));
   const unsent = songs.filter(waiting).length;
   const conflicts = songs.filter((song) => song.state === "conflict").length;
   const sync = [
@@ -140,8 +179,8 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
           Songs
         </h1>
         <p className={styles.count} role="status">
-          {hits
-            ? `${hits.length} of ${count(songs.length)}`
+          {left
+            ? `${left.length} of ${count(songs.length)}`
             : count(songs.length)}
         </p>
       </header>
@@ -168,6 +207,29 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
           onChange={(event) => onQuery(event.target.value)}
         />
       </form>
+      <div className={styles.chips} role="group" aria-label="Filters">
+        {CHIPS.map(([name, label], i) => (
+          <button
+            key={name}
+            ref={i === 0 ? firstChip : undefined}
+            aria-pressed={filters[name]}
+            onClick={() => setFilters((now) => ({ [name]: !now[name] }))}
+          >
+            {label}
+          </button>
+        ))}
+        {filtering(filters) && (
+          <button
+            onClick={() => {
+              setFilters(() => NO_FILTERS);
+              // The button goes, so the focus stays in the row.
+              firstChip.current?.focus();
+            }}
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
       <div className={styles.tools}>
         <p className={styles.sync} data-testid="sync" aria-live="polite">
           {sync}
@@ -193,13 +255,13 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
         </label>
       </div>
       {songs.length === 0 && <p className={styles.note}>No songs yet.</p>}
-      {hits?.length === 0 && songs.length > 0 && (
+      {left?.length === 0 && songs.length > 0 && (
         <p className={styles.note}>No songs found.</p>
       )}
       {hits ? (
         hits.length > 0 && <Hits hits={hits} />
       ) : (
-        <Groups songs={songs} sort={sort} recent={recent} />
+        <Groups songs={shown} sort={sort} recent={recent} />
       )}
     </section>
   );
