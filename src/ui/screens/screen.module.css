@@ -1,0 +1,94 @@
+.screen {
+  min-width: 0;
+  padding: 0 16px 24px;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  padding: 12px 0 8px;
+  background: var(--bg);
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.back {
+  margin: 0 0 4px -8px;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+}
+
+.artist {
+  display: block;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.note {
+  color: var(--muted);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list a {
+  display: block;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.sheet {
+  margin: 0;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: var(--text-size);
+  white-space: pre-wrap;
+}
+
+.login {
+  display: grid;
+  gap: 8px;
+  max-width: 320px;
+  margin: 15vh auto 0;
+}
+
+.login h1 {
+  margin: 0 0 16px;
+  text-align: center;
+}
+
+.login input {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.login [role="alert"] {
+  margin: 0;
+  color: var(--chord);
+}
+
+.login button {
+  margin-top: 8px;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.login button:disabled {
+  opacity: 0.6;
+}

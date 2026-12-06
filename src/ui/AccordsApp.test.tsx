@@ -1,0 +1,217 @@
+import "fake-indexeddb/auto";
+import { forceCloseDatabase, IDBFactory } from "fake-indexeddb";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { openDB, unwrap } from "idb";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError, login } from "@/client/api-client";
+import { type Db, type LocalSong, openDb } from "@/client/db";
+import { keepStorage } from "@/client/platform";
+import { readPrefs, writePrefs } from "@/client/prefs";
+import { sync } from "@/client/sync-engine";
+import { AccordsApp } from "./AccordsApp";
+import { routeHref } from "./router";
+
+vi.mock("@/client/sync-engine", async (original) => ({
+  ...(await original()),
+  sync: vi.fn(),
+}));
+vi.mock("@/client/api-client", async (original) => ({
+  ...(await original()),
+  login: vi.fn(),
+}));
+vi.mock("@/client/platform", () => ({ keepStorage: vi.fn() }));
+vi.mock("@/client/db", async (original) => {
+  const db = await original<typeof import("@/client/db")>();
+  return { ...db, openDb: vi.fn(db.openDb) };
+});
+
+const PATH = "Тестовий гурт - Ранок.txt";
+const song: LocalSong = {
+  path: PATH,
+  baseSha: "a".repeat(40),
+  text: "Am\nРанок настав\n",
+  state: "synced",
+  rev: 1,
+  updatedAt: 0,
+};
+
+let db: Db;
+
+function screenWidth(width: number) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: width >= Number(/(\d+)px/.exec(query)![1]),
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+}
+
+beforeEach(async () => {
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  screenWidth(390);
+  history.replaceState(null, "", "/");
+  localStorage.clear();
+  vi.mocked(sync).mockResolvedValue("synced");
+  db = await openDb();
+  await db.put("songs", song);
+  vi.mocked(openDb).mockClear();
+});
+
+afterEach(() => {
+  db.close();
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const songLink = () => screen.findByRole("link", { name: /Ранок/ });
+
+describe("logging in", () => {
+  it("asks for the password when the server wants it, then shows the songs", async () => {
+    await db.delete("songs", PATH);
+    vi.mocked(sync).mockResolvedValueOnce("login");
+    render(<AccordsApp />);
+    fireEvent.change(await screen.findByLabelText("Password"), {
+      target: { value: "secret" },
+    });
+    await db.put("songs", song);
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    await songLink();
+    expect(login).toHaveBeenCalledWith("secret");
+    expect(sync).toHaveBeenCalledTimes(2);
+  });
+
+  it("says why the login failed", async () => {
+    vi.mocked(sync).mockResolvedValue("login");
+    vi.mocked(login).mockRejectedValue(new ApiError(401, "Wrong password."));
+    render(<AccordsApp />);
+    fireEvent.change(await screen.findByLabelText("Password"), {
+      target: { value: "wrong" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Wrong password.",
+    );
+    expect(screen.getByLabelText("Password")).toBeDefined();
+  });
+
+  it("gives the login the whole window on a desktop", async () => {
+    screenWidth(1280);
+    vi.mocked(sync).mockResolvedValue("login");
+    render(<AccordsApp />);
+    await screen.findByLabelText("Password");
+    expect(screen.queryByText("Choose a song.")).toBeNull();
+  });
+
+  it("keeps the open song in front when the login runs out", async () => {
+    vi.mocked(sync).mockResolvedValue("login");
+    history.replaceState(null, "", routeHref({ screen: "song", path: PATH }));
+    render(<AccordsApp />);
+    await screen.findByRole("heading", { name: "Ранок" });
+    await waitFor(() => expect(sync).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await screen.findByLabelText("Password");
+  });
+});
+
+describe("moving between screens", () => {
+  it("opens a song from the library and goes back", async () => {
+    render(<AccordsApp />);
+    fireEvent.click(await songLink());
+    expect(
+      (await screen.findByRole("heading", { name: "Ранок" })).tagName,
+    ).toBe("H1");
+    expect(location.hash).toBe(routeHref({ screen: "song", path: PATH }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await screen.findByRole("heading", { name: "Songs" });
+    expect(screen.queryByRole("heading", { name: "Ранок" })).toBeNull();
+  });
+
+  it("shows the open song again after a refresh", async () => {
+    history.replaceState(null, "", routeHref({ screen: "song", path: PATH }));
+    render(<AccordsApp />);
+    await screen.findByText(/Ранок настав/);
+    expect(screen.getByRole("heading", { name: "Ранок" })).toBeDefined();
+  });
+
+  it("says when the song is not on this device", async () => {
+    history.replaceState(
+      null,
+      "",
+      routeHref({ screen: "song", path: "Нема.txt" }),
+    );
+    render(<AccordsApp />);
+    await screen.findByText("This song is not on this device.");
+  });
+
+  it("shows the library and the song side by side from 1024 px", async () => {
+    screenWidth(1280);
+    render(<AccordsApp />);
+    await screen.findByText("Choose a song.");
+    fireEvent.click(await songLink());
+    await screen.findByRole("heading", { name: "Ранок" });
+    expect(screen.getByRole("heading", { name: "Songs" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  });
+});
+
+describe("the frame", () => {
+  it("uses the theme chosen in the settings", async () => {
+    writePrefs({ ...readPrefs(), theme: "dark" });
+    render(<AccordsApp />);
+    await waitFor(() =>
+      expect(document.documentElement.dataset.theme).toBe("dark"),
+    );
+  });
+
+  it("asks the browser to keep the songs once the first sync worked", async () => {
+    vi.mocked(sync).mockResolvedValueOnce("offline");
+    render(<AccordsApp />);
+    await waitFor(() => expect(sync).toHaveBeenCalledOnce());
+    expect(keepStorage).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event("online"));
+    await waitFor(() => expect(keepStorage).toHaveBeenCalledOnce());
+    window.dispatchEvent(new Event("online"));
+    await waitFor(() => expect(sync).toHaveBeenCalledTimes(3));
+    expect(keepStorage).toHaveBeenCalledOnce();
+  });
+
+  it("keeps showing the songs when a sync fails unexpectedly", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(sync).mockRejectedValue(new Error("broken"));
+    render(<AccordsApp />);
+    await songLink();
+    await waitFor(() => expect(console.error).toHaveBeenCalled());
+  });
+
+  it("offers a reload when a newer version takes over the songs", async () => {
+    render(<AccordsApp />);
+    await songLink();
+    (await openDB("accords", 2)).close();
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toContain(
+        "Accords was updated in another tab.",
+      ),
+    );
+    expect(screen.getByRole("button", { name: "Reload" })).toBeDefined();
+  });
+
+  it("opens the songs again when the browser drops them", async () => {
+    render(<AccordsApp />);
+    await songLink();
+    const opened = await vi.mocked(openDb).mock.results[0]!.value;
+    // fake-indexeddb types it with the class where it means a connection.
+    forceCloseDatabase(unwrap(opened) as never);
+    await waitFor(() => expect(openDb).toHaveBeenCalledTimes(2));
+    fireEvent.click(await songLink());
+    await screen.findByText(/Ранок настав/);
+  });
+
+  it("says when this browser cannot keep songs", async () => {
+    vi.mocked(openDb).mockRejectedValueOnce(new Error("blocked"));
+    render(<AccordsApp />);
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe(
+        "This browser does not let Accords keep songs.",
+      ),
+    );
+  });
+});

@@ -31,14 +31,22 @@ export type SongStore = IDBPObjectStore<
   "readwrite"
 >;
 
+// closed: a newer version of the app took over the store, so this tab must reload.
+// lost: the browser dropped the connection (WebKit after the background), so open it again.
+type Events = { closed?: () => void; lost?: () => void };
+
 // Each version only adds to the one before, so a phone upgrades from any older version.
-export async function openDb() {
+export async function openDb({ closed, lost }: Events = {}) {
   const db = await openDB<AccordsDb>("accords", 1, {
     upgrade(db, oldVersion) {
       if (oldVersion < 1) db.createObjectStore("songs", { keyPath: "path" });
     },
+    terminated: lost,
   });
   // Otherwise an open tab of this version would block a newer version's upgrade.
-  db.onversionchange = () => db.close();
+  db.onversionchange = () => {
+    db.close();
+    closed?.();
+  };
   return db;
 }

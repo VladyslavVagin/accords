@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
-import { IDBFactory } from "fake-indexeddb";
-import { openDB } from "idb";
+import { forceCloseDatabase, IDBFactory } from "fake-indexeddb";
+import { openDB, unwrap } from "idb";
 import {
   afterEach,
   beforeEach,
@@ -55,6 +55,23 @@ describe("the songs store", () => {
     const newer = await openDB("accords", 2);
     expect(newer.version).toBe(2);
     newer.close();
+  });
+
+  it("tells the app when a newer version closed the store", async () => {
+    db.close();
+    const closed = vi.fn();
+    db = await openDb({ closed });
+    (await openDB("accords", 2)).close();
+    expect(closed).toHaveBeenCalledOnce();
+  });
+
+  it("tells the app when the browser dropped the store", async () => {
+    db.close();
+    const lost = vi.fn();
+    db = await openDb({ lost });
+    // fake-indexeddb types it with the class where it means a connection.
+    forceCloseDatabase(unwrap(db) as never);
+    expect(lost).toHaveBeenCalledOnce();
   });
 });
 
