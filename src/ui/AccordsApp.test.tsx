@@ -243,6 +243,28 @@ describe("moving between screens", () => {
     expect(document.title).toBe("Accords");
   });
 
+  it("closes a deleted song in two panes: the list takes the focus, and Back skips it", async () => {
+    screenWidth(1280);
+    vi.stubGlobal("confirm", () => true);
+    render(<AccordsApp />);
+    fireEvent.click(await songLink());
+    await screen.findByText(/Ранок настав/);
+    // The sync after the delete never ends, so the list must follow the change by itself.
+    vi.mocked(sync).mockReturnValue(new Promise(() => {}));
+    const entries = history.length;
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await screen.findByText("Choose a song.");
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: "Songs" }),
+    );
+    expect(location.hash).toBe(routeHref({ screen: "library" }));
+    expect(history.length).toBe(entries);
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: /Ранок/ })).toBeNull(),
+    );
+  });
+
   it("shows the songs each later sync brings", async () => {
     render(<AccordsApp />);
     await songLink();

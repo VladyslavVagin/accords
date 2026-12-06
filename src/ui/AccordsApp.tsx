@@ -45,9 +45,17 @@ function App() {
     }
   }, [route]);
 
+  // A change stored here shows in the list at once, not only when the sync it starts ends.
+  const [changes, setChanges] = useState(0);
   useEffect(() => {
     songs?.list().then(setList, console.error);
-  }, [songs, syncs]);
+  }, [songs, syncs, changes]);
+
+  // Two panes keep the library, so its title takes the focus from a song gone from the phone.
+  const closeSong = () => {
+    go({ screen: "library" }, { replace: true });
+    document.querySelector<HTMLElement>("main h1")?.focus();
+  };
 
   if (failed) {
     return (
@@ -80,8 +88,11 @@ function App() {
       path={route.path}
       syncs={syncs}
       onBack={layout === "one" ? back : undefined}
-      onChanged={() => void run()}
-      onClose={layout === "one" ? back : () => go({ screen: "library" })}
+      onChanged={() => {
+        setChanges((count) => count + 1);
+        void run();
+      }}
+      onClose={layout === "one" ? back : closeSong}
     />
   );
 

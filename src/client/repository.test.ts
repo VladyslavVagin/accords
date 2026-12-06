@@ -217,6 +217,19 @@ describe("deleting", () => {
     expect(await songs().outbox()).toEqual([deleted]);
   });
 
+  it("deletes only the song as the screen saw it", async () => {
+    const seen = synced("Ранок.txt", "Am");
+    await db.put("songs", seen);
+    await edit("Ранок.txt", "C");
+    expect(await songs().remove("Ранок.txt", seen)).toBe(false);
+    await db.put("songs", { ...seen, state: "conflict", remote: null });
+    expect(await songs().remove("Ранок.txt", seen)).toBe(false);
+    expect(await songs().get("Ранок.txt")).toMatchObject({ state: "conflict" });
+    const shown = (await songs().get("Ранок.txt"))!;
+    expect(await songs().remove("Ранок.txt", shown)).toBe(true);
+    expect(await songs().remove("Ранок.txt", shown)).toBe(true);
+  });
+
   it("turns a song deleted and made again before upload into an edit", async () => {
     await db.put("songs", synced("Ранок.txt", "Am"));
     await songs().remove("Ранок.txt");

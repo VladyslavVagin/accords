@@ -171,19 +171,25 @@ export function Song({
     try {
       const chosen = (await choice(path)) ?? (await songs.get(path));
       onChanged?.();
-      if (chosen) setSong(chosen);
-      else onClose?.();
+      if (!chosen) return onClose?.();
+      setSong(chosen);
+      // The button that had the focus goes with the banner.
+      heading.current?.focus();
     } catch (error) {
       console.error(error);
-      toast("This song could not be saved.");
+      toast("This song could not be changed.");
     }
   };
-  const remove = async () => {
+  const remove = async (current: LocalSong) => {
     if (!confirm(`Delete “${title}”? It is deleted on GitHub too.`)) return;
     try {
-      await songs.remove(path);
-      onChanged?.();
-      onClose?.();
+      if (await songs.remove(path, current)) {
+        onChanged?.();
+        onClose?.();
+      } else {
+        toast("This song changed meanwhile. Nothing was deleted.");
+        setSong((await songs.get(path)) ?? null);
+      }
     } catch (error) {
       console.error(error);
       toast("This song could not be deleted.");
@@ -245,7 +251,7 @@ export function Song({
                 // In a conflict a delete would drop only the phone's version.
                 ...(song.state === "conflict"
                   ? []
-                  : [{ label: "Delete", run: () => void remove() }]),
+                  : [{ label: "Delete", run: () => void remove(song) }]),
               ]}
             />
           )}
@@ -284,8 +290,8 @@ export function Song({
         )}
       </header>
       {song?.state === "conflict" && (
-        <div className={styles.conflict} role="alert">
-          <p>
+        <div className={styles.conflict}>
+          <p role="alert">
             {song.remote
               ? "This song was changed on GitHub too."
               : "This song was deleted on GitHub."}
@@ -293,7 +299,15 @@ export function Song({
           <button type="button" onClick={() => void settle(songs.keepMine)}>
             Keep mine
           </button>
-          <button type="button" onClick={() => void settle(songs.useGitHub)}>
+          <button
+            type="button"
+            onClick={() => {
+              const lastCopy = `Delete “${title}” here too? This is the last copy.`;
+              if (song.remote || confirm(lastCopy)) {
+                void settle(songs.useGitHub);
+              }
+            }}
+          >
             {song.remote ? "Use GitHub version" : "Delete here too"}
           </button>
         </div>

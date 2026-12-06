@@ -105,23 +105,30 @@ async function conflict(page: Page, title: string) {
   await page.getByRole("button", { name: "Key up" }).click();
   await choose(page, "Save new key to file");
   const banner = page.getByRole("alert").filter({ hasText: "GitHub" });
-  await expect(banner).toHaveText(/This song was changed on GitHub too/);
+  await expect(banner).toHaveText("This song was changed on GitHub too.");
   return { path, banner };
 }
 
 test("keeps the phone's version over the PC's", async ({ page }) => {
   const { path, banner } = await conflict(page, "Mine");
   await expectAccessible(page);
-  await banner.getByRole("button", { name: "Keep mine" }).click();
+  await page.getByRole("button", { name: "Keep mine" }).click();
   await expect(banner).toBeHidden();
   await expect.poll(() => songOnGitHub(path)).toBe("Key: Bm\n\nBm\nla la\n");
 });
 
 test("takes the PC's version instead", async ({ page }) => {
   const { path, banner } = await conflict(page, "Theirs");
-  await banner.getByRole("button", { name: "Use GitHub version" }).click();
+  // The choice starts a sync: its pull begins once anything waiting was uploaded.
+  const pulled = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      new URL(response.url()).pathname === "/api/songs",
+  );
+  await page.getByRole("button", { name: "Use GitHub version" }).click();
   await expect(banner).toBeHidden();
   await expect(page.getByText("la la from the PC")).toBeVisible();
   await expect(page.getByText("Key Am", { exact: true })).toBeVisible();
+  await pulled;
   expect(await songOnGitHub(path)).toBe("Key: Am\n\nAm\nla la from the PC\n");
 });
