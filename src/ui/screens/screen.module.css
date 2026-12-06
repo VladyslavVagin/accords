@@ -1,6 +1,14 @@
 .screen {
   min-width: 0;
-  padding: 0 16px 24px;
+  padding: 0 16px calc(24px + var(--sticky-bottom, 0px));
+}
+
+/* Fills the pane, so the toolbar is at the bottom even under a short song. */
+.song {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-bottom: 0;
 }
 
 .header {
@@ -32,6 +40,57 @@
 
 .note {
   color: var(--muted);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.star {
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.info {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* One screen scrolls the whole page, so the bar keeps clear of the home bar. */
+.toolbar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: space-around;
+  gap: 16px;
+  margin: auto -16px 0;
+  padding: 8px 16px calc(8px + var(--sticky-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.pair button {
+  min-width: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .count {
@@ -109,13 +168,6 @@
   border-bottom: 1px solid var(--line);
   color: var(--text);
   text-decoration: none;
-}
-
-.sheet {
-  margin: 0;
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: var(--text-size);
-  white-space: pre-wrap;
 }
 
 .login {

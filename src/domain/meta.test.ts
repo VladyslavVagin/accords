@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { readMeta, writeMeta, type Meta } from "./meta";
+import { playedKey, readMeta, writeMeta, type Meta } from "./meta";
 
 const NONE: Meta = { tags: [], key: null, capo: null };
 const songs = [
@@ -63,5 +63,26 @@ describe("info lines", () => {
       expect(readMeta(writeMeta({ meta, body }))).toEqual({ meta, body });
       expect(writeMeta(readMeta(song))).toBe(song);
     }
+  });
+});
+
+describe("the key as played", () => {
+  it("takes the Key line, moved by the transpose steps", () => {
+    expect(playedKey("Key: Am\n\nC  G\nla\n", 0)).toBe("Am");
+    expect(playedKey("Key: Am\n\nC  G\nla\n", 2)).toBe("Bm");
+  });
+
+  it("takes the first chord when there is no Key line", () => {
+    expect(playedKey("Tags: old\n\nG  D\nla\n", -2)).toBe("F");
+  });
+
+  it("writes it the way the song writes its chords", () => {
+    expect(playedKey("Key: Hm\n\nHm  E\nla\n", 1)).toBe("Cm");
+    expect(playedKey("Bb  Eb\nla\n", 2)).toBe("C");
+    expect(playedKey("Bb  Eb\nla\n", 1)).toBe("B");
+  });
+
+  it("is none for a song without chords", () => {
+    expect(playedKey("la la\n", 3)).toBeNull();
   });
 });

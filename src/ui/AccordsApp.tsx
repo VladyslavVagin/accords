@@ -78,6 +78,7 @@ function App() {
       key={route.path}
       songs={songs}
       path={route.path}
+      syncs={syncs}
       onBack={layout === "one" ? back : undefined}
     />
   );

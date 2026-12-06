@@ -1,0 +1,31 @@
+.sheet {
+  position: relative;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: var(--text-size);
+  line-height: 1.3;
+  white-space: pre;
+}
+
+.probe {
+  position: absolute;
+  visibility: hidden;
+}
+
+.sheet b,
+.chords {
+  color: var(--chord);
+  font-weight: 600;
+}
+
+.cont {
+  padding-left: 1ch;
+}
+
+.section {
+  margin-top: 0.5em;
+  font-weight: 600;
+}
+
+.empty {
+  min-height: 1.3em;
+}
