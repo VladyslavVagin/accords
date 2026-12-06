@@ -97,6 +97,9 @@ describe("moving between screens", () => {
     history.replaceState({ accords: true, __NA: true }, "", routeHref(song));
     go({ screen: "library" }, { replace: true });
     expect(history.state).toEqual({ accords: true });
+    history.replaceState({ __NA: true }, "", routeHref({ screen: "new" }));
+    go(song, { replace: true });
+    expect(history.state).toBeNull();
   });
 
   it("can take the open screen's place, so Back skips it", () => {

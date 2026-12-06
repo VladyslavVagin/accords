@@ -72,10 +72,6 @@ export function songFromForm(
       "Write the artist with letters or numbers, or leave it empty.";
     return { field: "artist", problem };
   }
-  if (key && !isChord(key)) {
-    const problem = "Write the key as a chord, like Am or F#.";
-    return { field: "key", problem };
-  }
   const path = songPath({ folder: "", ...draft });
   // The file name parts the artist from the title at its first " - ".
   const artist = cleanName(draft.artist);
@@ -92,6 +88,10 @@ export function songFromForm(
   }
   if (!isSafeSongPath(path)) {
     return { field: "title", problem: "Make the title shorter." };
+  }
+  if (key && !isChord(key)) {
+    const problem = "Write the key as a chord, like Am or F#.";
+    return { field: "key", problem };
   }
   const { meta, body } = readMeta(pcLines(draft.text));
   const tags = unique(

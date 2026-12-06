@@ -79,6 +79,12 @@ describe("a new song", () => {
     expect(songFromForm(form({ artist: "", title: " - Ранок" }))).toMatchObject(
       { path: "- Ранок.txt" },
     );
+    // In the order of the fields: the artist before the key.
+    expect(
+      songFromForm(form({ artist: "Гурт -", key: "A minor" })),
+    ).toMatchObject({
+      field: "artist",
+    });
     expect(songFromForm(form({ artist: " AC/DC  " }))).toMatchObject({
       path: "ACDC - Ранок.txt",
     });
@@ -92,7 +98,9 @@ describe("a new song", () => {
   });
 
   it("asks for a name short enough for a PC", () => {
-    expect(songFromForm(form({ title: "а".repeat(200) }))).toEqual({
+    expect(
+      songFromForm(form({ title: "а".repeat(200), key: "A minor" })),
+    ).toEqual({
       field: "title",
       problem: "Make the title shorter.",
     });
