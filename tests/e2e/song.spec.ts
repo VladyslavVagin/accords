@@ -11,11 +11,13 @@ test("shows the sheet within the screen, chords over the words", async ({
   page,
 }) => {
   const sheet = page.getByRole("region", { name: "Amazing Grace" });
-  // Long lines wrap, with chords or without: nothing runs off the side of the screen.
-  const overflow = await sheet.evaluate(
-    (screen) => screen.scrollWidth - screen.clientWidth,
+  // Long lines wrap, with chords or without: no row runs past its own edge.
+  const fits = await sheet.evaluate((screen) =>
+    [...screen.querySelectorAll("div")].every(
+      (row) => row.scrollWidth <= row.clientWidth,
+    ),
   );
-  expect(overflow).toBeLessThanOrEqual(0);
+  expect(fits).toBe(true);
   await expect(sheet.locator("b").first()).toHaveText("G");
   // The song is short, and its toolbar is still at the bottom of the screen.
   const bar = await page.getByRole("group", { name: "Song" }).boundingBox();

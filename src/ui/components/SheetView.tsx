@@ -24,10 +24,11 @@ function useColumns() {
   // After each render and before its paint, so the first paint and a new text size are never
   // wrapped for the wrong width: an observer reports a frame late.
   useLayoutEffect(measure);
-  // A new width without a render: the window or the pane changed size.
+  // A change without a render here: the pane's width, or a text size set while the sheet was memoized.
   useEffect(() => {
     const observer = new ResizeObserver(measure);
     observer.observe(sheet.current!);
+    observer.observe(probe.current!);
     return () => observer.disconnect();
   }, [measure]);
 
