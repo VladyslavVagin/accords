@@ -36,7 +36,6 @@ export function useAutoScroll(
       if (box.scrollTop !== at) {
         at = box.scrollTop;
         moved = now;
-        carry = 0;
       }
       if (last !== undefined && now - moved >= REST) {
         carry += (Math.min(now - last, LONGEST_FRAME) / 1000) * pixelsPerSecond;
@@ -59,12 +58,14 @@ export function useAutoScroll(
   }, [running, pixelsPerSecond, element]);
 
   const toggle = () => {
-    const box = scroller(element.current!);
     if (!running) {
+      const box = scroller(element.current!);
       if (box.scrollHeight <= box.clientHeight) return;
-      if (box.scrollTop + box.clientHeight >= box.scrollHeight - 1) {
-        box.scrollTop = 0;
-      }
+      // At the end, from the top again. The end is where the box moves no further, as in the loop:
+      // Safari with its bars collapsed reports a shorter view than it shows.
+      const top = box.scrollTop;
+      box.scrollTop = top + 1;
+      box.scrollTop = box.scrollTop > top ? top : 0;
     }
     setRunning(!running);
   };

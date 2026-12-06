@@ -16,13 +16,14 @@ function play(ms: number) {
 }
 
 // The test DOM has no layout: a box 400 px tall around the song, which stops at its end.
-function songInBox(height: number) {
+// Safari with its bars collapsed reports a shorter view than it shows.
+function songInBox(height: number, reported = 400) {
   const box = document.createElement("div");
   box.style.overflowY = "auto";
   let top = 0;
   Object.defineProperties(box, {
     scrollHeight: { value: height },
-    clientHeight: { value: 400 },
+    clientHeight: { value: reported },
     scrollTop: {
       get: () => top,
       set: (value: number) => {
@@ -36,8 +37,8 @@ function songInBox(height: number) {
   return { box, song: { current: song } };
 }
 
-function autoScroll(speed: number, height = 1000) {
-  const { box, song } = songInBox(height);
+function autoScroll(speed: number, height = 1000, reported = 400) {
+  const { box, song } = songInBox(height, reported);
   const onEnd = vi.fn();
   const hook = renderHook(
     (props: { speed: number }) => useAutoScroll(song, props.speed, onEnd),
@@ -134,6 +135,13 @@ describe("useAutoScroll", () => {
     const short = autoScroll(50, 400);
     short.toggle();
     expect(short.running()).toBe(false);
+  });
+
+  it("knows the end when the browser reports a shorter view than it shows", () => {
+    const { box, toggle } = autoScroll(50, 1000, 350);
+    box.scrollTop = 600;
+    toggle();
+    expect(box.scrollTop).toBe(0);
   });
 
   it("scrolls the page when nothing around the song scrolls", () => {

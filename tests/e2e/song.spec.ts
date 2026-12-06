@@ -97,7 +97,9 @@ test("auto-scrolls at the chosen speed and stops", async ({ page }) => {
     scrollTo(0, document.documentElement.scrollHeight - innerHeight - 30);
     screen.scrollTop = screen.scrollHeight - screen.clientHeight - 30;
   });
+  const near = await scrolled();
   await play.click();
+  await expect(play).toHaveAttribute("aria-pressed", "true");
   await expect(play).toHaveAttribute("aria-pressed", "false");
-  expect(await scrolled()).toBeGreaterThan(stopped);
+  expect(await scrolled()).toBeGreaterThanOrEqual(near + 29);
 });
