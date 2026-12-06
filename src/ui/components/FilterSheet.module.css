@@ -2,7 +2,6 @@
 .sheet {
   width: min(100%, 420px);
   max-width: 100%;
-  max-height: 80dvh;
   margin: auto auto 0;
   padding: 0;
   border: 1px solid var(--line);
@@ -30,6 +29,7 @@
 
 .inside ul {
   overflow-y: auto;
+  overscroll-behavior: contain;
   margin: 0;
   padding: 0;
   list-style: none;

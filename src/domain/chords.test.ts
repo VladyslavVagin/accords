@@ -5,6 +5,7 @@ import {
   detectNotation,
   firstChord,
   isChord,
+  keyName,
   lineChords,
   lyrics,
   sungLines,
@@ -182,5 +183,36 @@ describe("transpose a song", () => {
   it("finds the first chord of a song", () => {
     expect(firstChord("Song\n\nIntro: (Hm) x2\nla\nE")).toBe("Hm");
     expect(firstChord("no chords here")).toBeNull();
+  });
+});
+
+describe("key names", () => {
+  it("names a key one way, whatever the notation or the chord", () => {
+    expect(keyName("A#", 0, "")).toBe("Bb");
+    expect(keyName("Bb", 0, "")).toBe("Bb");
+    expect(keyName("Db", 0, "")).toBe("C#");
+    expect(keyName("Hm", 0, "Hm  E\n")).toBe("Bm");
+    expect(keyName("Bm", 0, "Bm  E\n")).toBe("Bm");
+    expect(keyName("Am7", 0, "")).toBe("Am");
+    expect(keyName("Amin", 0, "")).toBe("Am");
+    expect(keyName("Amaj7", 0, "")).toBe("A");
+    expect(keyName("AM7", 0, "")).toBe("A");
+    expect(keyName("G/B", 0, "")).toBe("G");
+  });
+
+  it("reads a bare B as B flat in a song written with H", () => {
+    expect(keyName("B", 0, "B  H  E\n")).toBe("Bb");
+    expect(keyName("B", 0, "B  E\n")).toBe("B");
+  });
+
+  it("moves the key by the steps", () => {
+    expect(keyName("G", 2, "")).toBe("A");
+    expect(keyName("A", 1, "A  H\n")).toBe("Bb");
+    expect(keyName("C", -1, "")).toBe("B");
+    expect(keyName("B", 1, "B  H\n")).toBe("B");
+  });
+
+  it("has no name for what is not a chord", () => {
+    expect(keyName("x", 0, "")).toBeNull();
   });
 });

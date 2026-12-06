@@ -7,6 +7,7 @@ import { updatePrefs } from "../hooks/usePrefs";
 import { Library } from "./Library";
 
 const marked = vi.hoisted(() => vi.fn());
+const read = vi.hoisted(() => vi.fn());
 
 vi.mock("@/domain/search-text", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/domain/search-text")>();
@@ -15,6 +16,17 @@ vi.mock("@/domain/search-text", async (importOriginal) => {
     marks: (...args: Parameters<typeof real.marks>) => {
       marked();
       return real.marks(...args);
+    },
+  };
+});
+
+vi.mock("@/domain/filters", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/domain/filters")>();
+  return {
+    ...real,
+    songFacts: (...args: Parameters<typeof real.songFacts>) => {
+      read();
+      return real.songFacts(...args);
     },
   };
 });
@@ -298,6 +310,11 @@ describe("Library", () => {
       type("ран");
       marked.mockClear();
       act(() => updatePrefs((prefs) => ({ ...prefs, textSize: 20 })));
+      act(() =>
+        updatePrefs((prefs) =>
+          setSongPrefs(prefs, MORNING, { scrollSpeed: 2 }),
+        ),
+      );
       expect(marked).not.toHaveBeenCalled();
 
       fireEvent.click(chip("Favorites"));
@@ -364,7 +381,7 @@ describe("Library", () => {
       expect(sheet().getAttribute("aria-labelledby")).toBeTruthy();
       expect(within(sheet()).getByRole("heading").textContent).toBe("Artist");
       expect(choices()).toEqual(["John Newton 2", "Тестовий гурт 1"]);
-      pick("John Newton 2");
+      pick("John Newton, 2 songs");
       expect(titles()).toEqual(["Again", "Amazing Grace"]);
       expect(screen.getByText("2 of 3 songs")).toBeDefined();
       expect(readPrefs().filters.artists).toEqual(["John Newton"]);
@@ -385,15 +402,15 @@ describe("Library", () => {
       );
       fireEvent.click(chip("Key"));
       expect(choices()).toEqual(["A 1", "Am 1", "C 1"]);
-      pick("A 1");
-      pick("C 1");
+      pick("A, 1 song");
+      pick("C, 1 song");
       done();
       expect(titles()).toEqual(["Again", "Amazing Grace"]);
       expect(chip("Key: 2")).toBeDefined();
 
       fireEvent.click(chip("Tags"));
       expect(choices()).toEqual(["christmas 1", "english 1"]);
-      pick("english 1");
+      pick("english, 1 song");
       expect(titles()).toEqual(["Amazing Grace"]);
       expect(readPrefs().filters.tags).toEqual(["english"]);
     });
@@ -407,7 +424,7 @@ describe("Library", () => {
       type("newton");
       fireEvent.click(chip("Artist: Тестовий гурт"));
       expect(choices()).toEqual(["John Newton 2", "Тестовий гурт 0"]);
-      pick("Тестовий гурт 0");
+      pick("Тестовий гурт, 0 songs");
       expect(choices()).toEqual(["John Newton 2"]);
     });
 
@@ -420,8 +437,22 @@ describe("Library", () => {
       fireEvent.click(chip("Tags"));
       fireEvent.click(within(sheet()).getByRole("heading"));
       expect(screen.getByRole("dialog")).toBeDefined();
+      // A text selected from inside the sheet may end beside it.
+      fireEvent.pointerDown(within(sheet()).getByRole("heading"));
+      fireEvent.click(sheet());
+      expect(screen.getByRole("dialog")).toBeDefined();
+      fireEvent.pointerDown(sheet());
       fireEvent.click(sheet());
       expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("reads each song once, also on the way back from a song", () => {
+      const once = texts.map((song) => ({ ...song, text: `${song.text}once` }));
+      const { unmount } = render(<Searchable songs={once} status="synced" />);
+      unmount();
+      render(<Searchable songs={once} status="synced" />);
+      fireEvent.click(chip("Key"));
+      expect(read).toHaveBeenCalledTimes(3);
     });
 
     it("clears them with the other filters", () => {

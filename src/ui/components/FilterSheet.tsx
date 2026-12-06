@@ -20,14 +20,23 @@ export function FilterSheet({
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
 
-  // A tap beside the sheet lands on the dialog itself; the keyboard has Escape for it.
+  // A tap beside the sheet lands on the dialog itself; the keyboard has Escape for it. A text
+  // selected from inside may end there too, so the press must start there.
   useLayoutEffect(() => {
     const sheet = dialog.current!;
+    let pressed = false;
+    const press = (event: PointerEvent) => {
+      pressed = event.target === sheet;
+    };
     const beside = (event: MouseEvent) =>
-      event.target === sheet && sheet.close();
+      pressed && event.target === sheet && sheet.close();
     sheet.showModal();
+    sheet.addEventListener("pointerdown", press);
     sheet.addEventListener("click", beside);
-    return () => sheet.removeEventListener("click", beside);
+    return () => {
+      sheet.removeEventListener("pointerdown", press);
+      sheet.removeEventListener("click", beside);
+    };
   }, []);
   const close = () => dialog.current?.close();
 
@@ -47,6 +56,7 @@ export function FilterSheet({
               <label>
                 <input
                   type="checkbox"
+                  aria-label={`${value}, ${count} ${count === 1 ? "song" : "songs"}`}
                   checked={chosen.includes(value)}
                   onChange={() => onToggle(value)}
                 />

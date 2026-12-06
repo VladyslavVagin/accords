@@ -152,6 +152,19 @@ function picked(facet: Facet, values: string[]) {
   return values[0] ? `${label}: ${values[0]}` : label;
 }
 
+// Read once for each text and key, so a sync or a Back from a song reads only what changed.
+const known = new Map<
+  string,
+  { text: string; steps: number; facts: ReturnType<typeof songFacts> }
+>();
+function factsFor(song: LocalSong, steps: number) {
+  const seen = known.get(song.path);
+  if (seen?.text === song.text && seen.steps === steps) return seen.facts;
+  const facts = songFacts(song.path, song.text, steps);
+  known.set(song.path, { text: song.text, steps, facts });
+  return facts;
+}
+
 const toggled = (values: string[], value: string) =>
   values.includes(value)
     ? values.filter((other) => other !== value)
@@ -161,21 +174,25 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
   const heading = useScreen();
   const box = useRef<HTMLInputElement>(null);
   const firstChip = useRef<HTMLButtonElement>(null);
-  const pickers = useRef<Partial<Record<Facet, HTMLButtonElement | null>>>({});
+  const opener = useRef<HTMLButtonElement>(null);
   const { sort, recent, favorites, filters, songs: settings } = usePrefs();
   const [sheet, setSheet] = useState<Facet | null>(null);
   const found = useSearch(songs, query);
-  // Read from the texts again only for a new list or a song's settings changed.
-  const read = useMemo(
-    () =>
-      new Map(
-        songs.map((song) => [
-          song.path,
-          songFacts(song.path, song.text, settings[song.path]?.transpose ?? 0),
-        ]),
-      ),
-    [songs, settings],
+  // Of a song's settings only its key changes the facts; its speed or fit does not.
+  const moved = JSON.stringify(
+    Object.entries(settings)
+      .filter(([, song]) => song.transpose)
+      .map(([path, song]) => [path, song.transpose]),
   );
+  const read = useMemo(() => {
+    const steps = new Map<string, number>(JSON.parse(moved));
+    return new Map(
+      songs.map((song) => [
+        song.path,
+        factsFor(song, steps.get(song.path) ?? 0),
+      ]),
+    );
+  }, [songs, moved]);
   const factsOf = useMemo(() => {
     const starred = new Set(favorites);
     const opened = new Set(recent);
@@ -278,12 +295,12 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
         {(Object.keys(PICKERS) as Facet[]).map((facet) => (
           <button
             key={facet}
-            ref={(chip) => {
-              pickers.current[facet] = chip;
-            }}
             aria-haspopup="dialog"
             className={filters[facet].length ? styles.chosen : undefined}
-            onClick={() => setSheet(facet)}
+            onClick={(event) => {
+              opener.current = event.currentTarget;
+              setSheet(facet);
+            }}
           >
             {picked(facet, filters[facet])}
           </button>
@@ -304,7 +321,7 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
           onClose={() => {
             setSheet(null);
             // Safari does not focus a chip tapped, so the browser has none to give it back to.
-            pickers.current[sheet]?.focus();
+            opener.current?.focus();
           }}
         />
       )}

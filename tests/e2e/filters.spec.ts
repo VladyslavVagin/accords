@@ -55,7 +55,7 @@ test("chooses tags and a key as played, with the search, and clears them", async
     "old 2",
     "ukrainian 2",
   ]);
-  await sheet.getByRole("checkbox", { name: "old 2" }).check();
+  await sheet.getByRole("checkbox", { name: "old, 2 songs" }).check();
   await expect(found).toHaveText([/^Amazing Grace/, /^Вечір/]);
   await expectAccessible(page);
   await sheet.getByRole("button", { name: "Done" }).click();
@@ -63,7 +63,7 @@ test("chooses tags and a key as played, with the search, and clears them", async
 
   await page.getByRole("button", { name: "Key", exact: true }).click();
   await expect(choices).toHaveText(["A 1", "Am 1"]);
-  await sheet.getByRole("checkbox", { name: "A 1" }).check();
+  await sheet.getByRole("checkbox", { name: "A, 1 song" }).check();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(found).toHaveText([/^Amazing Grace/]);
@@ -74,4 +74,9 @@ test("chooses tags and a key as played, with the search, and clears them", async
   await expect(page.getByText("No songs found.")).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(found).toHaveText([/^Вечір/]);
+
+  // A tap beside the sheet, which lands on the dialog itself.
+  await page.getByRole("button", { name: "Artist" }).click();
+  await page.mouse.click(10, 10);
+  await expect(sheet).toBeHidden();
 });

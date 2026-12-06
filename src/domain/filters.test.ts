@@ -14,7 +14,7 @@ const SONG: Facts = {
   unsynced: true,
   artist: "John Newton",
   key: "G",
-  tags: ["English", "old"],
+  tags: ["english", "old"],
 };
 const NONE: Facts = {
   favorite: false,
@@ -57,7 +57,7 @@ describe("filters", () => {
     },
   );
 
-  it("keeps the songs with every tag chosen, in any case", () => {
+  it("keeps the songs with every tag chosen", () => {
     const tags = (tags: string[]) => ({ ...NO_FILTERS, tags });
     expect(filtering(tags(["old"]))).toBe(true);
     expect(passes(SONG, tags(["english"]))).toBe(true);
@@ -75,13 +75,14 @@ describe("filters", () => {
     );
   });
 
-  it("reads the artist, the tags and the key as played", () => {
-    const text = "Tags: English, old\n\nG  D\nla\n";
+  it("reads the artist, the tags once each, and the key as played", () => {
+    const text = "Tags: English, old, english\n\nG  D\nla\n";
     expect(songFacts("John Newton - Amazing Grace.txt", text, 2)).toEqual({
       artist: "John Newton",
       key: "A",
-      tags: ["English", "old"],
+      tags: ["english", "old"],
     });
+    expect(songFacts("Song.txt", "Key: A#\n\nla\n", 0).key).toBe("Bb");
     expect(songFacts("Song.txt", "la la\n", 0)).toEqual({
       artist: "",
       key: null,
@@ -93,7 +94,7 @@ describe("filters", () => {
 describe("options", () => {
   const songs: Facts[] = [
     { ...NONE, artist: "Б", key: "Am", tags: ["english", "christmas"] },
-    { ...NONE, artist: "A", key: "Am", tags: ["English"], favorite: true },
+    { ...NONE, artist: "A", key: "Am", tags: ["english"], favorite: true },
     { ...NONE, artist: "A", key: "C", tags: ["ukrainian", "christmas"] },
     NONE,
   ];

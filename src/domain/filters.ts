@@ -1,5 +1,6 @@
+import { firstChord, keyName } from "./chords";
 import { byName } from "./library";
-import { playedKey, readMeta } from "./meta";
+import { readMeta } from "./meta";
 import { parseSongPath } from "./song-name";
 
 export type Filters = {
@@ -31,11 +32,10 @@ export const NO_FILTERS: Filters = {
   tags: [],
 };
 
-// Tags are told apart without capitals, as people type them either way.
 const VALUES: Record<Facet, (facts: Facts) => string[]> = {
   artists: (facts) => (facts.artist ? [facts.artist] : []),
   keys: (facts) => (facts.key ? [facts.key] : []),
-  tags: (facts) => facts.tags.map((tag) => tag.toLowerCase()),
+  tags: (facts) => facts.tags,
 };
 
 export const filtering = (filters: Filters) =>
@@ -64,11 +64,17 @@ export const passes = (facts: Facts, filters: Filters) =>
   chosen(facts, filters, "keys") &&
   chosen(facts, filters, "tags");
 
-export const songFacts = (path: string, text: string, steps: number) => ({
-  artist: parseSongPath(path).artist,
-  key: playedKey(text, steps),
-  tags: readMeta(text).meta.tags,
-});
+// The key as played here, named one way for every song; the tags without capitals, as people
+// type them either way.
+export function songFacts(path: string, text: string, steps: number) {
+  const { meta, body } = readMeta(text);
+  const key = meta.key ?? firstChord(body);
+  return {
+    artist: parseSongPath(path).artist,
+    key: key && keyName(key, steps, body),
+    tags: [...new Set(meta.tags.map((tag) => tag.toLowerCase()))],
+  };
+}
 
 // The values to choose from, each with the songs it would leave once the other filters
 // apply. A value chosen stays, even with no song left for it.
