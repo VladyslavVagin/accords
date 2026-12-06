@@ -39,13 +39,24 @@ export type Prefs = z.infer<typeof prefs>;
 export type SongPrefs = z.infer<typeof song>;
 type Store = Pick<Storage, "getItem" | "setItem">;
 
-export function readPrefs(storage: Store = localStorage): Prefs {
+// No storage (the server, or a browser that refuses it) reads as nothing stored.
+export function prefsText(storage?: Store) {
   try {
-    return prefs.parse(JSON.parse(storage.getItem(KEY) ?? "{}"));
+    return (storage ?? localStorage).getItem(KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function parsePrefs(text: string | null): Prefs {
+  try {
+    return prefs.parse(JSON.parse(text ?? "{}"));
   } catch {
     return prefs.parse({});
   }
 }
+
+export const readPrefs = (storage?: Store) => parsePrefs(prefsText(storage));
 
 export const writePrefs = (value: Prefs, storage: Store = localStorage) =>
   storage.setItem(KEY, JSON.stringify(value));
