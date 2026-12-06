@@ -25,6 +25,32 @@ test("shows the sheet within the screen, chords over the words", async ({
   await expectAccessible(page);
 });
 
+// So the text can be pinched back up from the room left under a song made small.
+test("takes a pinch anywhere above the toolbar, also under a short song", async ({
+  page,
+}) => {
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole("button", { name: "smaller text" }).click();
+  }
+  const chord = page.locator("b").first();
+  await expect
+    .poll(() => chord.evaluate((b) => getComputedStyle(b).fontSize))
+    .toBe("8px");
+  const bar = await page.getByRole("group", { name: "Song" }).boundingBox();
+  // The pinch is the sheet's where it does not leave the page to zoom.
+  const pinchable = await page.evaluate(
+    ([x, y]) => {
+      let at = document.elementFromPoint(x!, y!);
+      while (at && getComputedStyle(at).touchAction !== "pan-x pan-y") {
+        at = at.parentElement;
+      }
+      return at !== null;
+    },
+    [bar!.x + 20, bar!.y - 4],
+  );
+  expect(pinchable).toBe(true);
+});
+
 test("keeps the title and info line over the sheet as it scrolls", async ({
   page,
 }) => {

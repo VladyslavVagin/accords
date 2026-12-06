@@ -97,5 +97,9 @@ describe("SheetView", () => {
     // Just over 19 px, less the room for letters a browser rounds up.
     resize(296.5);
     expect(onFit).toHaveBeenLastCalledWith(18.5);
+    // Also at 8 px, the smallest text: 26 letters of 4.8 px, each rounded up by up to 1/64 px,
+    // take more than 125.2 px.
+    resize(125.2);
+    expect(onFit).toHaveBeenLastCalledWith(7.5);
   });
 });
