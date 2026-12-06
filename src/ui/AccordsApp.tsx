@@ -80,6 +80,7 @@ function App() {
       path={route.path}
       syncs={syncs}
       onBack={layout === "one" ? back : undefined}
+      onChanged={() => void run()}
     />
   );
 

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { expectAccessible, logIn } from "./app";
 
 test.beforeEach(async ({ page }) => {
@@ -49,6 +49,44 @@ test("changes the key and keeps it after a reload", async ({ page }) => {
   await page.reload();
   await expect(page.getByText("Key A (from G) · english, old")).toBeVisible();
   await expect(page.locator("b").first()).toHaveText("A");
+});
+
+// A scrollbar that takes room must not narrow the song: Fit to width would follow it round.
+async function growsAsWide(page: Page) {
+  const song = page.getByRole("region", { name: "Amazing Grace" });
+  const width = () => song.evaluate((screen) => screen.clientWidth);
+  const height = () => song.evaluate((screen) => screen.scrollHeight);
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole("button", { name: "smaller text" }).click();
+  }
+  await expect.poll(height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  const short = await width();
+  for (let i = 0; i < 12; i++) {
+    await page.getByRole("button", { name: "bigger text" }).click();
+  }
+  await expect.poll(height).toBeGreaterThan(page.viewportSize()!.height);
+  expect(await width()).toBe(short);
+}
+
+test("keeps the song as wide when it grows taller than the screen", async ({
+  page,
+}) => {
+  // Two panes leave the page no room to keep, and a phone's scrollbars take none: the app reaches the edge.
+  const right = await page
+    .getByRole("main")
+    .evaluate((main) => main.getBoundingClientRect().right);
+  expect(right).toBe(page.viewportSize()!.width);
+  await growsAsWide(page);
+});
+
+test("keeps the song as wide in one pane on a desktop", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "A phone's scrollbars take no room.");
+  // Narrower than the one pane's widest, so the scrollbar's room would come out of the song.
+  await page.setViewportSize({ width: 700, height: 900 });
+  await growsAsWide(page);
 });
 
 test("makes the text bigger", async ({ page }) => {

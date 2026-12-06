@@ -17,8 +17,14 @@
   height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 
+/* Two panes scroll each on its own, so each keeps the room of its scrollbar, and the page keeps none. */
 .two > * {
   overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+:global(html):has(.two) {
+  scrollbar-gutter: auto;
 }
 
 .two > :first-child {

@@ -96,7 +96,7 @@ accords/
 │   │   ├── chords.ts            chord recognition, transpose
 │   │   ├── sheet-layout.ts      lines → display blocks, wrap chord+lyric pairs at a column count
 │   │   ├── chord-edit.ts        put / move / delete a chord above a letter (chord mode)
-│   │   ├── meta.ts              Key / Capo / Tags info lines: read and write; the key as played
+│   │   ├── meta.ts              Key / Capo / Tags info lines: read and write; the key as played, and the song moved to it; tags typed in
 │   │   ├── song-name.ts         path ↔ artist + title, safe file names
 │   │   ├── library.ts           library groups: by first letter, by artist, recently opened first
 │   │   ├── language.ts          ukrainian / russian / english detection
@@ -125,7 +125,7 @@ accords/
 │       ├── AccordsApp.tsx       the frame: opens the store, syncs, login, one or two panes, toasts
 │       ├── router.ts            the open screen in the address (#/song/<path>), go / back
 │       ├── screens/             Login, Library, Song, Editor, NewSong, Settings
-│       ├── components/          SearchBox, FilterChips, FilterSheet, SongList, SheetView,
+│       ├── components/          SearchBox, FilterChips, FilterSheet, SongList, SheetView, Menu,
 │       │                        Toolbar, ChordPicker, ConflictBanner, Toast…
 │       ├── hooks/               useSongs, usePrefs, useSearch, useAutoScroll, usePinchZoom, useLayout, useShortcuts…
 │       └── styles/              CSS Modules + theme variables

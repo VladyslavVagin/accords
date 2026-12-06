@@ -1,8 +1,15 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSong } from "@/client/db";
 import { readPrefs, songPrefs, writePrefs } from "@/client/prefs";
 import type { Repository } from "@/client/repository";
+import { Toasts } from "../components/Toasts";
 import { Song } from "./Song";
 
 const PATH = "Тестовий гурт - Ранок.txt";
@@ -17,9 +24,30 @@ const stored = (text: string): LocalSong => ({
   updatedAt: 0,
 });
 
+// A save is stored as asked, unless the test says otherwise.
 function repository(text: string | null) {
   const get = vi.fn(async () => (text === null ? undefined : stored(text)));
-  return { get } as unknown as Repository & { get: typeof get };
+  const save = vi.fn(
+    async (
+      _path: string,
+      next: string,
+      seen: LocalSong,
+    ): Promise<LocalSong | undefined> => ({
+      ...seen,
+      text: next,
+      rev: seen.rev + 1,
+    }),
+  );
+  return { get, save } as unknown as Repository & {
+    get: typeof get;
+    save: typeof save;
+  };
+}
+
+// Each menu item closes the menu, so each choice opens it again.
+function choose(name: string) {
+  fireEvent.click(button("More"));
+  fireEvent.click(button(name));
 }
 
 const chords = () =>
@@ -54,6 +82,7 @@ describe("Song", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     for (const name of ["scrollHeight", "clientHeight", "scrollTop"]) {
       Reflect.deleteProperty(document.scrollingElement!, name);
     }
@@ -216,5 +245,251 @@ describe("Song", () => {
     expect(back).toHaveBeenCalledOnce();
     rerender(<Song songs={repository(TEXT)} path={PATH} syncs={0} />);
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  });
+
+  it("opens its menu, and closes it with Esc or a tap outside", async () => {
+    render(<Song songs={repository(TEXT)} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    const more = button("More");
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.pointerDown(button("Fit to width"));
+    fireEvent.keyDown(button("Fit to width"), { key: "Escape" });
+    expect(screen.queryByRole("button", { name: "Fit to width" })).toBeNull();
+    expect(document.activeElement).toBe(more);
+
+    fireEvent.click(more);
+    fireEvent.pointerDown(screen.getByText("Ранок тихо"));
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("fits the text to the width until the size is set by hand", async () => {
+    render(<Song songs={repository(TEXT)} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    const song = screen.getByRole("region", { name: "Ранок" });
+    const size = () => song.style.getPropertyValue("--text-size");
+    // The test DOM has no layout, so any line fits at the biggest size.
+    choose("Fit to width");
+    expect(songPrefs(readPrefs(), PATH).fitWidth).toBe(true);
+    expect(size()).toBe("36px");
+    fireEvent.click(button("More"));
+    expect(button("Fit to width").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button("More"));
+
+    fireEvent.click(button("A− smaller text"));
+    expect(songPrefs(readPrefs(), PATH).fitWidth).toBe(false);
+    expect(size()).toBe("34px");
+
+    choose("Fit to width");
+    const sheet = screen.getByText("Ранок тихо");
+    fireEvent.touchStart(sheet, fingers(100, 200));
+    fireEvent.touchMove(sheet, fingers(100, 175));
+    expect(songPrefs(readPrefs(), PATH).fitWidth).toBe(false);
+    expect(size()).toBe("28px");
+  });
+
+  it("saves the key it is played in to the file, then plays it from there", async () => {
+    const songs = repository(TEXT);
+    const onChanged = vi.fn();
+    render(<Song songs={songs} path={PATH} syncs={0} onChanged={onChanged} />);
+    await screen.findByText(/Key Am/);
+    fireEvent.click(button("More"));
+    expect(button("Save new key to file")).toHaveProperty("disabled", true);
+    fireEvent.click(button("More"));
+
+    fireEvent.click(button("Key up"));
+    fireEvent.click(button("Key up"));
+    choose("Save new key to file");
+    await screen.findByText("Key Bm · Capo 2 · ukrainian, new");
+    expect(songs.save).toHaveBeenCalledWith(
+      PATH,
+      TEXT.replace("Am      C", "Bm      D"),
+      stored(TEXT),
+    );
+    expect(chords()).toEqual(["Bm", "D"]);
+    expect(songPrefs(readPrefs(), PATH).transpose).toBe(0);
+    expect(onChanged).toHaveBeenCalledOnce();
+  });
+
+  it("edits the tags, or leaves them with Cancel or Esc", async () => {
+    const songs = repository(TEXT);
+    const onChanged = vi.fn();
+    render(<Song songs={songs} path={PATH} syncs={0} onChanged={onChanged} />);
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    let tags = screen.getByRole("textbox", { name: "Tags" });
+    expect(tags).toHaveProperty("value", "ukrainian, new");
+    expect(document.activeElement).toBe(tags);
+    fireEvent.keyDown(tags, { key: "Escape" });
+    expect(screen.queryByRole("textbox", { name: "Tags" })).toBeNull();
+    expect(document.activeElement).toBe(button("More"));
+    choose("Edit tags");
+    fireEvent.click(button("Cancel"));
+    expect(screen.queryByRole("textbox", { name: "Tags" })).toBeNull();
+    expect(songs.save).not.toHaveBeenCalled();
+
+    choose("Edit tags");
+    tags = screen.getByRole("textbox", { name: "Tags" });
+    fireEvent.change(tags, { target: { value: "ukrainian, christmas" } });
+    fireEvent.click(button("Save"));
+    await screen.findByText("Key Am · Capo 2 · ukrainian, christmas");
+    expect(songs.save).toHaveBeenCalledWith(
+      PATH,
+      TEXT.replace("ukrainian, new", "ukrainian, christmas"),
+      stored(TEXT),
+    );
+    expect(screen.queryByRole("textbox", { name: "Tags" })).toBeNull();
+    expect(onChanged).toHaveBeenCalledOnce();
+  });
+
+  it("saves nothing over a change it has not shown, and shows the song as it is now", async () => {
+    const songs = repository(TEXT);
+    const onChanged = vi.fn();
+    songs.save.mockResolvedValue(undefined);
+    render(
+      <Toasts>
+        <Song songs={songs} path={PATH} syncs={0} onChanged={onChanged} />
+      </Toasts>,
+    );
+    await screen.findByText(/Key Am/);
+    songs.get.mockResolvedValue(stored("Tags: old\n\nG\nНовий рядок\n"));
+    choose("Edit tags");
+    fireEvent.click(button("Save"));
+    await screen.findByText(/This song changed meanwhile/);
+    await screen.findByText("Новий рядок");
+    expect(onChanged).not.toHaveBeenCalled();
+    // The field stays, now with the tags it saves over.
+    expect(screen.getByRole("textbox", { name: "Tags" })).toHaveProperty(
+      "value",
+      "old",
+    );
+  });
+
+  it("keeps the tags field over what this screen saved meanwhile", async () => {
+    const songs = repository(TEXT);
+    render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    fireEvent.click(button("Key up"));
+    fireEvent.click(button("Key up"));
+    choose("Save new key to file");
+    await vi.waitFor(() =>
+      expect(songPrefs(readPrefs(), PATH).transpose).toBe(0),
+    );
+    const keyed = TEXT.replace("Am      C", "Bm      D");
+    fireEvent.change(screen.getByRole("textbox", { name: "Tags" }), {
+      target: { value: "christmas" },
+    });
+    fireEvent.click(button("Save"));
+    await vi.waitFor(() =>
+      expect(songs.save).toHaveBeenLastCalledWith(
+        PATH,
+        keyed.replace("ukrainian, new", "christmas"),
+        { ...stored(TEXT), text: keyed, rev: 2 },
+      ),
+    );
+  });
+
+  it("closes the tags field when the song leaves this device", async () => {
+    const songs = repository(TEXT);
+    const { rerender } = render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    songs.get.mockResolvedValue(undefined);
+    rerender(<Song songs={songs} path={PATH} syncs={1} />);
+    await screen.findByText("This song is not on this device.");
+    expect(screen.queryByRole("textbox", { name: "Tags" })).toBeNull();
+  });
+
+  it("shows the tags a sync pulled meanwhile, and keeps what was typed while they stay", async () => {
+    const songs = repository(TEXT);
+    const { rerender } = render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    const field = () => screen.getByRole("textbox", { name: "Tags" });
+    fireEvent.change(field(), { target: { value: "christmas" } });
+    songs.get.mockResolvedValue(stored(TEXT.replace("тихо", "новий")));
+    rerender(<Song songs={songs} path={PATH} syncs={1} />);
+    await screen.findByText("Ранок новий");
+    expect(field()).toHaveProperty("value", "christmas");
+
+    // The focus stays where it is, even on the page.
+    field().blur();
+    songs.get.mockResolvedValue(stored("Tags: old\n\nG\nНовий рядок\n"));
+    rerender(<Song songs={songs} path={PATH} syncs={2} />);
+    await screen.findByText("Новий рядок");
+    expect(field()).toHaveProperty("value", "old");
+    expect(document.activeElement).toBe(document.body);
+    field().focus();
+    const pulled = stored("Tags: old, new\n\nG\nНовий рядок\n");
+    songs.get.mockResolvedValue(pulled);
+    rerender(<Song songs={songs} path={PATH} syncs={3} />);
+    await vi.waitFor(() => expect(field()).toHaveProperty("value", "old, new"));
+    expect(document.activeElement).toBe(field());
+    fireEvent.change(field(), { target: { value: "old, christmas" } });
+    fireEvent.click(button("Save"));
+    await vi.waitFor(() =>
+      expect(songs.save).toHaveBeenCalledWith(
+        PATH,
+        "Tags: old, christmas\n\nG\nНовий рядок\n",
+        pulled,
+      ),
+    );
+  });
+
+  it("shows tags pulled meanwhile in the field as soon as the song shows them", async () => {
+    // A Save in between would go over tags the field has not shown.
+    const songs = repository(TEXT);
+    const { rerender } = render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    songs.get.mockResolvedValue(stored("Tags: old\n\nG\nНовий рядок\n"));
+    rerender(<Song songs={songs} path={PATH} syncs={1} />);
+    const shown = await waitFor(() => {
+      screen.getByText("Новий рядок");
+      return screen.getByRole<HTMLInputElement>("textbox", { name: "Tags" })
+        .value;
+    });
+    expect(shown).toBe("old");
+  });
+
+  it("puts the focus in the tags field when Edit tags is chosen while it is open", async () => {
+    render(<Song songs={repository(TEXT)} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    choose("Edit tags");
+    expect(document.activeElement).toBe(
+      screen.getByRole("textbox", { name: "Tags" }),
+    );
+  });
+
+  it("stores the tags once when Save is pressed twice", async () => {
+    const songs = repository(TEXT);
+    render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    fireEvent.click(button("Save"));
+    fireEvent.click(button("Save"));
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: "Tags" })).toBeNull(),
+    );
+    expect(songs.save).toHaveBeenCalledOnce();
+  });
+
+  it("says so when the song cannot be stored", async () => {
+    const songs = repository(TEXT);
+    songs.save.mockRejectedValue(new Error("QuotaExceededError"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <Toasts>
+        <Song songs={songs} path={PATH} syncs={0} />
+      </Toasts>,
+    );
+    await screen.findByText(/Key Am/);
+    choose("Edit tags");
+    fireEvent.click(button("Save"));
+    await screen.findByText("This song could not be saved.");
+    expect(screen.getByRole("textbox", { name: "Tags" })).toBeDefined();
   });
 });

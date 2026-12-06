@@ -1,4 +1,10 @@
-import { detectNotation, firstChord, isChord, transposeChord } from "./chords";
+import {
+  detectNotation,
+  firstChord,
+  isChord,
+  transposeChord,
+  transposeText,
+} from "./chords";
 
 export type Meta = { tags: string[]; key: string | null; capo: number | null };
 export type SongParts = { meta: Meta; body: string };
@@ -53,4 +59,27 @@ export function playedKey(text: string, steps: number): string | null {
   const { meta, body } = readMeta(text);
   const key = meta.key ?? firstChord(body);
   return key && transposeChord(key, steps, detectNotation(body));
+}
+
+// In H notation a bare B is B flat. With no H left the saved file would read it as B,
+// so then it is written in the other notation.
+export function transposeSong(text: string, steps: number): string {
+  const { meta, body } = readMeta(text);
+  const from = detectNotation(body);
+  const keepsH = detectNotation(transposeText(body, steps)).hMode;
+  const to = keepsH ? from : { ...from, hMode: false };
+  const key = meta.key && transposeChord(meta.key, steps, from, to);
+  return writeMeta({
+    meta: { ...meta, key },
+    body: transposeText(body, steps, to),
+  });
+}
+
+export function withTags(text: string, typed: string): string {
+  const { meta, body } = readMeta(text);
+  const tags = typed.split(",").map((tag) => tag.trim());
+  return writeMeta({
+    meta: { ...meta, tags: [...new Set(tags)].filter(Boolean) },
+    body,
+  });
 }

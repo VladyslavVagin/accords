@@ -26,6 +26,7 @@
 }
 
 .header h1 {
+  flex: 1;
   margin: 0;
   font-size: 1.5rem;
 }
@@ -55,14 +56,47 @@
   gap: 8px;
 }
 
-.star {
-  margin-left: auto;
+.icon {
   padding: 4px 8px;
   border: 0;
   background: none;
   color: var(--accent);
   font-size: 1.5rem;
   line-height: 1;
+}
+
+/* The field has a row of its own, and its buttons the next. */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+
+.tags label {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 8px;
+}
+
+.tags input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.tags button {
+  padding: 6px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .info {

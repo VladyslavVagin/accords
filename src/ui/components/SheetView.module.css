@@ -6,8 +6,12 @@
   white-space: pre;
 }
 
-.probe {
+/* Measured but never seen, and it clips them, so they never widen the page. */
+.probes {
   position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
   visibility: hidden;
 }
 

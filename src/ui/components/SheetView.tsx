@@ -6,20 +6,29 @@ import {
   useRef,
   useState,
 } from "react";
-import { layoutSong, type Span } from "@/domain/sheet-layout";
+import { layoutSong, longestLine, type Span } from "@/domain/sheet-layout";
 import styles from "./SheetView.module.css";
 
+// The ruler's font size is its own, so the size that fits never depends on the size shown.
+const RULER = 100;
+// A browser rounds a letter width to 1/64 px: up to 0.3 % wider at the smallest text size.
+const ROUNDING = 0.997;
+
 // Columns that fit: the sheet's width over the width of one letter of its font.
+// Room: the columns that would fit at a font size of 1 px.
 function useColumns() {
   const sheet = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
+  const ruler = useRef<HTMLSpanElement>(null);
   const [columns, setColumns] = useState(Infinity);
+  const [room, setRoom] = useState(Infinity);
 
   const measure = useCallback(() => {
+    const width = sheet.current!.clientWidth;
     const letter = probe.current!.getBoundingClientRect().width / 10;
-    setColumns(
-      letter ? Math.floor(sheet.current!.clientWidth / letter) : Infinity,
-    );
+    const rulerLetter = ruler.current!.getBoundingClientRect().width / 10;
+    setColumns(letter ? Math.floor(width / letter) : Infinity);
+    setRoom(rulerLetter ? (width * RULER) / rulerLetter : Infinity);
   }, []);
   // After each render and before its paint, so the first paint and a new text size are never
   // wrapped for the wrong width: an observer reports a frame late.
@@ -32,7 +41,7 @@ function useColumns() {
     return () => observer.disconnect();
   }, [measure]);
 
-  return { sheet, probe, columns };
+  return { sheet, probe, ruler, columns, room };
 }
 
 function marked(text: string, spans: Span[]) {
@@ -48,20 +57,34 @@ function marked(text: string, spans: Span[]) {
   return [...parts, text.slice(at)];
 }
 
-type Props = { text: string; steps: number };
+type Props = {
+  text: string;
+  steps: number;
+  // Told the font size at which the widest line fits, rounded down to half a pixel.
+  onFit?: (size: number) => void;
+};
 
-export function SheetView({ text, steps }: Props) {
-  const { sheet, probe, columns } = useColumns();
+export function SheetView({ text, steps, onFit }: Props) {
+  const { sheet, probe, ruler, columns, room } = useColumns();
   // A continued piece is indented by one column.
   const blocks = useMemo(
     () => layoutSong(text, { steps, maxCols: columns - 1 }),
     [text, steps, columns],
   );
+  const widest = useMemo(
+    () => longestLine(layoutSong(text, { steps })),
+    [text, steps],
+  );
+  const fit = Math.floor((2 * room * ROUNDING) / (widest + 1)) / 2;
+  useLayoutEffect(() => onFit?.(fit), [onFit, fit]);
 
   return (
     <div ref={sheet} className={styles.sheet}>
-      <span ref={probe} className={styles.probe} aria-hidden="true">
-        0000000000
+      <span className={styles.probes} aria-hidden="true">
+        <span ref={probe}>0000000000</span>
+        <span ref={ruler} style={{ fontSize: RULER }}>
+          0000000000
+        </span>
       </span>
       {blocks.map((block) =>
         block.type === "pair" ? (
