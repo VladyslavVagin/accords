@@ -5,7 +5,7 @@ import { type Repository, repository } from "@/client/repository";
 import { type SyncResult, sync, syncWhenNeeded } from "@/client/sync-engine";
 import { useToast } from "../components/Toasts";
 
-// closed: a newer version took the store over, so the songs on screen stay but nothing syncs.
+// closed: a newer version took the store over or it could not be opened again; the songs on screen stay, nothing syncs.
 type Store = { songs?: Repository; closed?: boolean; failed?: boolean };
 
 export function useSongStore() {

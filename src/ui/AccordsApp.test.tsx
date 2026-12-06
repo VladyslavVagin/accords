@@ -337,6 +337,16 @@ describe("the frame", () => {
     expect(screen.queryByLabelText("Password")).toBeNull();
   });
 
+  it("shows both panes instead of the login once only a reload can help, on a desktop", async () => {
+    screenWidth(1280);
+    vi.mocked(sync).mockResolvedValue("login");
+    render(<AccordsApp />);
+    await screen.findByLabelText("Password");
+    (await openDB("accords", 2)).close();
+    await screen.findByText("Choose a song.");
+    expect(screen.getByRole("link", { name: /Ранок/ })).toBeDefined();
+  });
+
   it("says when this browser cannot keep songs", async () => {
     vi.mocked(openDb).mockRejectedValueOnce(new Error("blocked"));
     render(<AccordsApp />);
