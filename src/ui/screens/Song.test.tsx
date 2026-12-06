@@ -156,7 +156,7 @@ describe("Song", () => {
     expect(size()).toBe("20px");
     expect(readPrefs().textSize).toBe(20);
     for (let i = 0; i < 20; i++) fireEvent.click(button(/smaller text/));
-    expect(size()).toBe("12px");
+    expect(size()).toBe("8px");
   });
 
   it("auto-scrolls at the song's own speed, which can change while it runs", async () => {
@@ -208,7 +208,7 @@ describe("Song", () => {
     fireEvent.touchMove(song, fingers(0, 1000));
     expect(readPrefs().textSize).toBe(36);
     fireEvent.touchMove(song, fingers(100, 110));
-    expect(readPrefs().textSize).toBe(12);
+    expect(readPrefs().textSize).toBe(8);
   });
 
   it("keeps the screen on while the song is open", async () => {
