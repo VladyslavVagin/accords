@@ -42,7 +42,7 @@ describe("arrange", () => {
       "Ballad.txt",
     ];
     expect(titles(arrange(songs, "recent", recent))).toEqual([
-      ["", ["Вечір", "Ballad", "1999", "Again", "Amazing Grace", "Ранок"]],
+      ["", ["Вечір", "Ballad", "Again", "Amazing Grace", "Ранок", "1999"]],
     ]);
   });
 
@@ -86,7 +86,27 @@ describe("arrange", () => {
     expect(order("recent")).toEqual(["Іней", "Їде"]);
   });
 
-  it("orders artists by the value of their numbers", () => {
+  it("orders artist headings by the same letter rules", () => {
+    const paths = [
+      "Їжаки - A.txt",
+      "Ірина - B.txt",
+      "Ґанок - C.txt",
+      "Гурт - D.txt",
+    ];
+    const groups = arrange(
+      paths.map((path) => ({ path })),
+      "artist",
+      [],
+    );
+    expect(groups.map((group) => group.label)).toEqual([
+      "Гурт",
+      "Ґанок",
+      "Ірина",
+      "Їжаки",
+    ]);
+  });
+
+  it("puts artists starting with a number after the others, by value", () => {
     const paths = ["10 Years - A.txt", "Abba - B.txt", "2 Cellos - C.txt"];
     const groups = arrange(
       paths.map((path) => ({ path })),
@@ -94,9 +114,9 @@ describe("arrange", () => {
       [],
     );
     expect(groups.map((group) => group.label)).toEqual([
+      "Abba",
       "2 Cellos",
       "10 Years",
-      "Abba",
     ]);
   });
 
@@ -105,14 +125,14 @@ describe("arrange", () => {
     expect(group!.label).toBe("О");
   });
 
-  it("puts only songs without an artist last, not an artist named #", () => {
+  it("puts songs without an artist last, after an artist named #", () => {
     const paths = ["# - One.txt", "Two.txt", "Abba - Three.txt"];
     const groups = arrange(
       paths.map((path) => ({ path })),
       "artist",
       [],
     );
-    expect(groups.map((group) => group.label)).toEqual(["#", "Abba", ""]);
+    expect(groups.map((group) => group.label)).toEqual(["Abba", "#", ""]);
   });
 
   it("orders songs with the same title by artist, and numbers by value", () => {

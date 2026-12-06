@@ -7,15 +7,23 @@ export type Group<T> = { label: string; songs: (T & SongName)[] };
 const compare = new Intl.Collator("en", { sensitivity: "base", numeric: true })
   .compare;
 // Keeps letters with marks apart (Ї after І, Ґ after Г), which compare ignores.
-const compareLabels = new Intl.Collator("en", {
-  sensitivity: "accent",
-  numeric: true,
-}).compare;
+const compareLetters = new Intl.Collator("en", { sensitivity: "accent" })
+  .compare;
 
-const letter = (title: string) => {
-  const first = title.charAt(0).toUpperCase();
+const letter = (name: string) => {
+  const first = name.charAt(0).toUpperCase();
   return /\p{L}/u.test(first) ? first : "#";
 };
+
+// One order for titles, letters and artists: by the first letter, names not starting with one last.
+function byName(a: string, b: string) {
+  const [x, y] = [letter(a), letter(b)];
+  return (
+    Number(x === "#") - Number(y === "#") ||
+    compareLetters(x, y) ||
+    compare(a, b)
+  );
+}
 
 const LABEL: Record<Sort, (song: SongName) => string> = {
   title: (song) => letter(song.title),
@@ -23,10 +31,8 @@ const LABEL: Record<Sort, (song: SongName) => string> = {
   recent: () => "",
 };
 
-const LAST: Record<Sort, string> = { title: "#", artist: "", recent: "" };
-
 // Groups for the library: by first letter, by artist, or one list with the recent songs first.
-// "#" (titles not starting with a letter) and "" (no artist) come last.
+// Songs without an artist come last.
 export function arrange<T extends { path: string }>(
   songs: T[],
   sort: Sort,
@@ -35,13 +41,8 @@ export function arrange<T extends { path: string }>(
   const rank = new Map(recent.map((path, i) => [path, i]));
   const named = songs
     .map((song) => ({ ...song, ...parseSongPath(song.path) }))
-    .sort(
-      (a, b) =>
-        compareLabels(letter(a.title), letter(b.title)) ||
-        compare(a.title, b.title) ||
-        compare(a.artist, b.artist),
-    );
-  if (sort === "artist") named.sort((a, b) => compare(a.artist, b.artist));
+    .sort((a, b) => byName(a.title, b.title) || compare(a.artist, b.artist));
+  if (sort === "artist") named.sort((a, b) => byName(a.artist, b.artist));
   if (sort === "recent") {
     const order = (path: string) => rank.get(path) ?? recent.length;
     named.sort((a, b) => order(a.path) - order(b.path));
@@ -54,11 +55,11 @@ export function arrange<T extends { path: string }>(
     if (group) group.push(song);
     else groups.set(label, [song]);
   }
-  const last = (label: string) => Number(label === LAST[sort]);
+  const noArtist = (label: string) => Number(label === "");
   return [...groups]
     .map(([label, songs]) => ({ label, songs }))
     .sort(
       (a, b) =>
-        last(a.label) - last(b.label) || compareLabels(a.label, b.label),
+        noArtist(a.label) - noArtist(b.label) || byName(a.label, b.label),
     );
 }
