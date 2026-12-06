@@ -1,9 +1,15 @@
 import { type FormEvent, useState } from "react";
 import { login } from "@/client/api-client";
+import type { SyncResult } from "@/client/sync-engine";
 import styles from "./screen.module.css";
 
+const NOT_KEPT =
+  "The login did not stay. Allow cookies for this site and try again.";
+
+type Props = { onLoggedIn: () => Promise<SyncResult | undefined> };
+
 // onLoggedIn runs the sync; this screen stays until that sync no longer asks for a login.
-export function Login({ onLoggedIn }: { onLoggedIn: () => Promise<void> }) {
+export function Login({ onLoggedIn }: Props) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -14,7 +20,8 @@ export function Login({ onLoggedIn }: { onLoggedIn: () => Promise<void> }) {
     setError("");
     try {
       await login(password);
-      await onLoggedIn();
+      // The cookie was not kept, for example when the browser blocks cookies.
+      if ((await onLoggedIn()) === "login") setError(NOT_KEPT);
     } catch (failed) {
       setError((failed as Error).message);
     }

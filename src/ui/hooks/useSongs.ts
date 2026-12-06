@@ -15,20 +15,19 @@ export function useSongStore() {
   useEffect(() => {
     let db: Db | undefined;
     let done = false;
-    const closed = () => {
+    const offerReload = (text: string) => {
       setStore((store) => ({ ...store, closed: true }));
-      toast("Accords was updated in another tab.", {
-        label: "Reload",
-        run: () => location.reload(),
-      });
+      toast(text, { label: "Reload", run: () => location.reload() });
     };
+    const closed = () => offerReload("Accords was updated in another tab.");
     // A VersionError means this page is older than the store a newer version made.
+    // Opening again after a lost connection can fail too; the songs on screen stay.
     const start = () =>
-      open().catch((error: unknown) =>
-        (error as Error).name === "VersionError"
-          ? closed()
-          : setStore({ failed: true }),
-      );
+      open().catch((error: unknown) => {
+        if ((error as Error).name === "VersionError") closed();
+        else if (db) offerReload("Accords lost its connection to the songs.");
+        else setStore({ failed: true });
+      });
     async function open() {
       const opened = await openDb({ closed, lost: start });
       if (done) return opened.close();
@@ -52,7 +51,7 @@ export function useSync(songs: Repository | undefined) {
   const kept = useRef(false);
 
   const run = useCallback(async () => {
-    if (!songs) return;
+    if (!songs) return undefined;
     const done = await sync(songs).catch((error: unknown) => {
       console.error(error);
       return "unavailable" as const;
@@ -64,6 +63,7 @@ export function useSync(songs: Repository | undefined) {
       kept.current = true;
       void keepStorage();
     }
+    return done;
   }, [songs]);
 
   useEffect(() => (songs ? syncWhenNeeded(run) : undefined), [songs, run]);

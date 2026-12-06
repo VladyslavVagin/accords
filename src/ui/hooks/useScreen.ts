@@ -1,16 +1,10 @@
 import { useEffect, useRef } from "react";
 
-// A new screen takes the focus and names the page, so a screen reader announces it.
-export function useScreen(title: string) {
+// A new screen takes the focus on its title, so a screen reader announces it.
+export function useScreen() {
   const heading = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => {
-    heading.current?.focus();
-    document.title = title;
-    return () => {
-      document.title = "Accords";
-    };
-  }, [title]);
+  useEffect(() => heading.current?.focus(), []);
 
   return heading;
 }

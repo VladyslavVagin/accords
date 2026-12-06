@@ -5,7 +5,7 @@ import { useScreen } from "../hooks/useScreen";
 import styles from "./screen.module.css";
 
 export function Library({ songs }: { songs: LocalSong[] }) {
-  const heading = useScreen("Accords");
+  const heading = useScreen();
   const named = songs
     .map(({ path }) => ({ path, ...parseSongPath(path) }))
     .sort((a, b) => a.title.localeCompare(b.title));

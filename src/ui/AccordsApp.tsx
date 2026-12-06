@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { LocalSong } from "@/client/db";
 import { readPrefs } from "@/client/prefs";
+import { parseSongPath } from "@/domain/song-name";
 import styles from "./AccordsApp.module.css";
 import { Toasts } from "./components/Toasts";
 import { useLayout } from "./hooks/useLayout";
@@ -30,6 +31,14 @@ function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = readPrefs().theme;
   }, []);
+
+  // The open song names the page, whatever shows beside it.
+  useEffect(() => {
+    document.title =
+      route.screen === "song"
+        ? `${parseSongPath(route.path).title} – Accords`
+        : "Accords";
+  }, [route]);
 
   useEffect(() => {
     songs?.list().then(setList, console.error);

@@ -37,6 +37,9 @@ test("logs in, keeps the open song on refresh and goes back", async ({
   await expect(title).toBeVisible();
   await page.reload();
   await expect(title).toBeVisible();
+  // The title takes the focus for screen readers, without a focus ring.
+  await expect(title).toBeFocused();
+  await expect(title).toHaveCSS("outline-style", "none");
   await expect(page.getByText("Ранок тихо стука у вікно,")).toBeVisible();
   await expectAccessible(page);
 

@@ -16,7 +16,7 @@ import { keepStorage } from "@/client/platform";
 import { readPrefs, writePrefs } from "@/client/prefs";
 import { sync, type SyncResult } from "@/client/sync-engine";
 import { AccordsApp } from "./AccordsApp";
-import { routeHref } from "./router";
+import { back, routeHref } from "./router";
 
 vi.mock("@/client/sync-engine", async (original) => ({
   ...(await original()),
@@ -86,6 +86,36 @@ describe("logging in", () => {
     expect(sync).toHaveBeenCalledTimes(2);
   });
 
+  it("waits for the sync after Log in before showing the songs", async () => {
+    vi.mocked(sync).mockResolvedValueOnce("login");
+    render(<AccordsApp />);
+    fireEvent.change(await screen.findByLabelText("Password"), {
+      target: { value: "secret" },
+    });
+    let answer!: (result: SyncResult) => void;
+    vi.mocked(sync).mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    const busy = await screen.findByRole("button", { name: "Logging in…" });
+    expect((busy as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => answer("synced"));
+    await songLink();
+  });
+
+  it("says when the server still asks for a login after Log in", async () => {
+    vi.mocked(sync).mockResolvedValue("login");
+    render(<AccordsApp />);
+    fireEvent.change(await screen.findByLabelText("Password"), {
+      target: { value: "secret" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "The login did not stay. Allow cookies for this site and try again.",
+    );
+    expect(screen.getByRole("button", { name: "Log in" })).toBeDefined();
+  });
+
   it("says why the login failed", async () => {
     vi.mocked(sync).mockResolvedValue("login");
     vi.mocked(login).mockRejectedValue(new ApiError(401, "Wrong password."));
@@ -126,6 +156,7 @@ describe("logging in", () => {
     render(<AccordsApp />);
     await screen.findByLabelText("Password");
     expect(screen.getByRole("heading", { name: "Ранок" })).toBeDefined();
+    expect(document.title).toBe("Ранок – Accords");
   });
 
   it("gives the login the whole window on a desktop", async () => {
@@ -202,6 +233,18 @@ describe("moving between screens", () => {
     await screen.findByRole("heading", { name: "Ранок" });
     expect(screen.getByRole("heading", { name: "Songs" })).toBeDefined();
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    expect(document.title).toBe("Ранок – Accords");
+    await act(async () => back());
+    await screen.findByText("Choose a song.");
+    expect(document.title).toBe("Accords");
+  });
+
+  it("shows the songs each later sync brings", async () => {
+    render(<AccordsApp />);
+    await songLink();
+    await db.put("songs", { ...song, path: "John Newton - Amazing Grace.txt" });
+    act(() => window.dispatchEvent(new Event("online")));
+    await screen.findByRole("link", { name: /Amazing Grace/ });
   });
 });
 
@@ -265,6 +308,21 @@ describe("the frame", () => {
     await waitFor(() => expect(openDb).toHaveBeenCalledTimes(2));
     fireEvent.click(await songLink());
     await screen.findByText(/Ранок настав/);
+  });
+
+  it("keeps the open song and offers a reload when the songs cannot be opened again", async () => {
+    history.replaceState(null, "", routeHref({ screen: "song", path: PATH }));
+    render(<AccordsApp />);
+    await screen.findByText(/Ранок настав/);
+    const opened = await vi.mocked(openDb).mock.results[0]!.value;
+    vi.mocked(openDb).mockRejectedValueOnce(
+      new DOMException("Connection lost", "UnknownError"),
+    );
+    // fake-indexeddb types it with the class where it means a connection.
+    forceCloseDatabase(unwrap(opened) as never);
+    await screen.findByRole("button", { name: "Reload" });
+    expect(screen.getByText(/Ранок настав/)).toBeDefined();
+    expect(screen.queryByText(/cannot keep songs/)).toBeNull();
   });
 
   it("says when this browser cannot keep songs", async () => {

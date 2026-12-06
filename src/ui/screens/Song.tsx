@@ -11,7 +11,7 @@ export function Song({ songs, path, onBack }: Props) {
   // undefined while it loads, null when the song is not on this device.
   const [song, setSong] = useState<LocalSong | null>();
   const { title, artist } = parseSongPath(path);
-  const heading = useScreen(`${title} – Accords`);
+  const heading = useScreen();
 
   useEffect(() => {
     let current = true;

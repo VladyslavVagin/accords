@@ -346,8 +346,9 @@ New version of the app: the new service worker waits; the app shows "New version
 `navigator.storage.persist()` is requested after the first successful sync (Firefox asks the user), so the browser keeps the data.
 A newer version opened in another tab takes over the store: this tab closes its connection, stops syncing and offers
 **Reload** (also when an old page finds the store already upgraded). If the browser drops the connection (WebKit after the
-app was in the background), the app opens it again. If the store cannot be opened at all (private browsing, a full disk),
-the app says so instead of showing an empty library.
+app was in the background), the app opens it again; if that fails, the songs on screen stay and the app offers
+**Reload**. If the store cannot be opened at all at start (private browsing, a full disk), the app says so instead of
+showing an empty library.
 
 ---
 
