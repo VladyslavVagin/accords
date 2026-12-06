@@ -32,17 +32,18 @@ test("finds songs while typing: title, artist, lyrics, a small typo", async ({
   await expect(found).toHaveCount(3);
 });
 
-test("keeps the search while a song found is open", async ({
+test("keeps the search after Back from a song found", async ({
   page,
   isMobile,
 }) => {
+  test.skip(!isMobile, "Two panes keep the library on screen.");
   await logIn(page);
   const box = page.getByRole("searchbox", { name: "Search songs" });
   await box.fill("вечір");
   await box.press("Enter");
   await page.getByRole("link", { name: /Вечір/ }).click();
   await expect(page.getByRole("heading", { name: "Вечір" })).toBeVisible();
-  if (isMobile) await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
   await expect(box).toHaveValue("вечір");
   await expect(page.getByRole("listitem")).toHaveCount(1);
 });

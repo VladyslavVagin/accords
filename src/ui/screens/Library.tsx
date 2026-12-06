@@ -117,8 +117,8 @@ export function Library({ songs, status, onRefresh, query, onQuery }: Props) {
         className={styles.search}
         onSubmit={(event) => {
           event.preventDefault();
-          // On a phone the keyboard goes, so the results show in full.
-          box.current?.blur();
+          // On a touch screen the keyboard goes, so the results show in full.
+          if (matchMedia("(pointer: coarse)").matches) box.current?.blur();
         }}
       >
         <input

@@ -22,6 +22,9 @@ describe("search text", () => {
     expect(foldForSearch("Пам'ять пам’ять памʼять Don't")).toBe(
       "память память память dont",
     );
+    expect(foldForSearch("пам`ять пам´ять пам‘ять")).toBe(
+      "память память память",
+    );
   });
 
   it("splits a folded text into words at spaces, punctuation and symbols", () => {
@@ -55,6 +58,9 @@ describe("search text", () => {
       { text: "пам'ять", found: true },
       { text: ", ", found: false },
       { text: `МО${STRESS}РЕ`, found: true },
+    ]);
+    expect(marks("пам´ять", ["память"])).toEqual([
+      { text: "пам´ять", found: true },
     ]);
     expect(marks("no match", ["word"])).toEqual([
       { text: "no match", found: false },

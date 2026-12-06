@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { type ComponentProps, useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSong, SongState } from "@/client/db";
 import { readPrefs, writePrefs } from "@/client/prefs";
 import { Library } from "./Library";
@@ -137,6 +137,8 @@ describe("Library", () => {
   });
 
   describe("search", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
     const lyrics = (path: string, text: string) => ({ ...song(path), text });
     const list = [
       lyrics(MORNING, "Am\nРанок тихо стука у вікно\n"),
@@ -191,13 +193,20 @@ describe("Library", () => {
       expect(screen.getByText("3 songs")).toBeDefined();
     });
 
-    // On a phone the keyboard goes, so the results show in full.
-    it("leaves the box on Search", () => {
+    // On a touch screen the keyboard goes, so the results show in full; with a mouse and a
+    // keyboard the box keeps the focus.
+    it.each([
+      [true, false],
+      [false, true],
+    ])("leaves the box on Search on a touch screen: %s", (touch, kept) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query === "(pointer: coarse)" && touch,
+      }));
       render(<Searchable songs={list} status="synced" />);
       const box = screen.getByRole("searchbox");
       box.focus();
       fireEvent.submit(box);
-      expect(document.activeElement).not.toBe(box);
+      expect(document.activeElement === box).toBe(kept);
     });
   });
 });

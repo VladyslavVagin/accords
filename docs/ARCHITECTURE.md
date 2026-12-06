@@ -326,10 +326,12 @@ one cannot hold the sync lock; a write the server still finished is then caught 
 
 ### 6.4 Search keystroke
 
-Search box → `songSearch(songs, text)` in `search-index.ts`, which first indexes again only the songs whose text changed
-→ MiniSearch (every word must match; prefix; a typo forgiven in words of 4+ letters; boosts: title ×3, artist ×2, tags ×2,
-lyrics ×1) → filters applied on the result → list re-renders. No network, no IndexedDB read. The list follows the typing
-through `useDeferredValue`, so a keystroke never waits for it.
+Search box → `search(songs, text)` of the app's one `searchIndex()` in `search-index.ts`, which first indexes again
+only the songs whose text changed → MiniSearch (every word must match; prefix; a typo forgiven in words of 5+ letters)
+→ ranked by the best field a word was found in without a typo (title, then artist, tags, lyrics; songs found only through
+a typo last), MiniSearch's score within a rank → filters applied on the result → list re-renders. Chord lines and
+section labels are not indexed. No network, no IndexedDB read. The index is built ahead in 10 ms slices while the app is
+idle, and the list follows the typing through `useDeferredValue`, so neither a tap nor a keystroke waits for it.
 
 ### 6.5 Chord mode (create / edit)
 
@@ -383,13 +385,13 @@ which does not fit the offline cache. The risk is low because song text is alway
 
 ## 9. Performance budgets (checked in tests where possible)
 
-| Metric                                       | Budget                                   |
-| -------------------------------------------- | ---------------------------------------- |
-| JavaScript for the first load (gzip)         | ≤ 200 KB                                 |
-| Search result after a keystroke, 1,000 songs | ≤ 50 ms (Vitest benchmark)               |
-| Open a song (from IndexedDB, rendered)       | ≤ 100 ms                                 |
-| First full download of 400 songs on 4G       | ≤ 10 s                                   |
-| Building the search index for 1,000 songs    | ≤ 300 ms, else move it into a Web Worker |
+| Metric                                       | Budget                                                               |
+| -------------------------------------------- | -------------------------------------------------------------------- |
+| JavaScript for the first load (gzip)         | ≤ 200 KB                                                             |
+| Search result after a keystroke, 1,000 songs | ≤ 50 ms (Vitest benchmark)                                           |
+| Open a song (from IndexedDB, rendered)       | ≤ 100 ms                                                             |
+| First full download of 400 songs on 4G       | ≤ 10 s                                                               |
+| Building the search index for 1,000 songs    | ≤ 600 ms in all, built in 10 ms slices while idle (Vitest benchmark) |
 
 ---
 
