@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSong } from "@/client/db";
 import type { Repository } from "@/client/repository";
-import { keepUnsaved, readUnsaved } from "@/client/unsaved";
+import { type Kept, keepUnsaved, readUnsaved } from "@/client/unsaved";
 import { Toasts } from "../components/Toasts";
 import { back, go, routeHref } from "../router";
 import { Editor } from "./Editor";
@@ -42,7 +42,11 @@ function repository(text: string | null) {
 }
 
 // Opened from the song, as the app does: Cancel and Save go back to it.
-function open(songs = repository(TEXT), onClose = () => back(SONG)) {
+function open(
+  songs = repository(TEXT),
+  onClose = () => back(SONG),
+  kept: Kept<"edit"> | null = null,
+) {
   go(SONG);
   go(EDIT);
   const onChanged = vi.fn();
@@ -51,6 +55,7 @@ function open(songs = repository(TEXT), onClose = () => back(SONG)) {
       <Editor
         songs={songs}
         path={PATH}
+        kept={kept}
         onClose={onClose}
         onChanged={onChanged}
       />
@@ -246,7 +251,6 @@ describe("leaving with changes not saved", () => {
   });
 });
 
-// An iPhone may close the app while it is in the background.
 describe("the text typed while the app is hidden", () => {
   beforeEach(() => localStorage.clear());
   const TYPED = "G\nМій ранок\n";
@@ -272,8 +276,9 @@ describe("the text typed while the app is hidden", () => {
   });
 
   it("opens the editor again, saved over the song as it was opened", async () => {
-    keepUnsaved({ screen: "edit", seen: stored(TEXT), text: TYPED });
-    const { songs } = open(repository("C\nЗ GitHub\n"));
+    const kept = { screen: "edit", seen: stored(TEXT), text: TYPED } as const;
+    keepUnsaved(kept);
+    const { songs } = open(repository("C\nЗ GitHub\n"), undefined, kept);
     expect(await field()).toHaveProperty("value", TYPED);
     expect(songs.get).not.toHaveBeenCalled();
     expect(readUnsaved()).toBeNull();

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { LocalSong } from "@/client/db";
 import type { Repository } from "@/client/repository";
-import { readUnsaved } from "@/client/unsaved";
+import type { Kept } from "@/client/unsaved";
 import { parseSongPath } from "@/domain/song-name";
 import { fitsGitHub } from "@/shared/api";
 import { useToast } from "../components/Toasts";
@@ -13,18 +13,15 @@ import styles from "./screen.module.css";
 type Props = {
   songs: Repository;
   path: string;
+  // What was typed when the app was closed in the background: the editor opens again with it.
+  kept?: Kept<"edit"> | null;
   onClose: () => void;
   // After a change is stored on this device, so that it is uploaded.
   onChanged?: () => void;
 };
 
 // The raw text, as on a PC. A sync meanwhile does not change it: the save then ends in a conflict.
-export function Editor({ songs, path, onClose, onChanged }: Props) {
-  // Kept when the app was closed in the background: it opens again with what was typed.
-  const [kept] = useState(() => {
-    const kept = readUnsaved();
-    return kept?.screen === "edit" && kept.seen.path === path ? kept : null;
-  });
+export function Editor({ songs, path, kept, onClose, onChanged }: Props) {
   // undefined while it loads, null when the song is not on this device.
   const [seen, setSeen] = useState<LocalSong | null | undefined>(kept?.seen);
   const [text, setText] = useState(kept?.text ?? "");

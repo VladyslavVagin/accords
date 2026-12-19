@@ -7,7 +7,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import type { Repository } from "@/client/repository";
-import { readUnsaved } from "@/client/unsaved";
+import type { Kept } from "@/client/unsaved";
 import { type Draft, type Problem, songFromForm } from "@/domain/new-song";
 import { fitsGitHub } from "@/shared/api";
 import { useToast } from "../components/Toasts";
@@ -23,6 +23,8 @@ type Props = {
   songs: Repository;
   // Empty for a new song; filled in for a copy or an import.
   draft: Draft;
+  // The form when the app was closed in the background: it opens again as it was.
+  kept?: Kept<"new"> | null;
   onClose: () => void;
   // After the song is stored on this device, so that it is uploaded.
   onChanged?: () => void;
@@ -36,12 +38,14 @@ const FIELDS: [Field, string, InputHTMLAttributes<HTMLInputElement>][] = [
   ["tags", "Tags", { autoCapitalize: "none", autoCorrect: "off" }],
 ];
 
-export function NewSong({ songs, draft, onClose, onChanged, onSaved }: Props) {
-  // Kept when the app was closed in the background: it opens again as it was.
-  const [kept] = useState(() => {
-    const kept = readUnsaved();
-    return kept?.screen === "new" ? kept : null;
-  });
+export function NewSong({
+  songs,
+  draft,
+  kept,
+  onClose,
+  onChanged,
+  onSaved,
+}: Props) {
   const start = kept?.draft ?? draft;
   const [form, setForm] = useState(kept?.form ?? draft);
   const [problem, setProblem] = useState<Problem>();

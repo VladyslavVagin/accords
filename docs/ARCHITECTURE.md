@@ -216,8 +216,9 @@ devices that kept the same change move a song once, as long as each updates befo
 
 iOS may close an app in the background without a word, so while the app is hidden `accords.unsaved` keeps the
 editor's text with the song as it was opened (a save still ends in a conflict if GitHub changed it since), or the New
-song form with how it started. The app opens again on that screen with it; it is forgotten once the app shows again or
-the screen is left.
+song form with how it started. The app reads it once as it starts and opens that screen with it, unless it was
+opened at another address; a screen opened later, or in another tab, starts as asked. It is forgotten once the app
+shows again or the screen is left. A desktop closed or reloaded after "Leave?" keeps it too, as a safety net.
 
 ---
 

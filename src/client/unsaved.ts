@@ -31,6 +31,7 @@ const unsaved = z.discriminatedUnion("screen", [
 ]);
 
 export type Unsaved = z.infer<typeof unsaved>;
+export type Kept<Screen> = Extract<Unsaved, { screen: Screen }>;
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export function readUnsaved(storage?: Store): Unsaved | null {

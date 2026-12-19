@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSong } from "@/client/db";
 import { readPrefs, setSongPrefs, songPrefs, writePrefs } from "@/client/prefs";
 import type { Repository } from "@/client/repository";
-import { keepUnsaved, readUnsaved } from "@/client/unsaved";
+import { type Kept, keepUnsaved, readUnsaved } from "@/client/unsaved";
 import { type Draft, NEW_SONG } from "@/domain/new-song";
 import { Toasts } from "../components/Toasts";
 import { back, go, routeHref } from "../router";
@@ -26,7 +26,11 @@ function repository() {
   return { create } as unknown as Repository & { create: typeof create };
 }
 
-function open(draft: Draft = NEW_SONG, songs = repository()) {
+function open(
+  draft: Draft = NEW_SONG,
+  songs = repository(),
+  kept: Kept<"new"> | null = null,
+) {
   go({ screen: "new" });
   const onChanged = vi.fn();
   const onSaved = vi.fn((path: string) =>
@@ -37,6 +41,7 @@ function open(draft: Draft = NEW_SONG, songs = repository()) {
       <NewSong
         songs={songs}
         draft={draft}
+        kept={kept}
         onClose={() => back()}
         onChanged={onChanged}
         onSaved={onSaved}
@@ -214,9 +219,13 @@ describe("a new song typed while the app is hidden", () => {
   });
 
   it("opens again as it was, asking before it is left while it differs from its start", async () => {
-    const form = { ...COPY, artist: "Гурт" };
-    keepUnsaved({ screen: "new", draft: COPY, form });
-    open();
+    const kept = {
+      screen: "new",
+      draft: COPY,
+      form: { ...COPY, artist: "Гурт" },
+    } as const;
+    keepUnsaved(kept);
+    open(NEW_SONG, repository(), kept);
     expect(field("Artist")).toHaveProperty("value", "Гурт");
     expect(field("Song text")).toHaveProperty("value", COPY.text);
     expect(readUnsaved()).toBeNull();

@@ -15,7 +15,7 @@ import { type Db, type LocalSong, openDb } from "@/client/db";
 import { keepStorage } from "@/client/platform";
 import { readPrefs, writePrefs } from "@/client/prefs";
 import { sync, type SyncResult } from "@/client/sync-engine";
-import { keepUnsaved } from "@/client/unsaved";
+import { keepUnsaved, readUnsaved } from "@/client/unsaved";
 import { NEW_SONG } from "@/domain/new-song";
 import { AccordsApp } from "./AccordsApp";
 import { updatePrefs } from "./hooks/usePrefs";
@@ -341,6 +341,49 @@ describe("moving between screens", () => {
       expect(location.hash).toBe(routeHref(closed));
     },
   );
+
+  it("leaves what another tab kept to it: a screen opened later starts as asked", async () => {
+    render(<AccordsApp />);
+    await songLink();
+    keepUnsaved({
+      screen: "new",
+      draft: NEW_SONG,
+      form: { ...NEW_SONG, title: "Вечір" },
+    });
+    add("New song");
+    expect(await field("Title")).toHaveProperty("value", "");
+  });
+
+  it("starts a new form as asked, over one opened again", async () => {
+    screenWidth(1200);
+    keepUnsaved({
+      screen: "new",
+      draft: NEW_SONG,
+      form: { ...NEW_SONG, title: "Вечір" },
+    });
+    vi.stubGlobal(
+      "confirm",
+      vi.fn(() => true),
+    );
+    render(<AccordsApp />);
+    expect(await field("Title")).toHaveProperty("value", "Вечір");
+    add("New song");
+    expect(confirm).toHaveBeenCalledOnce();
+    await waitFor(async () =>
+      expect(await field("Title")).toHaveProperty("value", ""),
+    );
+  });
+
+  it("opened at another address, forgets what was kept", async () => {
+    keepUnsaved({ screen: "edit", seen: song, text: "G\nМій ранок\n" });
+    history.replaceState(null, "", routeHref({ screen: "song", path: PATH }));
+    render(<AccordsApp />);
+    await screen.findByRole("button", { name: "Edit" });
+    expect(location.hash).toBe(routeHref({ screen: "song", path: PATH }));
+    expect(readUnsaved()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(await field("Song text")).toHaveProperty("value", song.text);
+  });
 
   it("goes back to the song from an editor opened by its address", async () => {
     history.replaceState(null, "", routeHref({ screen: "edit", path: PATH }));
