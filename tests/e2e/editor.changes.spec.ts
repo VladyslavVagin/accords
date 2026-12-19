@@ -1,8 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible, logIn, putSong, songOnGitHub } from "./app";
-
-// Each test has a song of its own, so the two projects running side by side never meet.
-const nameOf = (title: string) => `${title} ${test.info().project.name}`;
+import { expectAccessible, logIn, nameOf, putSong, songOnGitHub } from "./app";
 
 test("edits the text and saves it to GitHub", async ({ page }) => {
   const name = nameOf("Edit");
@@ -59,4 +56,23 @@ test("opens again with the text typed when the app was closed in the background"
   await again.getByRole("button", { name: "Save" }).click();
   await expect(again.getByText("la la la")).toBeVisible();
   await expect.poll(() => songOnGitHub(path)).toBe("G\nla la la\n");
+});
+
+test("saves with Ctrl+S on a desktop", async ({ page, isMobile }) => {
+  test.skip(isMobile, "keyboard shortcuts are for a desktop");
+  const name = nameOf("Keys");
+  const path = `E2E - ${name}.txt`;
+  await putSong(path, "G\nla la\n");
+  await logIn(page);
+  await page.getByRole("link", { name }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeFocused();
+  // E is there once the song is read.
+  await expect(page.getByRole("button", { name: /^Key G/ })).toBeVisible();
+  await page.keyboard.press("e");
+  const text = page.getByRole("textbox", { name: "Song text" });
+  await text.fill("G\nla la keys\n");
+  await page.keyboard.press("Control+s");
+  await expect(text).toBeHidden();
+  await expect(page.getByText("la la keys")).toBeVisible();
+  await expect.poll(() => songOnGitHub(path)).toBe("G\nla la keys\n");
 });

@@ -24,8 +24,11 @@ test("sets the theme and the text size, and downloads every song again", async (
 
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByText("3 songs")).toBeVisible();
+  await expectAccessible(page);
   await page.getByRole("link", { name: /Amazing Grace/ }).click();
   await expect(page.getByText("Amazing grace!")).toHaveCSS("font-size", "20px");
+  await expectAccessible(page);
 });
 
 test("logs out, and the songs leave the device", async ({ page }) => {

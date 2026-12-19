@@ -13,6 +13,7 @@ test("says when the password is wrong", async ({ page }) => {
   await logIn(page, "wrong password");
   // Next.js has an alert of its own (the route announcer), so look for the text.
   await expect(page.getByText("Wrong password.")).toBeVisible();
+  await expectAccessible(page);
 });
 
 test("logs in, keeps the open song on refresh and goes back", async ({

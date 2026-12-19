@@ -15,10 +15,13 @@ export default defineConfig({
   testDir: "tests/e2e",
   testMatch: "**/*.spec.ts",
   forbidOnly: !!process.env.CI,
+  // One more try in CI only, where a slow machine may miss a wait; a test that then passes shows as flaky.
+  retries: process.env.CI ? 1 : 0,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: `http://localhost:${appPort}`,
     screenshot: "only-on-failure",
+    trace: "on-first-retry",
   },
   projects: [
     { name: "iphone", use: iphone, testIgnore: changes },

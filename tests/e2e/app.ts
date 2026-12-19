@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { githubPort } from "./ports";
 
 export const PASSWORD = "e2e-password-e2e";
@@ -14,6 +14,13 @@ export async function logIn(page: Page, password = PASSWORD) {
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
 }
+
+// Each test that changes songs has one of its own, so the two projects running side by side never
+// meet, nor a retry the song its first try left.
+export const nameOf = (title: string) => {
+  const { project, retry } = test.info();
+  return `${title} ${project.name}${retry ? ` r${retry}` : ""}`;
+};
 
 const github = { authorization: "token e2e" };
 const contents = (path: string) =>
