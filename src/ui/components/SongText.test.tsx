@@ -170,6 +170,15 @@ describe("the song text", () => {
     },
   );
 
+  it("leaves the focus on the chord it was given back to", () => {
+    open(`Am\n${LYRICS}`);
+    const chord = screen.getByRole("button", { name: "Am" });
+    chord.focus();
+    fireEvent.click(chord);
+    fireEvent.click(picker().getByRole("button", { name: "Cancel" }));
+    expect(document.activeElement).toBe(chord);
+  });
+
   it("closes the picker with Cancel, changing nothing", () => {
     open(LYRICS);
     tap(0, 0);

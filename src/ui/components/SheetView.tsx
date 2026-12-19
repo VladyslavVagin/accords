@@ -80,12 +80,12 @@ function marked(
   return [...parts, text.slice(at)];
 }
 
-const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-
 // Each letter its own, so a tap tells its column. A letter may be more code units (an emoji, an
-// accent), and columns count code units, as the text does.
+// accent), and columns count code units, as the text does. The Segmenter is made only here, as
+// Firefox has it from 125 only: an older one still shows songs.
 function letters(text: string, offset: number, edit?: Edit) {
   if (!edit) return text;
+  const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
   return Array.from(graphemes.segment(text), ({ segment, index }) => (
     <span key={index} data-column={offset + index}>
       {segment}
