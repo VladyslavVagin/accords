@@ -20,7 +20,7 @@ help:
 	$(info make build      Production build)
 	$(info make e2e        End-to-end tests on iPhone WebKit and Desktop Chromium)
 	$(info make check      lint, typecheck, arch, test, build: run before every push)
-	$(info make ci         check and e2e: everything CI runs)
+	$(info make ci         check and e2e (CI also runs actionlint, gitleaks, npm audit))
 	$(info make fix        Fix formatting and lint problems)
 	$(info make help       List all commands)
 	@exit 0

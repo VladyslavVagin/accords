@@ -41,10 +41,12 @@ Log in with the password `dev-password`. No real token is needed: `make dev` run
 
 ## Configuration
 
-The server reads these variables at each request. When one is missing or wrong, the request fails and the Vercel logs
-say `Accords settings are missing or wrong` with its name. `.env.example` lists them; for a local run against the
-real songs, copy it to `.env.local` (ignored by git), set `GITHUB_BRANCH=preview` and run `npm run dev` (`make dev`
-sets the fake GitHub's values instead).
+The server reads these variables at each request. When one is missing or malformed (a short password or secret, a
+repository not written `owner/name`), the request fails and the Vercel logs say `Accords settings are missing or wrong`
+with its name. An expired or refused token shows as `github_unavailable` instead (see below).
+
+`.env.example` lists them. For a local run against the real songs, copy it to `.env.local` (ignored by git), set
+`GITHUB_BRANCH=preview` and run `npm run dev`. `make dev` ignores `.env.local` and always uses the fake GitHub.
 
 | Name             | Example                       | What                                                               |
 | ---------------- | ----------------------------- | ------------------------------------------------------------------ |
@@ -57,7 +59,7 @@ sets the fake GitHub's values instead).
 | `SESSION_SECRET` | 32+ random characters         | Signs the login cookie                                             |
 
 On Vercel, add them under **Project → Settings → Environment Variables**, the token and secrets as **Sensitive**.
-Preview deployments (one for every pull request) use `GITHUB_BRANCH=preview`, a branch of `accords-songs` that can be
+Preview deployments (one for every push to a branch other than `main`) use `GITHUB_BRANCH=preview`, a branch of `accords-songs` that can be
 reset from `main` at any time, so trying a pull request never changes the real songs.
 
 ## Setup
@@ -65,11 +67,14 @@ reset from `main` at any time, so trying a pull request never changes the real s
 Done once, on github.com and vercel.com; the full list is in [docs/PLAN.md § 9](docs/PLAN.md#9-one-time-setup-15-minutes-done-by-me-on-githubcom-and-vercelcom).
 
 1. Create the private `accords-songs` repository with the songs, and a `preview` branch.
-2. Create the fine-grained GitHub token: only `accords-songs`, **Contents: Read and write**.
-3. Import this repository as a Vercel project (Hobby plan) and add the variables above: `GITHUB_BRANCH=main` for
-   Production, `preview` for Preview.
-4. **iPhone**: open the app's address in Safari → Share → **Add to Home Screen**, open it from there and log in.
-5. **Desktop**: open the same address and log in. Chrome and Edge can install it as an app window (optional).
+2. Create the fine-grained GitHub token: only `accords-songs`, **Contents: Read and write**, the longest expiration
+   offered.
+3. Import this repository as a Vercel project (Hobby plan). Its first deployment has no variables yet, so it fails at
+   every request.
+4. Add the variables above under **Settings → Environment Variables**: `GITHUB_BRANCH=main` for Production, `preview`
+   for Preview. Then **Deployments** → the production deployment → **⋯ → Redeploy**, so it reads them.
+5. **iPhone**: open the app's address in Safari → Share → **Add to Home Screen**, open it from there and log in.
+6. **Desktop**: open the same address and log in. Chrome and Edge can install it as an app window (optional).
 
 ## Renewing the GitHub token
 
@@ -78,20 +83,24 @@ look at the Vercel logs (**Project → Logs**; Hobby keeps them about an hour): 
 The songs on each device stay, and changes wait.
 
 1. GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens** → the token →
-   **Regenerate token**, with the longest expiration offered (same repository and permission).
+   **Regenerate token**, with the longest expiration offered (same repository and permission). The old token stops
+   working at once, so do steps 2 and 3 right away.
 2. Vercel → **Project → Settings → Environment Variables** → `GITHUB_TOKEN` → **Edit**, paste the new token for
    Production and Preview, save.
-3. Vercel → **Deployments** → the latest production deployment → **Redeploy**, so it reads the new token.
+3. Vercel → **Deployments** → the latest production deployment → **⋯ → Redeploy**, so it reads the new token. Open
+   previews keep the old one until their branch gets a new push.
 4. Open the app, or bring it back to the screen, or press **Refresh** in the library: the waiting changes are sent.
 
 ## Rollback
 
-- **The app**: Vercel → **Deployments** → the production deployment before the current one → **Instant Rollback** (on
-  Hobby, only that one). Production then stays on it: deployments from `main` no longer take its address until one is
-  promoted (**⋯ → Promote**) once the fault is fixed. The installed app offers **Reload** when it is next opened or
-  comes back to the screen.
+- **The app**: Vercel → **Deployments** → the production deployment before the current one → **⋯ → Instant Rollback**
+  (on Hobby, only that one). Production then stays on it: new deployments, a **Redeploy** too, no longer take its
+  address until one is promoted (**⋯ → Promote**) once the fault is fixed. A deployment keeps the variables it was
+  built with, so rolling back past a token renewal or a `SESSION_SECRET` change brings the old value back. The
+  installed app offers **Reload** when it is next opened or comes back to the screen.
 - **A song**: every change is a commit in `accords-songs`, so an old version can be brought back from its history on
-  GitHub (or with `git revert`); each device takes it at its next sync (when the app opens, or on **Refresh**).
+  GitHub (or with `git revert`); each device takes it at its next sync (when the app opens or comes back to the screen,
+  or on **Refresh**).
 - **Log out every device**: change `SESSION_SECRET` (or `APP_PASSWORD`) on Vercel and redeploy.
 
 ## Song files

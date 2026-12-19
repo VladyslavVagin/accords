@@ -54,6 +54,7 @@ export default defineConfig({
         GITHUB_TOKEN: "e2e-token",
         GITHUB_REPO: "owner/songs",
         GITHUB_BRANCH: "main",
+        SONGS_FOLDER: "",
         APP_PASSWORD: "e2e-password-e2e",
         SESSION_SECRET: "e2e-session-secret-e2e-session-secret",
         // As with Skew Protection: the page asks for its files with ?dpl=e2e after them.

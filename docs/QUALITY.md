@@ -163,7 +163,7 @@ feature branch ──push──► CI + Vercel preview deploy (own test address,
 - **Ruleset on `main`** (free for public repos): changes only through pull requests; all CI jobs must pass;
   no force-push. So production only ever gets code that passed every check.
 - Preview deployments are protected by Vercel login, and the app itself needs the password.
-- Rollback: Vercel dashboard → previous deployment → "Promote to production" (one click).
+- Rollback: see the README (on Hobby, Instant Rollback to the previous production deployment only, then Promote the fix).
 
 ---
 

@@ -113,7 +113,7 @@ accords/
 │   │   └── text.ts              file bytes → text: BOM, UTF-8, else Windows-1251
 │   │
 │   ├── server/                  server only (`import 'server-only'`)
-│   │   ├── config.ts            reads and validates env variables at start
+│   │   ├── config.ts            reads and validates env variables at each request
 │   │   ├── session.ts           sign / verify login cookie (HMAC, Web Crypto); requireSession() for routes
 │   │   ├── github-client.ts     GitHub REST calls, retries, timeouts, decoding
 │   │   ├── songs-service.ts     list / batch read / save / delete, conflict detection
@@ -282,7 +282,7 @@ so even a file added later from an old PC shows correctly. A `.txt` imported in 
 
 ## 6. Main flows
 
-### 6.1 Sync (app start, back online, Refresh button)
+### 6.1 Sync (app start, back on the screen, back online, Refresh button)
 
 ```text
 Phone (sync-engine)                     Server                      GitHub
