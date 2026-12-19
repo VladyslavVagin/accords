@@ -47,7 +47,7 @@ const downloaded = () =>
   within(screen.getByRole("group", { name: "Songs" })).getByRole("status")
     .textContent;
 
-let reload: ReturnType<typeof vi.fn>;
+let reload: (url: string | URL) => void;
 
 beforeEach(() => {
   localStorage.clear();
@@ -95,7 +95,7 @@ describe("Settings", () => {
   ] as const)(
     "downloads all songs again, and says how it went: %s",
     async (result, said) => {
-      let end = (_: SyncResult) => {};
+      let end: (result: SyncResult) => void = () => {};
       const { onDownload } = open({
         onDownload: vi.fn(
           () => new Promise<SyncResult>((resolve) => (end = resolve)),
