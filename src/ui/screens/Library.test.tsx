@@ -251,6 +251,8 @@ describe("Library", () => {
       expect(clear()).toBeNull();
       type("ран");
       expect(screen.getByText("1 of 3 songs")).toBeDefined();
+      // A tap takes no focus from the box, so a phone keeps its keyboard up.
+      expect(fireEvent.mouseDown(clear()!)).toBe(false);
       fireEvent.click(clear()!);
       expect(screen.getByRole("searchbox")).toHaveProperty("value", "");
       expect(screen.getByText("3 songs")).toBeDefined();

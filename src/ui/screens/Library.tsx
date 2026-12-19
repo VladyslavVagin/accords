@@ -331,6 +331,7 @@ export function Library({
             type="button"
             className={styles.clearSearch}
             aria-label="Clear search"
+            onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
               onQuery("");
               box.current?.focus();
