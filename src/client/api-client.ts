@@ -44,13 +44,11 @@ async function call(method: string, path: string, json?: object) {
     throw new ApiError(0, "No connection to the server.");
   });
   if (response.ok || response.status === 409) return response;
-  const error = errorAnswer.safeParse(await body(response));
-  if (error.success) {
-    throw new ApiError(response.status, error.data.message, error.data.error);
-  }
+  const { data } = errorAnswer.safeParse(await body(response));
   throw new ApiError(
     response.status,
-    `The server answered ${response.status}.`,
+    data?.message ?? `The server answered ${response.status}.`,
+    data?.error,
   );
 }
 

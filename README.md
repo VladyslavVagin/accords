@@ -69,8 +69,8 @@ Done once, on github.com and vercel.com; the full list is in [docs/PLAN.md § 9]
 
 1. Create the private `accords-songs` repository with the songs, and a `preview` branch.
 2. Create the fine-grained GitHub token: **Repository access → Only select repositories** → `accords-songs` (the form
-   starts on _Public repositories_, which GitHub then answers with 404), **Permissions → Contents: Read and write**,
-   the longest expiration offered.
+   starts on _Public repositories_, and a token left on it gets 404 for the private songs), **Permissions → Contents:
+   Read and write**, the longest expiration offered.
 3. Import this repository as a Vercel project (Hobby plan). Its first deployment has no variables yet, so it fails at
    every request.
 4. Add the variables above under **Settings → Environment Variables**: `GITHUB_BRANCH=main` for Production, `preview`
@@ -82,9 +82,14 @@ Done once, on github.com and vercel.com; the full list is in [docs/PLAN.md § 9]
 
 Fine-grained tokens expire. When the token has expired, or cannot reach the songs, the app says **Check the app's GitHub
 settings**. Press **Refresh**, then look at the Vercel logs (**Project → Logs**; Hobby keeps them about an hour):
-`github_refused` with `"github":401` means expired, `404` or `403` means no access to the repository or its contents.
-The songs on each device stay, and changes wait. Changing an existing token's access keeps its value, so then nothing
-changes on Vercel; a new value needs the steps below.
+`github_refused` with
+
+- `"github":401`: the token expired, or is wrong;
+- `"github":404`: no access to the repository, or `GITHUB_REPO` or `GITHUB_BRANCH` names one that does not exist;
+- `"github":403`: no permission on its contents (or read only, on a save).
+
+The songs on each device stay, and changes wait. Editing the existing token's access on GitHub keeps its value, so
+Vercel needs no change; only a regenerated token needs the steps below.
 
 1. GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens** → the token →
    **Regenerate token**, with the longest expiration offered (same repository and permission). The old token stops
