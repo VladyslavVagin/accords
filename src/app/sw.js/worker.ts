@@ -49,7 +49,7 @@ export function worker(scope: Scope, version: string, files: string[]) {
     ),
   );
 
-  // The songs (/api) are always asked for, and kept by the app itself. The build's files have
+  // The songs (/api) are always asked for, and kept by the app itself. The build's chunks have
   // their content in their names, so what is asked after a name (?dpl=) can be left out.
   scope.addEventListener("fetch", (event) => {
     const { request } = event;

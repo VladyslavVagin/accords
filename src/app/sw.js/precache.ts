@@ -28,10 +28,9 @@ export async function precached(root = process.cwd()) {
 
 // Every build makes a new worker, which the browser then installs beside the one at work: the
 // build's folder is named anew, or with a deployment ID (Skew Protection) kept, so the ID counts.
-// Next writes the ID into the server code, false when there is none.
 export function serviceWorker(files: string[]) {
   const version = createHash("sha256")
-    .update(`${process.env.NEXT_DEPLOYMENT_ID || ""}\n${files.join("\n")}`)
+    .update(`${process.env.NEXT_DEPLOYMENT_ID}\n${files.join("\n")}`)
     .digest("hex")
     .slice(0, 12);
   return `(${worker.toString()})(self, ${JSON.stringify(version)}, ${JSON.stringify(files)});\n`;

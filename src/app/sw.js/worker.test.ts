@@ -104,6 +104,10 @@ describe("the service worker", () => {
 
   // With a deployment ID (Skew Protection) the page asks for each file with ?dpl=<id> after it.
   it("finds the build's files whatever is asked after them", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("network")),
+    );
     const { send, fetching } = start();
     await send("install");
     expect(await fetching("/_next/static/chunks/app.js?dpl=abc")).toBe(

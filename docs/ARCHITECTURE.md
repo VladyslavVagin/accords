@@ -398,10 +398,10 @@ inserts the chord into the chord line above (creates the line if missing, keeps 
 
 The service worker (`/sw.js`) is hand-written, a few dozen lines: the build makes it from the files it made and those of
 `public/`. Its version comes from their names and the deployment ID, so every build makes a new worker, which keeps
-them in a cache named for its version and drops the old ones once it takes over. The build's files have their content in
-their names, so the worker finds them also with `?dpl=…` after them (Skew Protection). Only a production build registers it (a development
-build changes its files at every edit). Serwist was the first plan; its Turbopack route bundles the worker with esbuild
-and SWC at build time: more than these rules need.
+them in a cache named for its version and drops the old ones once it takes over. The build's chunks have their content
+in their names, so the worker finds them also with `?dpl=…` after them (Skew Protection). Only a production build
+registers it (a development build changes its files at every edit). Serwist was the first plan; its Turbopack route
+bundles the worker with esbuild and SWC at build time: more than these rules need.
 New version of the app: the new service worker waits; the app shows "A new version of Accords is ready." with **Reload**,
 which lets it take over, and every tab reloads. A home-screen app may stay open for days, so the app looks for a new
 version whenever it comes back to the screen.
