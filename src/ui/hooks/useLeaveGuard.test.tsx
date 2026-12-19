@@ -28,8 +28,6 @@ describe("useLeaveGuard", () => {
       "confirm",
       vi.fn(() => false),
     );
-    // As in the app: React shows what came later in a task of its own, not in a test's act.
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false);
     let answer!: () => void;
     const { container } = render(
       <Later answer={new Promise((resolve) => (answer = resolve))} />,
