@@ -52,7 +52,7 @@ test("fits the song to the width until the text size is set by hand", async ({
   ).toHaveAttribute("aria-pressed", "false");
 });
 
-test("saves the new key to the file on GitHub", async ({ page }) => {
+test("saves the new key into the song on GitHub", async ({ page }) => {
   const path = await openNewSong(
     page,
     "Key",
@@ -60,8 +60,8 @@ test("saves the new key to the file on GitHub", async ({ page }) => {
   );
   await page.getByRole("button", { name: "Key up" }).click();
   await page.getByRole("button", { name: "Key up" }).click();
-  await expect(page.getByText("Key Bm (from Am)")).toBeVisible();
-  await choose(page, "Save new key to file");
+  // Shown at once, saved a second later.
+  await expect(page.locator("b").first()).toHaveText("Bm");
   await expect(page.getByText("Key Bm", { exact: true })).toBeVisible();
   await expect
     .poll(() => songOnGitHub(path))
@@ -103,7 +103,6 @@ async function conflict(page: Page, title: string) {
   await putSong(path, "Key: Am\n\nAm\nla la from the PC\n");
   await page.getByRole("button", { name: "Key up" }).click();
   await page.getByRole("button", { name: "Key up" }).click();
-  await choose(page, "Save new key to file");
   const banner = page.getByRole("alert").filter({ hasText: "GitHub" });
   await expect(banner).toHaveText("This song was changed on GitHub too.");
   return { path, banner };

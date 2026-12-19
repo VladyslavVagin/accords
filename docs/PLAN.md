@@ -182,7 +182,8 @@ so no song is ever replaced by a new one.
 1. **Login**: one password field.
 2. **Library**: search box, filter chips, sort, counter, song list, sync status, **+** (New song / Import).
 3. **Song**: title, artist, info line (key, capo, tags), `✎ Edit`, ★. Bottom toolbar: `Key − / +` · `A− / A+` · `▶ auto-scroll`.
-   Menu `⋮`: Fit to width, Save new key to file, Edit tags, Duplicate, Delete. Conflict banner when needed.
+   `Key − / +` moves the chords at once; a second after the last press they are saved into the song, so every device
+   plays it in that key. Menu `⋮`: Fit to width, Edit tags, Duplicate, Delete. Conflict banner when needed.
 4. **Edit / New song**: Chord mode ↔ Text mode, chord picker, section buttons, Cancel / Save. Leaving with changes not
    saved asks first: Cancel, Back, another song, and on a desktop closing or reloading the page. iOS asks nothing before
    it closes an app, so the text typed is kept there as a draft until saved or left.

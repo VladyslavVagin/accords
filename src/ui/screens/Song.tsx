@@ -1,6 +1,7 @@
 import {
   type CSSProperties,
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -10,7 +11,14 @@ import type { LocalSong } from "@/client/db";
 import { keepScreenOn } from "@/client/platform";
 import { setSongPrefs, songPrefs, toggleFavorite } from "@/client/prefs";
 import type { Repository } from "@/client/repository";
-import { playedKey, readMeta, transposeSong, withTags } from "@/domain/meta";
+import {
+  nextKey,
+  playedKey,
+  readMeta,
+  stepsTo,
+  transposeSong,
+  withTags,
+} from "@/domain/meta";
 import { type Draft, draftOf } from "@/domain/new-song";
 import { parseSongPath } from "@/domain/song-name";
 import { Menu } from "../components/Menu";
@@ -18,7 +26,7 @@ import { SheetView } from "../components/SheetView";
 import { useToast } from "../components/Toasts";
 import { useAutoScroll } from "../hooks/useAutoScroll";
 import { usePinchZoom } from "../hooks/usePinchZoom";
-import { updatePrefs, usePrefs } from "../hooks/usePrefs";
+import { letKeyGo, updatePrefs, usePrefs } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
 import { go } from "../router";
 import styles from "./screen.module.css";
@@ -39,6 +47,7 @@ type Props = {
 
 const SIZES = { min: 8, max: 36, step: 2 };
 const SPEEDS = { min: 0.25, max: 3, step: 0.25 };
+const KEY_SAVE_DELAY = 1000;
 // At 1× about a row every three seconds: a row is 1.3 text sizes tall.
 const PIXELS_PER_SECOND = 0.4;
 
@@ -72,7 +81,8 @@ export function Song({
   const [fitSize, setFitSize] = useState(Infinity);
   const toast = useToast();
   const prefs = usePrefs();
-  const { transpose, scrollSpeed, fitWidth } = songPrefs(prefs, path);
+  const { key: chosenKey, scrollSpeed, fitWidth } = songPrefs(prefs, path);
+  const steps = song && chosenKey ? stepsTo(song.text, chosenKey) : 0;
   const size = fitWidth ? clamp(SIZES, fitSize) : prefs.textSize;
   const scroll = useAutoScroll(
     screen,
@@ -115,12 +125,13 @@ export function Song({
     };
   }, [songs, path, syncs]);
 
-  const changeKey = (step: number) =>
-    updatePrefs((prefs) =>
-      setSongPrefs(prefs, path, {
-        transpose: (songPrefs(prefs, path).transpose + step + 12) % 12,
-      }),
-    );
+  const changeKey = (step: number) => {
+    if (!song) return;
+    updatePrefs((prefs) => {
+      const key = nextKey(song.text, songPrefs(prefs, path).key, step);
+      return setSongPrefs(prefs, path, { key });
+    });
+  };
   const changeSpeed = (step: number) =>
     updatePrefs((prefs) =>
       setSongPrefs(prefs, path, {
@@ -155,11 +166,39 @@ export function Song({
       toast("This song could not be saved.");
     }
   };
-  const saveKey = async (current: LocalSong) => {
-    if (await write(current, transposeSong(current.text, transpose))) {
-      updatePrefs((prefs) => setSongPrefs(prefs, path, { transpose: 0 }));
+  // Key −/+ moves the chords on screen at once; a moment after the last press they are saved
+  // into the song, so every device plays it in that key. A conflict keeps them waiting. The key
+  // is kept, not the steps, so a version pulled or chosen meanwhile is moved to it, not past it.
+  // The ref holds a second save off at once; the state lets the key go once a save ends,
+  // whatever its end.
+  const keyHeld = useRef(false);
+  const [savingKey, setSavingKey] = useState(false);
+  const saveKey = useEffectEvent(async () => {
+    if (!song || !steps || song.state === "conflict" || keyHeld.current) return;
+    keyHeld.current = true;
+    setSavingKey(true);
+    if (await write(song, transposeSong(song.text, steps))) {
+      // Unless another was chosen meanwhile; let go here too, as a closed screen would keep it.
+      updatePrefs((prefs) =>
+        songPrefs(prefs, path).key === chosenKey
+          ? setSongPrefs(prefs, path, { key: null })
+          : prefs,
+      );
     }
-  };
+    keyHeld.current = false;
+    setSavingKey(false);
+  });
+  useEffect(() => {
+    const timer = setTimeout(saveKey, KEY_SAVE_DELAY);
+    return () => clearTimeout(timer);
+  }, [song, steps]);
+  // Leaving the song before then saves them at once.
+  useEffect(() => () => void saveKey(), []);
+  // Once the song is in the key, or in one it cannot be moved from to it, or gone, the key is let
+  // go; not while a save is on its way, as the song shown is the one before it.
+  useEffect(() => {
+    if (song !== undefined && chosenKey && !steps && !savingKey) letKeyGo(path);
+  }, [song, chosenKey, steps, savingKey, path]);
   const saveTags = async (current: LocalSong) => {
     setSavingTags(true);
     if (
@@ -176,7 +215,10 @@ export function Song({
     try {
       const chosen = (await choice(path)) ?? (await songs.get(path));
       onChanged?.();
-      if (!chosen) return onClose?.();
+      if (!chosen) {
+        letKeyGo(path);
+        return onClose?.();
+      }
       setSong(chosen);
       // The button that had the focus goes with the banner.
       heading.current?.focus();
@@ -192,18 +234,21 @@ export function Song({
   };
   const remove = async (current: LocalSong) => {
     if (!confirm(`Delete “${title}”? It is deleted on GitHub too.`)) return;
+    // A key waiting to be saved would bring the song back.
+    keyHeld.current = true;
     try {
       if (await songs.remove(path, current)) {
+        letKeyGo(path);
         onChanged?.();
-        onClose?.();
-      } else {
-        toast("This song changed meanwhile. Nothing was deleted.");
-        setSong((await songs.get(path)) ?? null);
+        return onClose?.();
       }
+      toast("This song changed meanwhile. Nothing was deleted.");
+      setSong((await songs.get(path)) ?? null);
     } catch (error) {
       console.error(error);
       toast("This song could not be deleted.");
     }
+    keyHeld.current = false;
   };
 
   return (
@@ -257,11 +302,6 @@ export function Song({
                     ),
                 },
                 {
-                  label: "Save new key to file",
-                  disabled: !transpose,
-                  run: () => void saveKey(song),
-                },
-                {
                   label: "Edit tags",
                   run: () =>
                     editingTags
@@ -272,7 +312,7 @@ export function Song({
                   label: "Duplicate",
                   run: () =>
                     onNew?.({
-                      ...draftOf(path, song.text),
+                      ...draftOf(path, transposeSong(song.text, steps)),
                       title: `${title} (2)`,
                     }),
                 },
@@ -312,7 +352,7 @@ export function Song({
         ) : (
           song && (
             <p className={styles.info} aria-live="polite">
-              {info(song.text, transpose)}
+              {info(song.text, steps)}
             </p>
           )
         )}
@@ -339,7 +379,7 @@ export function Song({
         {song && (
           <SheetView
             text={readMeta(song.text).body}
-            steps={transpose}
+            steps={steps}
             onFit={setFitSize}
           />
         )}

@@ -158,25 +158,18 @@ function picked(facet: Facet, values: string[]) {
   return values[0] ? `${label}: ${values[0]}` : label;
 }
 
-type Known = {
-  text: string;
-  steps: number;
-  facts: ReturnType<typeof songFacts>;
-};
+type Known = { text: string; facts: ReturnType<typeof songFacts> };
 
-// Kept, so a sync or a Back from a song reads only the songs whose text or key changed. Each
+// Kept, so a sync or a Back from a song reads only the songs whose text changed. Each
 // list replaces it, so a song gone is gone from it too, and only the latest texts stay.
 let known = new Map<string, Known>();
-function readFacts(songs: LocalSong[], moved: Map<string, number>) {
+function readFacts(songs: LocalSong[]) {
   known = new Map(
     songs.map((song) => {
-      const steps = moved.get(song.path) ?? 0;
       const seen = known.get(song.path);
       const facts =
-        seen?.text === song.text && seen.steps === steps
-          ? seen.facts
-          : songFacts(song.path, song.text, steps);
-      return [song.path, { text: song.text, steps, facts }];
+        seen?.text === song.text ? seen.facts : songFacts(song.path, song.text);
+      return [song.path, { text: song.text, facts }];
     }),
   );
   return known;
@@ -223,19 +216,10 @@ export function Library({
     }
   };
   const opener = useRef<HTMLButtonElement>(null);
-  const { sort, recent, favorites, filters, songs: settings } = usePrefs();
+  const { sort, recent, favorites, filters } = usePrefs();
   const [sheet, setSheet] = useState<Facet | null>(null);
   const found = useSearch(songs, query);
-  // Of a song's settings only its key changes the facts; its speed or fit does not.
-  const moved = JSON.stringify(
-    Object.entries(settings)
-      .filter(([, song]) => song.transpose)
-      .map(([path, song]) => [path, song.transpose]),
-  );
-  const read = useMemo(
-    () => readFacts(songs, new Map(JSON.parse(moved))),
-    [songs, moved],
-  );
+  const read = useMemo(() => readFacts(songs), [songs]);
   const factsOf = useMemo(() => {
     const starred = new Set(favorites);
     const opened = new Set(recent);

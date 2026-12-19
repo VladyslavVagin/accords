@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Db, openDb } from "@/client/db";
 import { keepStorage } from "@/client/platform";
+import { keysFromSteps } from "@/client/prefs";
 import { type Repository, repository } from "@/client/repository";
 import { type SyncResult, sync, syncWhenNeeded } from "@/client/sync-engine";
 import { useToast } from "../components/Toasts";
@@ -32,7 +33,12 @@ export function useSongStore() {
       const opened = await openDb({ closed, lost: start });
       if (done) return opened.close();
       db = opened;
-      setStore({ songs: repository(opened) });
+      const songs = repository(opened);
+      await keysFromSteps(async (path) => (await songs.get(path))?.text).catch(
+        console.error,
+      );
+      if (done) return;
+      setStore({ songs });
     }
     void start();
     return () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  keysFromSteps,
   opened,
   parsePrefs,
   prefsText,
@@ -18,6 +19,8 @@ const memory = (stored?: string) => {
     setItem: (key: string, value: string) => void data.set(key, value),
   };
 };
+
+const SONG = { transpose: 0, key: null, scrollSpeed: 1, fitWidth: false };
 
 const DEFAULTS = {
   favorites: [],
@@ -54,8 +57,8 @@ describe("preferences", () => {
       favorites: ["Ранок.txt"],
       theme: "purple",
       songs: {
-        "Ранок.txt": { transpose: "x", fitWidth: true },
-        "Вечір.txt": { transpose: 2 },
+        "Ранок.txt": { transpose: "x", key: 5, fitWidth: true },
+        "Вечір.txt": { transpose: 2, key: "Bm" },
         "Ніч.txt": null,
       },
       filters: { tags: ["old"], recent: 1 },
@@ -64,9 +67,9 @@ describe("preferences", () => {
       ...DEFAULTS,
       favorites: ["Ранок.txt"],
       songs: {
-        "Ранок.txt": { transpose: 0, scrollSpeed: 1, fitWidth: true },
-        "Вечір.txt": { transpose: 2, scrollSpeed: 1, fitWidth: false },
-        "Ніч.txt": { transpose: 0, scrollSpeed: 1, fitWidth: false },
+        "Ранок.txt": { ...SONG, fitWidth: true },
+        "Вечір.txt": { ...SONG, transpose: 2, key: "Bm" },
+        "Ніч.txt": SONG,
       },
       filters: { ...DEFAULTS.filters, tags: ["old"] },
     });
@@ -107,21 +110,54 @@ describe("preferences", () => {
 
   it("remembers key, speed and fit for each song", () => {
     const prefs = readPrefs(memory());
-    expect(songPrefs(prefs, "Ранок.txt")).toEqual({
-      transpose: 0,
-      scrollSpeed: 1,
-      fitWidth: false,
-    });
+    expect(songPrefs(prefs, "Ранок.txt")).toEqual(SONG);
     const changed = setSongPrefs(
-      setSongPrefs(prefs, "Ранок.txt", { transpose: -2 }),
+      setSongPrefs(prefs, "Ранок.txt", { key: "Bm" }),
       "Ранок.txt",
       { fitWidth: true },
     );
     expect(songPrefs(changed, "Ранок.txt")).toEqual({
-      transpose: -2,
-      scrollSpeed: 1,
+      ...SONG,
+      key: "Bm",
       fitWidth: true,
     });
-    expect(songPrefs(changed, "Вечір.txt").transpose).toBe(0);
+    expect(songPrefs(changed, "Вечір.txt").key).toBeNull();
+  });
+
+  it("turns a key change kept as steps into the key it played, from this device's copy", async () => {
+    const storage = memory(
+      JSON.stringify({
+        songs: {
+          "Ранок.txt": { transpose: 2, fitWidth: true },
+          "Вечір.txt": { scrollSpeed: 2 },
+          "Gone.txt": { transpose: 3 },
+        },
+      }),
+    );
+    const texts: Record<string, string> = {
+      "Ранок.txt": "Key: Am\n\nAm\nla\n",
+      "Вечір.txt": "G\nla\n",
+    };
+    await keysFromSteps(async (path) => texts[path], storage);
+    expect(readPrefs(storage).songs).toEqual({
+      "Ранок.txt": { ...SONG, key: "Bm", fitWidth: true },
+      "Вечір.txt": { ...SONG, scrollSpeed: 2 },
+      "Gone.txt": SONG,
+    });
+  });
+
+  it("leaves a key another tab turned and chose meanwhile", async () => {
+    const storage = memory(
+      JSON.stringify({ songs: { "Ранок.txt": { transpose: 2 } } }),
+    );
+    await keysFromSteps(async () => {
+      const chosen = { transpose: 0, key: "G" };
+      writePrefs(
+        setSongPrefs(readPrefs(storage), "Ранок.txt", chosen),
+        storage,
+      );
+      return "Am\nla\n";
+    }, storage);
+    expect(songPrefs(readPrefs(storage), "Ранок.txt").key).toBe("G");
   });
 });

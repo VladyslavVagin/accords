@@ -403,15 +403,11 @@ describe("Library", () => {
       expect(document.activeElement).toBe(chip("Artist: John Newton"));
     });
 
-    it("chooses keys as played on this phone, and tags with the songs left", () => {
+    it("chooses keys, and tags with the songs left", () => {
       render(<Searchable songs={texts} status="synced" />);
-      // As in the song beside the list.
-      act(() =>
-        updatePrefs((prefs) => setSongPrefs(prefs, GRACE, { transpose: 2 })),
-      );
       fireEvent.click(chip("Key"));
-      expect(choices()).toEqual(["A 1", "Am 1", "C 1"]);
-      pick("A, 1 song");
+      expect(choices()).toEqual(["Am 1", "C 1", "G 1"]);
+      pick("G, 1 song");
       pick("C, 1 song");
       done();
       expect(titles()).toEqual(["Again", "Amazing Grace"]);
@@ -474,7 +470,7 @@ describe("Library", () => {
       expect(read).toHaveBeenCalledTimes(1);
     });
 
-    it("reads a song again once its text or key changes", () => {
+    it("reads a song again once its text changes", () => {
       const keys = () => {
         fireEvent.click(chip("Key"));
         const shown = choices();
@@ -484,14 +480,6 @@ describe("Library", () => {
       const { rerender } = render(<Searchable songs={texts} status="synced" />);
       const changed = [texts[0]!, texts[1]!, { ...texts[2]!, text: "D\nla\n" }];
       rerender(<Searchable songs={changed} status="synced" />);
-      expect(keys()).toEqual(["Am 1", "D 1", "G 1"]);
-      const move = (transpose: number) =>
-        act(() =>
-          updatePrefs((prefs) => setSongPrefs(prefs, GRACE, { transpose })),
-        );
-      move(2);
-      expect(keys()).toEqual(["A 1", "Am 1", "D 1"]);
-      move(0);
       expect(keys()).toEqual(["Am 1", "D 1", "G 1"]);
     });
 

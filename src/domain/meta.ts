@@ -2,12 +2,15 @@ import {
   detectNotation,
   firstChord,
   isChord,
+  keyName,
   transposeChord,
   transposeText,
 } from "./chords";
 
 export type Meta = { tags: string[]; key: string | null; capo: number | null };
 export type SongParts = { meta: Meta; body: string };
+
+const STEPS = [...Array(12).keys()];
 
 const INFO =
   /^(tags|теги|key|тональність|capo|капо):[ \t]*(.*?)[ \t]*(?:\r?\n|$)/iu;
@@ -60,6 +63,27 @@ export function playedKey(text: string, steps: number): string | null {
   const { meta, body } = readMeta(text);
   const key = meta.key ?? firstChord(body);
   return key && steps ? transposeChord(key, steps, detectNotation(body)) : key;
+}
+
+// A key chosen is named as keyName names it, so it reads the same whatever the song's notation.
+export function nextKey(
+  text: string,
+  chosen: string | null,
+  step: number,
+): string | null {
+  if (chosen) return keyName(chosen, step, "");
+  const key = playedKey(text, 0);
+  return key && keyName(key, step, readMeta(text).body);
+}
+
+// None when the song has no key, or one that is not moved to the key chosen (minor for major).
+export function stepsTo(text: string, chosen: string): number {
+  const key = playedKey(text, 0);
+  const body = readMeta(text).body;
+  const steps = STEPS.findIndex(
+    (step) => key && keyName(key, step, body) === chosen,
+  );
+  return Math.max(steps, 0);
 }
 
 // In H notation a bare B is B flat. With no H left the saved file would read it as B,

@@ -11,6 +11,7 @@ import { type Draft, type Problem, songFromForm } from "@/domain/new-song";
 import { fitsGitHub } from "@/shared/api";
 import { useToast } from "../components/Toasts";
 import { useLeaveGuard } from "../hooks/useLeaveGuard";
+import { letKeyGo } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
 import styles from "./screen.module.css";
 
@@ -73,6 +74,8 @@ export function NewSong({ songs, draft, onClose, onChanged, onSaved }: Props) {
     setSaving(true);
     try {
       if (await songs.create(song.path, song.text)) {
+        // One waiting for a song gone that had this name would move this one.
+        letKeyGo(song.path);
         letGo();
         onChanged?.();
         // Not from another screen the user went to meanwhile.

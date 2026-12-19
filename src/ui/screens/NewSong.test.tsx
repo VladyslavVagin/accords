@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSong } from "@/client/db";
+import { readPrefs, setSongPrefs, songPrefs, writePrefs } from "@/client/prefs";
 import type { Repository } from "@/client/repository";
 import { type Draft, NEW_SONG } from "@/domain/new-song";
 import { Toasts } from "../components/Toasts";
@@ -52,6 +53,7 @@ const save = () =>
 
 beforeEach(() => {
   history.replaceState(null, "", "/");
+  localStorage.clear();
   vi.stubGlobal(
     "confirm",
     vi.fn(() => false),
@@ -84,6 +86,16 @@ describe("a new song", () => {
     expect(onChanged).toHaveBeenCalledOnce();
     expect(confirm).not.toHaveBeenCalled();
     expect(location.hash).toBe(routeHref({ screen: "song", path: PATH }));
+  });
+
+  it("leaves no key waiting from a song gone that had its name", async () => {
+    writePrefs(setSongPrefs(readPrefs(), PATH, { key: "Bm" }));
+    const { onSaved } = open();
+    fill("Artist", "Тестовий гурт");
+    fill("Title", "Ранок");
+    save();
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(PATH));
+    expect(songPrefs(readPrefs(), PATH).key).toBeNull();
   });
 
   it("says what to fix, at the field to fix", async () => {

@@ -75,15 +75,15 @@ describe("filters", () => {
     );
   });
 
-  it("reads the artist, the tags once each, and the key as played", () => {
+  it("reads the artist, the tags once each, and the key", () => {
     const text = "Tags: English, old, english\n\nG  D\nla\n";
-    expect(songFacts("John Newton - Amazing Grace.txt", text, 2)).toEqual({
+    expect(songFacts("John Newton - Amazing Grace.txt", text)).toEqual({
       artist: "John Newton",
-      key: "A",
+      key: "G",
       tags: ["english", "old"],
     });
-    expect(songFacts("Song.txt", "Key: A#\n\nla\n", 0).key).toBe("Bb");
-    expect(songFacts("Song.txt", "la la\n", 0)).toEqual({
+    expect(songFacts("Song.txt", "Key: A#\n\nla\n").key).toBe("Bb");
+    expect(songFacts("Song.txt", "la la\n")).toEqual({
       artist: "",
       key: null,
       tags: [],
