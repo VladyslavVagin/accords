@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SheetView } from "./SheetView";
 
@@ -101,5 +101,71 @@ describe("SheetView", () => {
     // take more than 125.2 px.
     resize(125.2);
     expect(onFit).toHaveBeenLastCalledWith(7.5);
+  });
+});
+
+describe("SheetView for putting chords", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const TEXT = "Am                C\nРанок тихо стука у вікно,\nбез акордів";
+
+  it("tells the line and column of a letter tapped, also in a piece wrapped", () => {
+    sheetWidth(160);
+    const letter = vi.fn();
+    const { container } = render(
+      <SheetView text={TEXT} steps={0} edit={{ letter, chord: vi.fn() }} />,
+    );
+    const tap = (line: number, column: number) =>
+      fireEvent.click(
+        container.querySelector(
+          `[data-line="${line}"] [data-column="${column}"]`,
+        )!,
+      );
+    tap(1, 6);
+    tap(1, 11);
+    tap(2, 0);
+    expect(letter.mock.calls).toEqual([
+      [1, 6, "т"],
+      [1, 11, "с"],
+      [2, 0, "б"],
+    ]);
+    expect(screen.getByText("с").getAttribute("data-column")).toBe("11");
+  });
+
+  it("keeps a letter of more code units whole, the next in its column", () => {
+    const { container } = render(
+      <SheetView
+        text={"Am\n😀о́🇺🇦a"}
+        steps={0}
+        edit={{ letter: vi.fn(), chord: vi.fn() }}
+      />,
+    );
+    expect(
+      [...container.querySelectorAll<HTMLElement>("[data-column]")].map(
+        (letter) => [letter.textContent, letter.dataset.column],
+      ),
+    ).toEqual([
+      ["😀", "0"],
+      ["о́", "2"],
+      ["🇺🇦", "4"],
+      ["a", "8"],
+    ]);
+  });
+
+  it("makes each chord a button that tells where it is", () => {
+    sheetWidth(160);
+    const chord = vi.fn();
+    render(
+      <SheetView text={TEXT} steps={0} edit={{ letter: vi.fn(), chord }} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "C" }));
+    fireEvent.click(screen.getByRole("button", { name: "Am" }));
+    expect(chord.mock.calls).toEqual([
+      [0, 18, "C"],
+      [0, 0, "Am"],
+    ]);
   });
 });

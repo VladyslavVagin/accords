@@ -4,6 +4,7 @@ import type { Repository } from "@/client/repository";
 import type { Kept } from "@/client/unsaved";
 import { parseSongPath } from "@/domain/song-name";
 import { fitsGitHub } from "@/shared/api";
+import { SongText } from "../components/SongText";
 import { useToast } from "../components/Toasts";
 import { useKeepUnsaved } from "../hooks/useKeepUnsaved";
 import { useLeaveGuard } from "../hooks/useLeaveGuard";
@@ -107,11 +108,11 @@ export function Editor({ songs, path, kept, onClose, onChanged }: Props) {
         <p className={styles.note}>This song is not on this device.</p>
       )}
       {seen && (
-        <textarea
+        <SongText
           className={styles.text}
           aria-label="Song text"
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={setText}
           wrap="off"
           spellCheck={false}
           autoCapitalize="none"

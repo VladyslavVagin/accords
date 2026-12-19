@@ -34,6 +34,52 @@ test("makes a new song and saves it to GitHub", async ({ page }) => {
     .toBe("Tags: new, e2e, english\nKey: G\n\nG\nla la\n");
 });
 
+test("makes a song in chord mode, the chords in the right columns", async ({
+  page,
+}) => {
+  const title = nameOf("Chords");
+  await logIn(page);
+  await add(page, "New song");
+  await field(page, "Artist").fill("E2E");
+  await field(page, "Title").fill(title);
+  await field(page, "Song text").fill("Тихо в полі\nвітер грає\n");
+  await page.getByRole("button", { name: "Chords" }).click();
+  const letter = (line: number, column: number) =>
+    page.locator(`[data-line="${line}"] [data-column="${column}"]`);
+  const picker = page.getByRole("dialog");
+  const choose = (group: string, name: string) =>
+    picker
+      .getByRole("group", { name: group })
+      .getByRole("button", { name, exact: true })
+      .click();
+
+  await letter(0, 0).click();
+  await choose("Root", "A");
+  await choose("Type", "m");
+  await expectAccessible(page);
+  await picker.getByRole("button", { name: "Put Am" }).click();
+  await letter(1, 7).click();
+  await choose("Root", "C");
+  await picker.getByRole("button", { name: "Put C" }).click();
+  await letter(2, 6).click();
+  await choose("In this song", "Am");
+  await page.getByRole("button", { name: "C", exact: true }).click();
+  await picker.getByRole("button", { name: "Move right" }).click();
+  await picker.getByRole("button", { name: "Done" }).click();
+  await expect(picker).toBeHidden();
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: title }),
+  ).toBeVisible();
+  await expect
+    .poll(() => songOnGitHub(`E2E - ${title}.txt`))
+    .toBe(
+      "Tags: new, ukrainian\n\nAm      C\nТихо в полі\n      Am\nвітер грає\n",
+    );
+});
+
 test("imports a .txt file written in Windows-1251", async ({ page }) => {
   const title = nameOf("Import");
   await logIn(page);

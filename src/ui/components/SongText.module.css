@@ -1,0 +1,48 @@
+.modes {
+  display: flex;
+  gap: 0;
+  margin: 0 0 8px;
+}
+
+.modes button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--field-line);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.modes button:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+.modes button:last-child {
+  border-left: 0;
+  border-radius: 0 999px 999px 0;
+}
+
+.modes [aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.chords {
+  flex: 1;
+  margin: 0 0 calc(16px + var(--sticky-bottom, 0px));
+  --text-size: 16px;
+}
+
+.hint {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+@media (forced-colors: active) {
+  .modes [aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

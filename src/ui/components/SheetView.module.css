@@ -41,3 +41,22 @@
 .empty {
   min-height: 1.3em;
 }
+
+/* A chord to tap keeps its column: no room of its own. */
+.edit button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--chord);
+  font: inherit;
+  font-weight: 700;
+}
+
+.edit [data-column] {
+  cursor: pointer;
+}
+
+/* iOS would flash the whole sheet grey at each tap, as it listens for them. */
+.edit {
+  -webkit-tap-highlight-color: transparent;
+}

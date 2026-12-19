@@ -44,17 +44,53 @@ function useColumns() {
   return { sheet, probe, ruler, columns, room };
 }
 
-function marked(text: string, spans: Span[]) {
+// Where a letter or a chord tapped is in the text: its line, and its column there.
+type Edit = {
+  letter: (line: number, column: number, letter: string) => void;
+  chord: (line: number, column: number, chord: string) => void;
+};
+
+// offset: the column of the piece in its line.
+function marked(
+  text: string,
+  spans: Span[],
+  tap?: (column: number, chord: string) => void,
+  offset = 0,
+) {
   const parts: React.ReactNode[] = [];
   let at = 0;
   for (const [start, end] of spans) {
+    const chord = text.slice(start, end);
     parts.push(
       text.slice(at, start),
-      <b key={start}>{text.slice(start, end)}</b>,
+      tap ? (
+        <button
+          key={start}
+          type="button"
+          onClick={() => tap(offset + start, chord)}
+        >
+          {chord}
+        </button>
+      ) : (
+        <b key={start}>{chord}</b>
+      ),
     );
     at = end;
   }
   return [...parts, text.slice(at)];
+}
+
+// Each letter its own, so a tap tells its column. A letter may be more code units (an emoji, an
+// accent), and columns count code units, as the text does. The Segmenter is made only here, as
+// Firefox has it from 125 only: an older one still shows songs.
+function letters(text: string, offset: number, edit?: Edit) {
+  if (!edit) return text;
+  const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  return Array.from(graphemes.segment(text), ({ segment, index }) => (
+    <span key={index} data-column={offset + index}>
+      {segment}
+    </span>
+  ));
 }
 
 type Props = {
@@ -62,9 +98,11 @@ type Props = {
   steps: number;
   // Told the font size at which the widest line fits, rounded down to half a pixel.
   onFit?: (size: number) => void;
+  // Lay out with no steps, so the columns are the text's.
+  edit?: Edit;
 };
 
-export function SheetView({ text, steps, onFit }: Props) {
+export function SheetView({ text, steps, onFit, edit }: Props) {
   const { sheet, probe, ruler, columns, room } = useColumns();
   // A continued piece is indented by one column.
   const blocks = useMemo(
@@ -77,9 +115,23 @@ export function SheetView({ text, steps, onFit }: Props) {
   );
   const fit = Math.floor((2 * room * ROUNDING) / (widest + 1)) / 2;
   useLayoutEffect(() => onFit?.(fit), [onFit, fit]);
+  // One listener for all the letters.
+  const tapLetter = (event: React.MouseEvent) => {
+    const letter = (event.target as HTMLElement).closest("[data-column]");
+    const line = letter?.parentElement?.dataset.line;
+    if (letter && line) {
+      const column = Number(letter.getAttribute("data-column"));
+      edit?.letter(Number(line), column, letter.textContent ?? "");
+    }
+  };
 
   return (
-    <div ref={sheet} className={styles.sheet}>
+    <div
+      ref={sheet}
+      className={`${styles.sheet} ${edit ? styles.edit : ""}`}
+      role="presentation"
+      onClick={edit && tapLetter}
+    >
       <span className={styles.probes} aria-hidden="true">
         <span ref={probe}>0000000000</span>
         <span ref={ruler} style={{ fontSize: RULER }}>
@@ -92,9 +144,16 @@ export function SheetView({ text, steps, onFit }: Props) {
             {block.pieces.map((piece, i) => (
               <div key={i} className={piece.cont ? styles.cont : undefined}>
                 <div className={styles.chords}>
-                  {marked(piece.chords, piece.spans)}
+                  {marked(
+                    piece.chords,
+                    piece.spans,
+                    edit && ((...at) => edit.chord(block.line, ...at)),
+                    piece.offset,
+                  )}
                 </div>
-                <div>{piece.lyrics}</div>
+                <div data-line={edit && block.line + 1}>
+                  {letters(piece.lyrics, piece.offset, edit)}
+                </div>
               </div>
             ))}
           </div>
@@ -102,10 +161,17 @@ export function SheetView({ text, steps, onFit }: Props) {
           <div
             key={block.line}
             className={`${styles.line} ${styles[block.kind] ?? ""}`}
+            data-line={edit && block.line}
           >
             {block.kind === "chords"
-              ? marked(block.text, block.spans)
-              : block.text}
+              ? marked(
+                  block.text,
+                  block.spans,
+                  edit && ((...at) => edit.chord(block.line, ...at)),
+                )
+              : block.kind === "text"
+                ? letters(block.text, 0, edit)
+                : block.text}
           </div>
         ),
       )}

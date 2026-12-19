@@ -127,3 +127,17 @@ export const moveChord = (
 
 export const deleteChord = (text: string, line: number, column: number) =>
   editChordLine(text, line, (chords) => removeChord(chords, column));
+
+// Above the line and its chords, after an empty line, so the section stands apart.
+export function putSection(text: string, line: number, name: string): string {
+  const lines = splitLines(text);
+  if (lines[line] === undefined) return text;
+  const above = lines[line - 1];
+  const at =
+    above !== undefined && analyzeLine(above).kind === "chords"
+      ? line - 1
+      : line;
+  const gap = lines[at - 1]?.trim() ? [""] : [];
+  lines.splice(at, 0, ...gap, `${name}:`);
+  return lines.join("\n");
+}
