@@ -514,6 +514,35 @@ describe("Song", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("makes the sheet's text bigger and smaller with Ctrl + wheel, a step a notch", async () => {
+    render(<Song songs={repository(TEXT)} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    const song = screen.getByText("Ранок тихо");
+    // The test DOM leaves ctrlKey out of a wheel event.
+    const wheel = (deltaY: number, ctrlKey = true) => {
+      const event = new WheelEvent("wheel", {
+        deltaY,
+        bubbles: true,
+        cancelable: true,
+      });
+      Object.defineProperty(event, "ctrlKey", { value: ctrlKey });
+      let passed = true;
+      act(() => {
+        passed = song.dispatchEvent(event);
+      });
+      return passed;
+    };
+    expect(wheel(-100, false)).toBe(true);
+    expect(readPrefs().textSize).toBe(18);
+    expect(wheel(-100)).toBe(false);
+    expect(readPrefs().textSize).toBe(20);
+    // A trackpad pinch comes as many small moves.
+    wheel(20);
+    expect(readPrefs().textSize).toBe(20);
+    wheel(20);
+    expect(readPrefs().textSize).toBe(18);
+  });
+
   it("keeps the screen on while the song is open", async () => {
     const release = vi.fn(async () => {});
     const request = vi.fn(async () => ({ release }));

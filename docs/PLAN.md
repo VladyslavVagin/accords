@@ -204,11 +204,13 @@ Chord mode works with mouse clicks. Keyboard shortcuts:
 | `/` or `Ctrl+K` | Search                      |
 | `↑` `↓` `Enter` | Move in the list, open song |
 | `[` `]`         | Transpose down / up         |
-| `-` `=`         | Text smaller / bigger       |
+| `-` `=` (`+`)   | Text smaller / bigger       |
 | `Space`         | Auto-scroll start / stop    |
 | `E`             | Edit                        |
-| `Ctrl+S`        | Save (in the editor)        |
+| `Ctrl+S`        | Save (editor, New song)     |
 | `Esc`           | Close editor / menu, back   |
+
+Cmd works as Ctrl on a Mac. The song open beside the list is marked in it.
 
 ---
 

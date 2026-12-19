@@ -452,6 +452,12 @@
   }
 }
 
+/* The song open beside the list. */
+.list a[aria-current="page"] {
+  border-color: var(--accent);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
 .title {
   font-family: var(--serif);
   font-size: 1.0625rem;
@@ -573,6 +579,10 @@
     background: Highlight;
     color: HighlightText;
     outline-color: CanvasText;
+  }
+
+  .list a[aria-current="page"] {
+    outline: 3px solid Highlight;
   }
 }
 

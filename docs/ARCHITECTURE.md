@@ -28,7 +28,9 @@ tests and CI in [QUALITY.md](QUALITY.md), the one-time song file repair in [SONG
 | ≥ 1024 px (desktop)                | **Two panes**: library left (~360 px), song or editor right | Mouse, keyboard shortcuts, Ctrl + wheel for text size |
 
 Same components and state; only CSS (media queries) and a `useLayout()` hook decide one or two panes.
-Keyboard shortcuts live in one hook (`useShortcuts`) and are ignored while typing in a text field.
+Keyboard shortcuts live in one hook (`useShortcuts`), each screen giving its own keys, and are ignored while typing in a
+text field, except Ctrl/Cmd ones and Esc in the editor's or New song's own fields. A key a menu, the frets or a dialog
+takes stays theirs, and Space on a focused button presses it. The library's ↑ ↓ move from its search box down the songs.
 
 **iPhone (Safari) limits that shape the design**
 

@@ -33,6 +33,7 @@ import { useToast } from "../components/Toasts";
 import { useAutoScroll } from "../hooks/useAutoScroll";
 import { usePinchZoom } from "../hooks/usePinchZoom";
 import { useShortcuts } from "../hooks/useShortcuts";
+import { useWheelZoom } from "../hooks/useWheelZoom";
 import { letKeyGo, updatePrefs, usePrefs } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
 import { go } from "../router";
@@ -113,6 +114,7 @@ export function Song({
     });
   };
   usePinchZoom(sheet, size, setTextSize);
+  useWheelZoom(sheet, (by) => setTextSize(size + by * TEXT_SIZES.step));
   useEffect(() => keepScreenOn(), []);
 
   const tags = song ? readMeta(song.text).meta.tags.join(", ") : "";
