@@ -87,11 +87,6 @@ export function Settings({ songs, onBack, onDownload }: Props) {
       }
     }
     try {
-      localStorage.clear();
-    } catch (error) {
-      console.error(error);
-    }
-    try {
       await forgetAll(songs);
       return true;
     } catch (error) {
@@ -100,6 +95,13 @@ export function Settings({ songs, onBack, onDownload }: Props) {
         "Logged out, but the songs could not be removed from this device. Reload and try again.",
       );
       return false;
+    } finally {
+      // After the wait, so nothing set meanwhile stays.
+      try {
+        localStorage.clear();
+      } catch (error) {
+        console.error(error);
+      }
     }
   }
 

@@ -190,7 +190,7 @@ so no song is ever replaced by a new one.
    saved asks first: Cancel, Back, another song, and on a desktop closing or reloading the page. iOS asks nothing before
    it closes an app, so the text typed is kept there as a draft until saved or left.
 5. **Settings** (from the library): theme (like the device / light / dark), the text size songs open with, "Download
-   all songs again" (changes not sent yet go first and are kept), "Log out" (asks first; removes the songs and settings
+   all songs again" (changes not sent yet go first and are kept), "Log out" (asks first; removes the songs, favorites and settings
    from this device).
 
 The open screen is part of the address (e.g. `/#/song/…`), so Back, Refresh and bookmarks keep the song.

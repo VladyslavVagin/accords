@@ -181,6 +181,16 @@ describe("Settings", () => {
     expect(confirm).toHaveBeenCalledOnce();
   });
 
+  it("clears the settings once the songs are gone, also those set while it waited", async () => {
+    const { songs } = open();
+    songs.clear.mockImplementation(async () => {
+      updatePrefs((prefs) => ({ ...prefs, theme: "dark" }));
+    });
+    fireEvent.click(button("Log out"));
+    await waitFor(() => expect(reload).toHaveBeenCalledWith("/"));
+    expect(localStorage.length).toBe(0);
+  });
+
   it("removes the songs also when the session had already ended", async () => {
     vi.mocked(logout).mockRejectedValue(
       new ApiError(401, "Log in to see the songs."),

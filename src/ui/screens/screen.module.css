@@ -402,6 +402,7 @@
 }
 
 .sort select {
+  min-height: 44px;
   margin-left: 4px;
   padding-right: 32px;
   color: var(--text);

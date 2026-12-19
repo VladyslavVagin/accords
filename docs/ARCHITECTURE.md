@@ -287,7 +287,7 @@ Phone (sync-engine)                     Server                      GitHub
   │   ok → baseSha=sha, state=synced only if rev and text unchanged;  409 → state=conflict, remote saved
   │── GET /api/songs ──────────────────►│── git/trees ──────────────►│
   │◄── [{path, sha}] ───────────────────│◄───────────────────────────│
-  │   compare with local: new or changed sha (only songs in state=synced; "Download all songs again": every one)
+  │   compare with local: new or changed sha (only songs in state=synced; "Download all songs again": every synced one, same sha or not)
   │── POST /api/songs/batch (≤100) ────►│── git/blobs ×N ───────────►│
   │◄── texts ───────────────────────────│◄───────────────────────────│
   │   write to IndexedDB only if the song is still synced with the same rev (same transaction; rev + 1),
