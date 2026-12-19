@@ -103,7 +103,8 @@ export function createFakeGitHub(seed: Record<string, string | Uint8Array>) {
         message: 'Invalid request.\n\n"sha" wasn\'t supplied.',
       });
     }
-    if (body.sha && body.sha !== current) {
+    // Like GitHub, a PUT naming a sha makes a file deleted meanwhile again.
+    if (current && body.sha !== current) {
       return reply(409, { message: `${path} does not match ${body.sha}` });
     }
 
