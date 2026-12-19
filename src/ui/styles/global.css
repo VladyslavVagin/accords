@@ -72,6 +72,12 @@ button {
   cursor: pointer;
 }
 
+/* Browsers draw it fainter than 4.5:1 on these backgrounds. */
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 a {
   color: var(--accent);
 }

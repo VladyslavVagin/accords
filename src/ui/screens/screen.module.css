@@ -215,6 +215,10 @@
 
 .play {
   border-color: var(--accent);
+  color: var(--accent);
+}
+
+.play[aria-pressed="true"] {
   background: var(--accent);
   color: var(--bg);
 }
@@ -365,6 +369,7 @@
   top: 50%;
   right: 12px;
   color: var(--text);
+  content: "▾";
   content: "▾" / "";
   pointer-events: none;
   transform: translateY(-50%);
@@ -414,8 +419,10 @@
   text-decoration: none;
 }
 
-.list a:hover {
-  border-color: var(--field-line);
+@media (hover: hover) {
+  .list a:hover {
+    border-color: var(--field-line);
+  }
 }
 
 .title {
@@ -532,7 +539,8 @@
 @media (forced-colors: active) {
   .chips [aria-pressed="true"],
   .chips .chosen,
-  .frets [aria-pressed="true"] {
+  .frets [aria-pressed="true"],
+  .play[aria-pressed="true"] {
     forced-color-adjust: none;
     border-color: Highlight;
     background: Highlight;
