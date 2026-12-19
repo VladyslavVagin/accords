@@ -47,7 +47,7 @@ type Props = {
   onBack?: () => void;
   // After a change is stored on this device, so that it is uploaded.
   onChanged?: () => void;
-  // Once the song is gone from this device by the user's choice.
+  // Closes the song: Esc, or the song gone from this device by the user's choice.
   onClose?: () => void;
   // Opens the New song form filled in with a copy.
   onNew?: (draft: Draft) => void;
@@ -154,19 +154,6 @@ export function Song({
       }),
     );
   const favorite = prefs.favorites.includes(path);
-  // E and Space only once the song shows, as their buttons do.
-  const bigger = () => setTextSize(size + TEXT_SIZES.step);
-  useShortcuts({
-    "[": () => changeKey(-1),
-    "]": () => changeKey(1),
-    "-": () => setTextSize(size - TEXT_SIZES.step),
-    "=": bigger,
-    "+": bigger,
-    " ": song ? scroll.toggle : undefined,
-    e: song ? () => go({ screen: "edit", path }) : undefined,
-    escape: onClose,
-  });
-
   const closeTags = () => {
     setEditingTags(false);
     more.current?.focus();
@@ -185,6 +172,19 @@ export function Song({
     setChoosingCapo(false);
     infoLine.current?.focus();
   };
+
+  // E and Space only once the song shows, as their buttons do.
+  const bigger = () => setTextSize(size + TEXT_SIZES.step);
+  useShortcuts({
+    "[": () => changeKey(-1),
+    "]": () => changeKey(1),
+    "-": () => setTextSize(size - TEXT_SIZES.step),
+    "=": bigger,
+    "+": bigger,
+    " ": song ? scroll.toggle : undefined,
+    e: song ? () => go({ screen: "edit", path }) : undefined,
+    escape: editingTags ? closeTags : choosingCapo ? closeCapo : onClose,
+  });
 
   // A change made here that this screen has not shown (another tab) is never saved over.
   // A version pulled since seen is not either: the upload ends in a conflict.
@@ -421,11 +421,6 @@ export function Song({
                       type="button"
                       aria-pressed={fret === capo}
                       onClick={() => chooseCapo(song, fret)}
-                      onKeyDown={(event) => {
-                        if (event.key !== "Escape") return;
-                        event.preventDefault();
-                        closeCapo();
-                      }}
                     >
                       {fret ?? "No capo"}
                     </button>

@@ -210,7 +210,8 @@ Chord mode works with mouse clicks. Keyboard shortcuts:
 | `Ctrl+S`        | Save (editor, New song)     |
 | `Esc`           | Close editor / menu, back   |
 
-Cmd works as Ctrl on a Mac. The song open beside the list is marked in it.
+Cmd works as Ctrl on a Mac, and the keys work on a Ukrainian keyboard too (`у` is `E`). The song open beside the
+list is marked in it.
 
 ---
 

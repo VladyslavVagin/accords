@@ -59,23 +59,38 @@ describe("useShortcuts", () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
-  it("leaves Space to a button or link that has the focus", () => {
+  it("knows a key by its place when the layout gives it a letter of another alphabet", () => {
+    const edit = vi.fn();
+    const save = vi.fn();
+    const down = vi.fn();
+    renderHook(() => useShortcuts({ e: edit, "mod+s": save, "[": down }));
+    fireEvent.keyDown(document.body, { key: "у", code: "KeyE" });
+    fireEvent.keyDown(document.body, { key: "і", code: "KeyS", ctrlKey: true });
+    fireEvent.keyDown(document.body, { key: "х", code: "BracketLeft" });
+    expect([edit, save, down].map((run) => run.mock.calls.length)).toEqual([
+      1, 1, 1,
+    ]);
+  });
+
+  it("leaves Space to a button, link or box that has the focus", () => {
     const play = vi.fn();
     renderHook(() => useShortcuts({ " ": play }));
     const { container } = render(
       <>
         <button>Key up</button>
         <a href="#/">Settings</a>
+        <input type="checkbox" aria-label="Favorite" />
       </>,
     );
     fireEvent.keyDown(container.querySelector("button")!, { key: " " });
     fireEvent.keyDown(container.querySelector("a")!, { key: " " });
+    fireEvent.keyDown(container.querySelector("input")!, { key: " " });
     expect(play).not.toHaveBeenCalled();
     fireEvent.keyDown(document.body, { key: " " });
     expect(play).toHaveBeenCalledOnce();
   });
 
-  it("leaves a key another part of the page has taken, and an open dialog its own", () => {
+  it("leaves a key another part of the page has taken, or one ending a composition", () => {
     const close = vi.fn();
     renderHook(() => useShortcuts({ escape: close }));
     const taken = new KeyboardEvent("keydown", {
@@ -85,12 +100,21 @@ describe("useShortcuts", () => {
     });
     taken.preventDefault();
     document.body.dispatchEvent(taken);
+    fireEvent.keyDown(document.body, { key: "Escape", isComposing: true });
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  // Safari gives a button clicked no focus, so a key may come from the page behind the dialog.
+  it("leaves every key to an open dialog, wherever the focus is", () => {
+    const close = vi.fn();
+    renderHook(() => useShortcuts({ escape: close }));
     const { container } = render(
       <dialog open>
         <button>Done</button>
       </dialog>,
     );
     fireEvent.keyDown(container.querySelector("button")!, { key: "Escape" });
+    fireEvent.keyDown(document.body, { key: "Escape" });
     expect(close).not.toHaveBeenCalled();
   });
 });

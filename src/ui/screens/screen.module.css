@@ -585,8 +585,9 @@
     outline-color: CanvasText;
   }
 
+  /* A border, so the focus ring stays its own. */
   .list a[aria-current="page"] {
-    outline: 3px solid Highlight;
+    border: 3px solid Highlight;
   }
 }
 

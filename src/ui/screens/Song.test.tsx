@@ -500,7 +500,7 @@ describe("Song", () => {
     expect(location.hash).toBe(routeHref({ screen: "edit", path: PATH }));
   });
 
-  it("leaves Esc to its menu and its frets", async () => {
+  it("closes with Esc its menu, frets or tags first, then itself", async () => {
     const onClose = vi.fn();
     render(
       <Song songs={repository(TEXT)} path={PATH} syncs={0} onClose={onClose} />,
@@ -511,7 +511,15 @@ describe("Song", () => {
     fireEvent.click(button(/Capo 2/));
     fireEvent.keyDown(button("5"), { key: "Escape" });
     expect(screen.queryByRole("group", { name: "Capo" })).toBeNull();
+    fireEvent.click(button(/Capo 2/));
+    fireEvent.keyDown(button(/Capo 2/), { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Capo" })).toBeNull();
+    choose("Edit tags");
+    fireEvent.keyDown(button("Cancel"), { key: "Escape" });
+    expect(screen.queryByRole("textbox", { name: "Tags" })).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("makes the sheet's text bigger and smaller with Ctrl + wheel, a step a notch", async () => {

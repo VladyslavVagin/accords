@@ -266,6 +266,11 @@ describe("Library", () => {
       press("ArrowUp");
       press("ArrowUp");
       expect(document.activeElement).toBe(box);
+      // The Sort list keeps its own arrows.
+      const sort = screen.getByRole("combobox", { name: /Sort/ });
+      sort.focus();
+      press("ArrowDown");
+      expect(document.activeElement).toBe(sort);
     });
 
     it("marks the song open beside it", () => {

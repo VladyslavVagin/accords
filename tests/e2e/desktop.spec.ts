@@ -15,6 +15,11 @@ test("keeps the library beside the song, the song open marked", async ({
     page.getByRole("heading", { level: 1, name: "Amazing Grace" }),
   ).toBeVisible();
   await expect(grace).toHaveAttribute("aria-current", "page");
+  // In high contrast the system color marks it with a border, leaving the outline to the focus.
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(grace).toHaveCSS("border-top-width", "3px");
+  await expect(grace).toHaveCSS("outline-style", "none");
+  await page.emulateMedia({ forcedColors: "none" });
   // A mouse over a control shades it.
   const refresh = page.getByRole("button", { name: "Refresh" });
   await expect(refresh).toHaveCSS("background-image", "none");
