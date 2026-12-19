@@ -33,3 +33,36 @@ export function keepScreenOn(
     void lock?.then((held) => held?.release());
   };
 }
+
+type Workers = Pick<
+  ServiceWorkerContainer,
+  "register" | "addEventListener" | "controller"
+>;
+
+// A new version waits for the user's Reload (see the worker), then takes over every tab, which
+// reloads. The browser looks for one as the page opens; an app on the home screen may stay open
+// for days, so it is looked for again whenever the app comes back.
+export async function watchForNewVersion(
+  onNew: (reload: () => void) => void,
+  workers: Workers | undefined = navigator.serviceWorker,
+  page: Page = document,
+  reload = () => location.reload(),
+) {
+  if (!workers) return;
+  const registration = await workers.register("/sw.js");
+  // The first worker installed has no old one to wait for.
+  const offer = () => {
+    const next = registration.waiting;
+    if (next && workers.controller) onNew(() => next.postMessage("reload"));
+  };
+  offer();
+  registration.addEventListener("updatefound", () =>
+    registration.installing?.addEventListener("statechange", offer),
+  );
+  workers.addEventListener("controllerchange", reload);
+  page.addEventListener("visibilitychange", () => {
+    if (page.visibilityState === "visible") {
+      registration.update().catch(() => {});
+    }
+  });
+}

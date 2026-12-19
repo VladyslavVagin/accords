@@ -4,6 +4,8 @@ import "@/ui/styles/global.css";
 export const metadata: Metadata = {
   title: "Accords",
   description: "Guitar chords and lyrics",
+  icons: { icon: "/icon.svg", apple: "/apple-icon.png" },
+  appleWebApp: { title: "Accords", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
