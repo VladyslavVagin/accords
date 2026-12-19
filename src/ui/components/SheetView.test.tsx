@@ -135,6 +135,24 @@ describe("SheetView for putting chords", () => {
     expect(screen.getByText("с").getAttribute("data-column")).toBe("11");
   });
 
+  it("keeps a letter of two code units whole, the next in its column", () => {
+    const { container } = render(
+      <SheetView
+        text={"Am\n😀a"}
+        steps={0}
+        edit={{ letter: vi.fn(), chord: vi.fn() }}
+      />,
+    );
+    expect(
+      [...container.querySelectorAll<HTMLElement>("[data-column]")].map(
+        (letter) => [letter.textContent, letter.dataset.column],
+      ),
+    ).toEqual([
+      ["😀", "0"],
+      ["a", "2"],
+    ]);
+  });
+
   it("makes each chord a button that tells where it is", () => {
     sheetWidth(160);
     const chord = vi.fn();

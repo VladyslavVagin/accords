@@ -124,7 +124,8 @@ export function ChordPicker({
           </>
         )}
         {onDelete && <button onClick={onDelete}>Delete</button>}
-        <button>Cancel</button>
+        {/* A move is made at once: there is nothing to cancel then. */}
+        <button>{onMove ? "Done" : "Cancel"}</button>
         <button
           className={styles.put}
           disabled={!chosen}

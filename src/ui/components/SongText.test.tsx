@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { SongText } from "./SongText";
 
 const LYRICS = "Ранок тихо\nстука у вікно";
@@ -40,8 +40,6 @@ const choose = (name: string, group: string) =>
   );
 
 describe("the song text", () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it("is written as text, or with chords put by a tap in chord mode", () => {
     render(<Field start={LYRICS} />);
     expect(screen.getByRole("textbox", { name: "Song text" })).toHaveProperty(
@@ -96,11 +94,41 @@ describe("the song text", () => {
       fireEvent.click(picker().getByRole("button", { name }));
     button("Move right");
     button("Move right");
+    expect(text).toBe(`  Am7\n${LYRICS}`);
     button("Move left");
     expect(text).toBe(` Am7\n${LYRICS}`);
     button("Delete");
     expect(text).toBe(LYRICS);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("moves a chord on from where a move was refused", () => {
+    open(`Am\n${LYRICS}`);
+    fireEvent.click(screen.getByRole("button", { name: "Am" }));
+    fireEvent.click(picker().getByRole("button", { name: "Move left" }));
+    fireEvent.click(picker().getByRole("button", { name: "Move right" }));
+    expect(text).toBe(` Am\n${LYRICS}`);
+    // A move is made at once, so nothing is left to cancel.
+    expect(picker().queryByRole("button", { name: "Cancel" })).toBeNull();
+    fireEvent.click(picker().getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(text).toBe(` Am\n${LYRICS}`);
+  });
+
+  it("keeps a type the picker has not, changing the bass", () => {
+    open(`Am7b5\n${LYRICS}`);
+    fireEvent.click(screen.getByRole("button", { name: "Am7b5" }));
+    expect(
+      within(picker().getByRole("group", { name: "Type" })).queryByRole(
+        "button",
+        { pressed: true },
+      ),
+    ).toBeNull();
+    choose("G", "Bass");
+    fireEvent.click(
+      picker().getByRole("button", { name: "Change to Am7b5/G" }),
+    );
+    expect(text).toBe(`Am7b5/G\n${LYRICS}`);
   });
 
   it("puts a section title above the line tapped and its chords", () => {
@@ -126,5 +154,9 @@ describe("the song text", () => {
     fireEvent.click(picker().getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(text).toBe(LYRICS);
+    // A letter takes no focus, so the chords do, not the page.
+    expect(document.activeElement).toBe(
+      screen.getByRole("group", { name: "Chords" }),
+    );
   });
 });

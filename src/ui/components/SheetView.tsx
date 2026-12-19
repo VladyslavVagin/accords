@@ -80,15 +80,20 @@ function marked(
   return [...parts, text.slice(at)];
 }
 
-// Each letter its own, so a tap tells its column.
-const letters = (text: string, offset: number, edit?: Edit) =>
-  edit
-    ? text.split("").map((letter, i) => (
-        <span key={i} data-column={offset + i}>
-          {letter}
-        </span>
-      ))
-    : text;
+// Each letter its own, so a tap tells its column; an emoji is one letter of two columns.
+function letters(text: string, offset: number, edit?: Edit) {
+  if (!edit) return text;
+  let column = offset;
+  return Array.from(text, (letter) => {
+    const at = column;
+    column += letter.length;
+    return (
+      <span key={at} data-column={at}>
+        {letter}
+      </span>
+    );
+  });
+}
 
 type Props = {
   text: string;

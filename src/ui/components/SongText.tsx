@@ -1,4 +1,4 @@
-import { type TextareaHTMLAttributes, useState } from "react";
+import { type TextareaHTMLAttributes, useRef, useState } from "react";
 import {
   deleteChord,
   moveChord,
@@ -61,12 +61,19 @@ function ChordMode({
   onChange: (text: string) => void;
 }) {
   const [target, setTarget] = useState<Target>();
+  const chords = useRef<HTMLDivElement>(null);
   const { body } = readMeta(text);
   const change = (next: string) =>
     onChange(text.slice(0, text.length - body.length) + next);
 
   return (
-    <div className={styles.chords}>
+    <div
+      ref={chords}
+      className={styles.chords}
+      role="group"
+      aria-label="Chords"
+      tabIndex={-1}
+    >
       <p className={styles.hint}>
         Tap a letter to put a chord above it, or a chord to change it.
       </p>
@@ -114,7 +121,12 @@ function ChordMode({
               ? undefined
               : (name) => change(putSection(body, target.line, name))
           }
-          onClose={() => setTarget(undefined)}
+          onClose={() => {
+            setTarget(undefined);
+            // A letter takes no focus, and a chord deleted takes its own with it.
+            if (document.activeElement === document.body)
+              chords.current?.focus();
+          }}
         />
       )}
     </div>

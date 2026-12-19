@@ -65,7 +65,7 @@ test("makes a song in chord mode, the chords in the right columns", async ({
   await choose("In this song", "Am");
   await page.getByRole("button", { name: "C", exact: true }).click();
   await picker.getByRole("button", { name: "Move right" }).click();
-  await picker.getByRole("button", { name: "Cancel" }).click();
+  await picker.getByRole("button", { name: "Done" }).click();
   await expect(picker).toBeHidden();
   await expectAccessible(page);
 

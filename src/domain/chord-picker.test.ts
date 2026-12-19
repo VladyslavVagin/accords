@@ -33,7 +33,11 @@ describe("the chord picker", () => {
       bass: "C#",
     });
     expect(chordFrom("Bb")).toEqual({ root: "Bb", type: "", bass: null });
-    expect(chordFrom("Am7b5")).toEqual({ root: "A", type: "", bass: null });
+    expect(chordFrom("Am7b5")).toEqual({
+      root: "A",
+      type: "m7b5",
+      bass: null,
+    });
     expect(CHORD_TYPES[0]).toBe("");
   });
 
