@@ -1,6 +1,7 @@
 import {
   type CSSProperties,
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -39,6 +40,7 @@ type Props = {
 
 const SIZES = { min: 8, max: 36, step: 2 };
 const SPEEDS = { min: 0.25, max: 3, step: 0.25 };
+const KEY_SAVE_DELAY = 1000;
 // At 1× about a row every three seconds: a row is 1.3 text sizes tall.
 const PIXELS_PER_SECOND = 0.4;
 
@@ -155,11 +157,30 @@ export function Song({
       toast("This song could not be saved.");
     }
   };
-  const saveKey = async (current: LocalSong) => {
-    if (await write(current, transposeSong(current.text, transpose))) {
-      updatePrefs((prefs) => setSongPrefs(prefs, path, { transpose: 0 }));
+  // Key −/+ moves the chords on screen at once; a moment after the last press they are saved
+  // into the song, so every device plays it in that key. A conflict keeps them waiting.
+  const savingKey = useRef(false);
+  const saveKey = useEffectEvent(async () => {
+    if (!song || !transpose || song.state === "conflict" || savingKey.current) {
+      return;
     }
-  };
+    savingKey.current = true;
+    if (await write(song, transposeSong(song.text, transpose))) {
+      const left = (steps: number) => (steps - transpose + 12) % 12;
+      updatePrefs((prefs) =>
+        setSongPrefs(prefs, path, {
+          transpose: left(songPrefs(prefs, path).transpose),
+        }),
+      );
+    }
+    savingKey.current = false;
+  });
+  useEffect(() => {
+    const timer = setTimeout(saveKey, KEY_SAVE_DELAY);
+    return () => clearTimeout(timer);
+  }, [song, transpose]);
+  // Leaving the song before then saves them at once.
+  useEffect(() => () => void saveKey(), []);
   const saveTags = async (current: LocalSong) => {
     setSavingTags(true);
     if (
@@ -255,11 +276,6 @@ export function Song({
                     updatePrefs((prefs) =>
                       setSongPrefs(prefs, path, { fitWidth: !fitWidth }),
                     ),
-                },
-                {
-                  label: "Save new key to file",
-                  disabled: !transpose,
-                  run: () => void saveKey(song),
                 },
                 {
                   label: "Edit tags",

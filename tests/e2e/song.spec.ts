@@ -68,15 +68,6 @@ test("keeps the title and info line over the sheet as it scrolls", async ({
   expect(onTop).toBe(true);
 });
 
-test("changes the key and keeps it after a reload", async ({ page }) => {
-  await page.getByRole("button", { name: "Key up" }).click();
-  await page.getByRole("button", { name: "Key up" }).click();
-  await expect(page.getByText("Key A (from G) · english, old")).toBeVisible();
-  await page.reload();
-  await expect(page.getByText("Key A (from G) · english, old")).toBeVisible();
-  await expect(page.locator("b").first()).toHaveText("A");
-});
-
 // A scrollbar that takes room must not narrow the song: Fit to width would follow it round.
 async function growsAsWide(page: Page) {
   const song = page.getByRole("region", { name: "Amazing Grace" });

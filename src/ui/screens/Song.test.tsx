@@ -69,6 +69,11 @@ function choose(name: string) {
   fireEvent.click(button(name));
 }
 
+// The clock moves only when the test says, so a save waiting for the last press can be watched.
+const clockStops = () =>
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
 const chords = () =>
   [...document.querySelectorAll("b")].map((chord) => chord.textContent);
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -120,30 +125,134 @@ describe("Song", () => {
     expect(screen.queryByText(/Tags:/)).toBeNull();
   });
 
-  it("changes the key and remembers it for this song", async () => {
-    render(<Song songs={repository(TEXT)} path={PATH} syncs={0} />);
+  it("changes the key at once, and saves it into the song a moment after the last press", async () => {
+    const songs = repository(TEXT);
+    const onChanged = vi.fn();
+    render(<Song songs={songs} path={PATH} syncs={0} onChanged={onChanged} />);
     await screen.findByText(/Key Am/);
+    clockStops();
     fireEvent.click(button("Key up"));
+    await pass(900);
     fireEvent.click(button("Key up"));
     expect(chords()).toEqual(["Bm", "D"]);
     const info = screen.getByText("Key Bm (from Am) · Capo 2 · ukrainian, new");
     expect(info.getAttribute("aria-live")).toBe("polite");
-    expect(songPrefs(readPrefs(), PATH).transpose).toBe(2);
+    await pass(999);
+    expect(songs.save).not.toHaveBeenCalled();
+
+    await pass(1);
+    expect(songs.save).toHaveBeenCalledOnce();
+    expect(songs.save).toHaveBeenCalledWith(
+      PATH,
+      TEXT.replace("Am      C", "Bm      D"),
+      stored(TEXT),
+    );
+    expect(screen.getByText("Key Bm · Capo 2 · ukrainian, new")).toBeDefined();
+    expect(chords()).toEqual(["Bm", "D"]);
+    expect(songPrefs(readPrefs(), PATH).transpose).toBe(0);
+    expect(onChanged).toHaveBeenCalledOnce();
+
     fireEvent.click(button("Key down"));
     fireEvent.click(button("Key down"));
     fireEvent.click(button("Key down"));
     expect(chords()).toEqual(["G#m", "B"]);
-    expect(songPrefs(readPrefs(), PATH).transpose).toBe(11);
+    await pass(1000);
+    expect(songs.save).toHaveBeenLastCalledWith(
+      PATH,
+      TEXT.replace("Am      C", "G#m     B"),
+      { ...stored(TEXT), text: TEXT.replace("Am      C", "Bm      D"), rev: 2 },
+    );
   });
 
-  it("opens in the key it was left in", async () => {
+  it("keeps a key pressed while the last one is being saved", async () => {
+    const songs = repository(TEXT);
+    let finish = () => {};
+    songs.save.mockImplementationOnce(
+      (_path, text, seen) =>
+        new Promise((resolve) => {
+          finish = () => resolve({ ...seen, text, rev: 2 });
+        }),
+    );
+    render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    clockStops();
+    fireEvent.click(button("Key up"));
+    await pass(1000);
+    fireEvent.click(button("Key up"));
+    await pass(1000);
+    expect(songs.save).toHaveBeenCalledOnce();
+    await act(async () => finish());
+    expect(chords()).toEqual(["Bm", "D"]);
+    expect(songPrefs(readPrefs(), PATH).transpose).toBe(1);
+    await pass(1000);
+    expect(songs.save).toHaveBeenLastCalledWith(
+      PATH,
+      TEXT.replace("Am      C", "Bm      D"),
+      {
+        ...stored(TEXT),
+        text: TEXT.replace("Am      C", "A#m     C#"),
+        rev: 2,
+      },
+    );
+  });
+
+  it("saves the new key at once when the song is left before then", async () => {
+    const songs = repository(TEXT);
+    const { unmount } = render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    fireEvent.click(button("Key up"));
+    unmount();
+    expect(songs.save).toHaveBeenCalledWith(
+      PATH,
+      TEXT.replace("Am      C", "A#m     C#"),
+      stored(TEXT),
+    );
+    await waitFor(() => expect(songPrefs(readPrefs(), PATH).transpose).toBe(0));
+  });
+
+  it("saves into the song a key change this device kept from before", async () => {
     writePrefs({
       ...readPrefs(),
       songs: { [PATH]: { transpose: 2, scrollSpeed: 1, fitWidth: false } },
     });
-    render(<Song songs={repository(TEXT)} path={PATH} syncs={0} />);
+    const songs = repository(TEXT);
+    render(<Song songs={songs} path={PATH} syncs={0} />);
     await screen.findByText(/Key Bm/);
     expect(chords()).toEqual(["Bm", "D"]);
+    await waitFor(
+      () =>
+        expect(songs.save).toHaveBeenCalledWith(
+          PATH,
+          TEXT.replace("Am      C", "Bm      D"),
+          stored(TEXT),
+        ),
+      { timeout: 2000 },
+    );
+  });
+
+  it("keeps a new key waiting while the song is in a conflict", async () => {
+    const songs = repository(TEXT);
+    songs.get.mockResolvedValue(conflict(GITHUB));
+    const { unmount } = render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByRole("alert");
+    clockStops();
+    fireEvent.click(button("Key up"));
+    await pass(1000);
+    unmount();
+    expect(songs.save).not.toHaveBeenCalled();
+    expect(songPrefs(readPrefs(), PATH).transpose).toBe(1);
+
+    songs.get.mockResolvedValue(stored(TEXT));
+    render(<Song songs={songs} path={PATH} syncs={0} />);
+    // The song loads, and only then the wait for the save starts.
+    await pass(0);
+    expect(screen.getByText(/Key A#m \(from Am\)/)).toBeDefined();
+    await pass(1000);
+    expect(songs.save).toHaveBeenCalledWith(
+      PATH,
+      TEXT.replace("Am      C", "A#m     C#"),
+      stored(TEXT),
+    );
   });
 
   it("makes the text bigger and smaller, within limits", async () => {
@@ -328,29 +437,6 @@ describe("Song", () => {
     expect(size()).toBe("28px");
   });
 
-  it("saves the key it is played in to the file, then plays it from there", async () => {
-    const songs = repository(TEXT);
-    const onChanged = vi.fn();
-    render(<Song songs={songs} path={PATH} syncs={0} onChanged={onChanged} />);
-    await screen.findByText(/Key Am/);
-    fireEvent.click(button("More"));
-    expect(button("Save new key to file")).toHaveProperty("disabled", true);
-    fireEvent.click(button("More"));
-
-    fireEvent.click(button("Key up"));
-    fireEvent.click(button("Key up"));
-    choose("Save new key to file");
-    await screen.findByText("Key Bm · Capo 2 · ukrainian, new");
-    expect(songs.save).toHaveBeenCalledWith(
-      PATH,
-      TEXT.replace("Am      C", "Bm      D"),
-      stored(TEXT),
-    );
-    expect(chords()).toEqual(["Bm", "D"]);
-    expect(songPrefs(readPrefs(), PATH).transpose).toBe(0);
-    expect(onChanged).toHaveBeenCalledOnce();
-  });
-
   it("edits the tags, or leaves them with Cancel or Esc", async () => {
     const songs = repository(TEXT);
     const onChanged = vi.fn();
@@ -410,12 +496,11 @@ describe("Song", () => {
     render(<Song songs={songs} path={PATH} syncs={0} />);
     await screen.findByText(/Key Am/);
     choose("Edit tags");
+    clockStops();
     fireEvent.click(button("Key up"));
     fireEvent.click(button("Key up"));
-    choose("Save new key to file");
-    await vi.waitFor(() =>
-      expect(songPrefs(readPrefs(), PATH).transpose).toBe(0),
-    );
+    await pass(1000);
+    expect(songPrefs(readPrefs(), PATH).transpose).toBe(0);
     const keyed = TEXT.replace("Am      C", "Bm      D");
     fireEvent.change(screen.getByRole("textbox", { name: "Tags" }), {
       target: { value: "christmas" },

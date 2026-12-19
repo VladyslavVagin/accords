@@ -31,7 +31,7 @@ test("filters the favorites, also with a search, and keeps them after a reload",
   await expect(found).toHaveText([/^Ранок/]);
 });
 
-test("chooses tags and a key as played, with the search, and clears them", async ({
+test("chooses tags and a key, with the search, and clears them", async ({
   page,
   isMobile,
 }) => {
@@ -42,10 +42,6 @@ test("chooses tags and a key as played, with the search, and clears them", async
     .filter({ has: page.getByRole("link") });
   const sheet = page.getByRole("dialog");
   const choices = sheet.getByRole("listitem");
-  await page.getByRole("link", { name: /Amazing Grace/ }).click();
-  await page.getByRole("button", { name: "Key up" }).click();
-  await page.getByRole("button", { name: "Key up" }).click();
-  if (isMobile) await page.getByRole("button", { name: "Back" }).click();
 
   await page.getByRole("button", { name: "Tags" }).click();
   await expect(sheet.getByRole("heading")).toHaveText("Tags");
@@ -62,8 +58,8 @@ test("chooses tags and a key as played, with the search, and clears them", async
   await expect(page.getByRole("button", { name: "Tags: old" })).toBeFocused();
 
   await page.getByRole("button", { name: "Key", exact: true }).click();
-  await expect(choices).toHaveText(["A 1", "Am 1"]);
-  await sheet.getByRole("checkbox", { name: "A, 1 song" }).check();
+  await expect(choices).toHaveText(["Am 1", "G 1"]);
+  await sheet.getByRole("checkbox", { name: "G, 1 song" }).check();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(found).toHaveText([/^Amazing Grace/]);
