@@ -11,7 +11,14 @@ import type { LocalSong } from "@/client/db";
 import { keepScreenOn } from "@/client/platform";
 import { setSongPrefs, songPrefs, toggleFavorite } from "@/client/prefs";
 import type { Repository } from "@/client/repository";
-import { playedKey, readMeta, transposeSong, withTags } from "@/domain/meta";
+import {
+  nextKey,
+  playedKey,
+  readMeta,
+  stepsTo,
+  transposeSong,
+  withTags,
+} from "@/domain/meta";
 import { type Draft, draftOf } from "@/domain/new-song";
 import { parseSongPath } from "@/domain/song-name";
 import { Menu } from "../components/Menu";
@@ -74,7 +81,8 @@ export function Song({
   const [fitSize, setFitSize] = useState(Infinity);
   const toast = useToast();
   const prefs = usePrefs();
-  const { transpose, scrollSpeed, fitWidth } = songPrefs(prefs, path);
+  const { key: chosenKey, scrollSpeed, fitWidth } = songPrefs(prefs, path);
+  const steps = song && chosenKey ? stepsTo(song.text, chosenKey) : 0;
   const size = fitWidth ? clamp(SIZES, fitSize) : prefs.textSize;
   const scroll = useAutoScroll(
     screen,
@@ -117,12 +125,13 @@ export function Song({
     };
   }, [songs, path, syncs]);
 
-  const changeKey = (step: number) =>
-    updatePrefs((prefs) =>
-      setSongPrefs(prefs, path, {
-        transpose: (songPrefs(prefs, path).transpose + step + 12) % 12,
-      }),
-    );
+  const changeKey = (step: number) => {
+    if (!song) return;
+    updatePrefs((prefs) => {
+      const key = nextKey(song.text, songPrefs(prefs, path).key, step);
+      return setSongPrefs(prefs, path, { key });
+    });
+  };
   const changeSpeed = (step: number) =>
     updatePrefs((prefs) =>
       setSongPrefs(prefs, path, {
@@ -158,29 +167,34 @@ export function Song({
     }
   };
   // Key −/+ moves the chords on screen at once; a moment after the last press they are saved
-  // into the song, so every device plays it in that key. A conflict keeps them waiting.
-  const savingKey = useRef(false);
+  // into the song, so every device plays it in that key. A conflict keeps them waiting. The key
+  // is kept, not the steps, so a version pulled or chosen meanwhile is moved to it, not past it.
+  const keyHeld = useRef(false);
   const saveKey = useEffectEvent(async () => {
-    if (!song || !transpose || song.state === "conflict" || savingKey.current) {
-      return;
-    }
-    savingKey.current = true;
-    if (await write(song, transposeSong(song.text, transpose))) {
-      const left = (steps: number) => (steps - transpose + 12) % 12;
+    if (!song || !steps || song.state === "conflict" || keyHeld.current) return;
+    keyHeld.current = true;
+    if (await write(song, transposeSong(song.text, steps))) {
+      // Unless another was chosen meanwhile; let go here too, as a closed screen would keep it.
       updatePrefs((prefs) =>
-        setSongPrefs(prefs, path, {
-          transpose: left(songPrefs(prefs, path).transpose),
-        }),
+        songPrefs(prefs, path).key === chosenKey
+          ? setSongPrefs(prefs, path, { key: null })
+          : prefs,
       );
     }
-    savingKey.current = false;
+    keyHeld.current = false;
   });
   useEffect(() => {
     const timer = setTimeout(saveKey, KEY_SAVE_DELAY);
     return () => clearTimeout(timer);
-  }, [song, transpose]);
+  }, [song, steps]);
   // Leaving the song before then saves them at once.
   useEffect(() => () => void saveKey(), []);
+  // Once the song is in the key, or in one it cannot be moved from to it, the key is let go.
+  useEffect(() => {
+    if (song && chosenKey && !steps) {
+      updatePrefs((prefs) => setSongPrefs(prefs, path, { key: null }));
+    }
+  }, [song, chosenKey, steps, path]);
   const saveTags = async (current: LocalSong) => {
     setSavingTags(true);
     if (
@@ -213,18 +227,21 @@ export function Song({
   };
   const remove = async (current: LocalSong) => {
     if (!confirm(`Delete “${title}”? It is deleted on GitHub too.`)) return;
+    // A key waiting to be saved would bring the song back.
+    keyHeld.current = true;
     try {
       if (await songs.remove(path, current)) {
+        updatePrefs((prefs) => setSongPrefs(prefs, path, { key: null }));
         onChanged?.();
-        onClose?.();
-      } else {
-        toast("This song changed meanwhile. Nothing was deleted.");
-        setSong((await songs.get(path)) ?? null);
+        return onClose?.();
       }
+      toast("This song changed meanwhile. Nothing was deleted.");
+      setSong((await songs.get(path)) ?? null);
     } catch (error) {
       console.error(error);
       toast("This song could not be deleted.");
     }
+    keyHeld.current = false;
   };
 
   return (
@@ -288,7 +305,7 @@ export function Song({
                   label: "Duplicate",
                   run: () =>
                     onNew?.({
-                      ...draftOf(path, song.text),
+                      ...draftOf(path, transposeSong(song.text, steps)),
                       title: `${title} (2)`,
                     }),
                 },
@@ -328,7 +345,7 @@ export function Song({
         ) : (
           song && (
             <p className={styles.info} aria-live="polite">
-              {info(song.text, transpose)}
+              {info(song.text, steps)}
             </p>
           )
         )}
@@ -355,7 +372,7 @@ export function Song({
         {song && (
           <SheetView
             text={readMeta(song.text).body}
-            steps={transpose}
+            steps={steps}
             onFit={setFitSize}
           />
         )}

@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   type Meta,
+  nextKey,
   playedKey,
+  stepsTo,
   readMeta,
   transposeSong,
   withTags,
@@ -125,5 +127,29 @@ describe("tags typed in", () => {
 
   it("take the Tags line away when there are none", () => {
     expect(withTags("Tags: old\nKey: G\n\nG\n", " ")).toBe("Key: G\n\nG\n");
+  });
+});
+
+describe("a key chosen with Key − / +", () => {
+  const song = "Key: Am\n\nAm      C\nla\n";
+  // In H notation a bare B is B flat.
+  const hSong = "B       H\nla\n";
+
+  it("moves from the song's key, or from the one chosen before, named one way", () => {
+    expect(nextKey(song, null, 2)).toBe("Bm");
+    expect(nextKey(song, "Bm", -3)).toBe("G#m");
+    expect(nextKey("G\nla\n", null, -1)).toBe("F#");
+    expect(nextKey(hSong, null, 1)).toBe("B");
+    expect(nextKey(hSong, "B", 1)).toBe("C");
+    expect(nextKey("la la\n", null, 1)).toBeNull();
+  });
+
+  it("is so many steps from the song's key, none when the song can't be moved to it", () => {
+    expect(stepsTo(song, "Bm")).toBe(2);
+    expect(stepsTo(song, "G#m")).toBe(11);
+    expect(stepsTo(song, "Am")).toBe(0);
+    expect(stepsTo(song, "C")).toBe(0);
+    expect(stepsTo(hSong, "B")).toBe(1);
+    expect(stepsTo("la la\n", "C")).toBe(0);
   });
 });

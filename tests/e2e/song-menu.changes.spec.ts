@@ -60,7 +60,8 @@ test("saves the new key into the song on GitHub", async ({ page }) => {
   );
   await page.getByRole("button", { name: "Key up" }).click();
   await page.getByRole("button", { name: "Key up" }).click();
-  await expect(page.getByText("Key Bm (from Am)")).toBeVisible();
+  // Shown at once, saved a second later.
+  await expect(page.locator("b").first()).toHaveText("Bm");
   await expect(page.getByText("Key Bm", { exact: true })).toBeVisible();
   await expect
     .poll(() => songOnGitHub(path))

@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSong } from "@/client/db";
-import { readPrefs, songPrefs, writePrefs } from "@/client/prefs";
+import { readPrefs, setSongPrefs, songPrefs, writePrefs } from "@/client/prefs";
 import type { Repository } from "@/client/repository";
 import { draftOf } from "@/domain/new-song";
 import { Toasts } from "../components/Toasts";
@@ -16,6 +16,7 @@ import { Song } from "./Song";
 
 const PATH = "Тестовий гурт - Ранок.txt";
 const TEXT = "Tags: ukrainian, new\nCapo: 2\n\nAm      C\nРанок тихо\n";
+const IN_BM = TEXT.replace("Am      C", "Bm      D");
 
 const stored = (text: string): LocalSong => ({
   path: PATH,
@@ -137,19 +138,16 @@ describe("Song", () => {
     expect(chords()).toEqual(["Bm", "D"]);
     const info = screen.getByText("Key Bm (from Am) · Capo 2 · ukrainian, new");
     expect(info.getAttribute("aria-live")).toBe("polite");
+    expect(songPrefs(readPrefs(), PATH).key).toBe("Bm");
     await pass(999);
     expect(songs.save).not.toHaveBeenCalled();
 
     await pass(1);
     expect(songs.save).toHaveBeenCalledOnce();
-    expect(songs.save).toHaveBeenCalledWith(
-      PATH,
-      TEXT.replace("Am      C", "Bm      D"),
-      stored(TEXT),
-    );
+    expect(songs.save).toHaveBeenCalledWith(PATH, IN_BM, stored(TEXT));
     expect(screen.getByText("Key Bm · Capo 2 · ukrainian, new")).toBeDefined();
     expect(chords()).toEqual(["Bm", "D"]);
-    expect(songPrefs(readPrefs(), PATH).transpose).toBe(0);
+    expect(songPrefs(readPrefs(), PATH).key).toBeNull();
     expect(onChanged).toHaveBeenCalledOnce();
 
     fireEvent.click(button("Key down"));
@@ -160,8 +158,20 @@ describe("Song", () => {
     expect(songs.save).toHaveBeenLastCalledWith(
       PATH,
       TEXT.replace("Am      C", "G#m     B"),
-      { ...stored(TEXT), text: TEXT.replace("Am      C", "Bm      D"), rev: 2 },
+      { ...stored(TEXT), text: IN_BM, rev: 2 },
     );
+  });
+
+  it("saves nothing when the key comes back to the song's own", async () => {
+    const songs = repository(TEXT);
+    render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    clockStops();
+    fireEvent.click(button("Key up"));
+    fireEvent.click(button("Key down"));
+    expect(songPrefs(readPrefs(), PATH).key).toBeNull();
+    await pass(1000);
+    expect(songs.save).not.toHaveBeenCalled();
   });
 
   it("keeps a key pressed while the last one is being saved", async () => {
@@ -183,17 +193,13 @@ describe("Song", () => {
     expect(songs.save).toHaveBeenCalledOnce();
     await act(async () => finish());
     expect(chords()).toEqual(["Bm", "D"]);
-    expect(songPrefs(readPrefs(), PATH).transpose).toBe(1);
+    expect(songPrefs(readPrefs(), PATH).key).toBe("Bm");
     await pass(1000);
-    expect(songs.save).toHaveBeenLastCalledWith(
-      PATH,
-      TEXT.replace("Am      C", "Bm      D"),
-      {
-        ...stored(TEXT),
-        text: TEXT.replace("Am      C", "A#m     C#"),
-        rev: 2,
-      },
-    );
+    expect(songs.save).toHaveBeenLastCalledWith(PATH, IN_BM, {
+      ...stored(TEXT),
+      text: TEXT.replace("Am      C", "A#m     C#"),
+      rev: 2,
+    });
   });
 
   it("saves the new key at once when the song is left before then", async () => {
@@ -207,27 +213,31 @@ describe("Song", () => {
       TEXT.replace("Am      C", "A#m     C#"),
       stored(TEXT),
     );
-    await waitFor(() => expect(songPrefs(readPrefs(), PATH).transpose).toBe(0));
+    await waitFor(() => expect(songPrefs(readPrefs(), PATH).key).toBeNull());
   });
 
-  it("saves into the song a key change this device kept from before", async () => {
-    writePrefs({
-      ...readPrefs(),
-      songs: { [PATH]: { transpose: 2, scrollSpeed: 1, fitWidth: false } },
-    });
+  it("saves into the song a key chosen here before", async () => {
+    writePrefs(setSongPrefs(readPrefs(), PATH, { key: "Bm" }));
     const songs = repository(TEXT);
     render(<Song songs={songs} path={PATH} syncs={0} />);
     await screen.findByText(/Key Bm/);
     expect(chords()).toEqual(["Bm", "D"]);
     await waitFor(
-      () =>
-        expect(songs.save).toHaveBeenCalledWith(
-          PATH,
-          TEXT.replace("Am      C", "Bm      D"),
-          stored(TEXT),
-        ),
+      () => expect(songs.save).toHaveBeenCalledWith(PATH, IN_BM, stored(TEXT)),
       { timeout: 2000 },
     );
+  });
+
+  it("lets a key go that the song is in already, or cannot be moved to", async () => {
+    for (const key of ["Am", "C"]) {
+      writePrefs(setSongPrefs(readPrefs(), PATH, { key }));
+      const { unmount } = render(
+        <Song songs={repository(TEXT)} path={PATH} syncs={0} />,
+      );
+      await screen.findByText("Key Am · Capo 2 · ukrainian, new");
+      await waitFor(() => expect(songPrefs(readPrefs(), PATH).key).toBeNull());
+      unmount();
+    }
   });
 
   it("keeps a new key waiting while the song is in a conflict", async () => {
@@ -240,19 +250,103 @@ describe("Song", () => {
     await pass(1000);
     unmount();
     expect(songs.save).not.toHaveBeenCalled();
-    expect(songPrefs(readPrefs(), PATH).transpose).toBe(1);
+    expect(songPrefs(readPrefs(), PATH).key).toBe("Bbm");
 
     songs.get.mockResolvedValue(stored(TEXT));
     render(<Song songs={songs} path={PATH} syncs={0} />);
     // The song loads, and only then the wait for the save starts.
     await pass(0);
     expect(screen.getByText(/Key A#m \(from Am\)/)).toBeDefined();
-    await pass(1000);
+    await pass(999);
+    expect(songs.save).not.toHaveBeenCalled();
+    await pass(1);
     expect(songs.save).toHaveBeenCalledWith(
       PATH,
       TEXT.replace("Am      C", "A#m     C#"),
       stored(TEXT),
     );
+  });
+
+  it("saves the key a second after Keep mine settles a conflict", async () => {
+    const songs = repository(TEXT);
+    songs.get.mockResolvedValue(conflict(GITHUB));
+    const mine: LocalSong = { ...stored(TEXT), state: "modified", rev: 2 };
+    songs.keepMine.mockResolvedValue(mine);
+    render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByRole("alert");
+    clockStops();
+    fireEvent.click(button("Key up"));
+    fireEvent.click(button("Key up"));
+    fireEvent.click(button("Keep mine"));
+    await pass(0);
+    await pass(999);
+    expect(songs.save).not.toHaveBeenCalled();
+    await pass(1);
+    expect(songs.save).toHaveBeenCalledWith(PATH, IN_BM, mine);
+  });
+
+  it("moves GitHub's version, when chosen, to the key, not past it", async () => {
+    const songs = repository(TEXT);
+    songs.get.mockResolvedValue(conflict(GITHUB));
+    songs.useGitHub.mockResolvedValue(stored("Key: Bm\n\nBm\nНова версія\n"));
+    render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByRole("alert");
+    clockStops();
+    fireEvent.click(button("Key up"));
+    fireEvent.click(button("Key up"));
+    fireEvent.click(button("Use GitHub version"));
+    await pass(0);
+    await pass(1000);
+    expect(chords()).toEqual(["Bm"]);
+    expect(songs.save).not.toHaveBeenCalled();
+    expect(songPrefs(readPrefs(), PATH).key).toBeNull();
+  });
+
+  it("moves the version it finds after a refused save to the key", async () => {
+    const songs = repository(TEXT);
+    songs.save.mockResolvedValueOnce(undefined);
+    const newer = TEXT.replace("Ранок тихо", "Ранок інший");
+    render(
+      <Toasts>
+        <Song songs={songs} path={PATH} syncs={0} />
+      </Toasts>,
+    );
+    await screen.findByText(/Key Am/);
+    clockStops();
+    fireEvent.click(button("Key up"));
+    fireEvent.click(button("Key up"));
+    songs.get.mockResolvedValue(stored(newer));
+    await pass(1000);
+    expect(screen.getByText(/This song changed meanwhile/)).toBeDefined();
+    await pass(1000);
+    expect(songs.save).toHaveBeenLastCalledWith(
+      PATH,
+      newer.replace("Am      C", "Bm      D"),
+      stored(newer),
+    );
+  });
+
+  it("does not bring a song back that is deleted before its key is saved", async () => {
+    vi.stubGlobal("confirm", () => true);
+    const songs = repository(TEXT);
+    const onClose = vi.fn();
+    const { unmount } = render(
+      <Song songs={songs} path={PATH} syncs={0} onClose={onClose} />,
+    );
+    let finish = () => {};
+    songs.remove.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = () => resolve(true))),
+    );
+    await screen.findByText(/Key Am/);
+    clockStops();
+    fireEvent.click(button("Key up"));
+    choose("Delete");
+    await pass(1000);
+    await act(async () => finish());
+    expect(onClose).toHaveBeenCalled();
+    unmount();
+    expect(songs.save).not.toHaveBeenCalled();
+    expect(songPrefs(readPrefs(), PATH).key).toBeNull();
   });
 
   it("makes the text bigger and smaller, within limits", async () => {
@@ -374,6 +468,14 @@ describe("Song", () => {
     choose("Duplicate");
     expect(onNew).toHaveBeenCalledExactlyOnceWith({
       ...draftOf(PATH, TEXT),
+      title: "Ранок (2)",
+    });
+    // In the key shown, saved or not yet.
+    fireEvent.click(button("Key up"));
+    fireEvent.click(button("Key up"));
+    choose("Duplicate");
+    expect(onNew).toHaveBeenLastCalledWith({
+      ...draftOf(PATH, IN_BM),
       title: "Ранок (2)",
     });
   });
@@ -500,7 +602,7 @@ describe("Song", () => {
     fireEvent.click(button("Key up"));
     fireEvent.click(button("Key up"));
     await pass(1000);
-    expect(songPrefs(readPrefs(), PATH).transpose).toBe(0);
+    expect(songPrefs(readPrefs(), PATH).key).toBeNull();
     const keyed = TEXT.replace("Am      C", "Bm      D");
     fireEvent.change(screen.getByRole("textbox", { name: "Tags" }), {
       target: { value: "christmas" },

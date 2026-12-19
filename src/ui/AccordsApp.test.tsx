@@ -426,6 +426,21 @@ describe("the frame", () => {
     expect(sync).toHaveBeenCalledTimes(2);
   });
 
+  it("makes each key change kept here as steps the key it played, before the first sync", async () => {
+    localStorage.setItem(
+      "accords.prefs",
+      JSON.stringify({ songs: { [PATH]: { transpose: 2 } } }),
+    );
+    let chosen: string | null | undefined;
+    vi.mocked(sync).mockImplementationOnce(async () => {
+      chosen = readPrefs().songs[PATH]?.key;
+      return "synced";
+    });
+    render(<AccordsApp />);
+    await songLink();
+    expect(chosen).toBe("Bm");
+  });
+
   it("opens songs also when the browser keeps no settings", async () => {
     vi.stubGlobal("localStorage", {
       getItem: () => null,

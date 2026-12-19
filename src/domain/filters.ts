@@ -64,14 +64,13 @@ export const passes = (facts: Facts, filters: Filters) =>
   chosen(facts, filters, "keys") &&
   chosen(facts, filters, "tags");
 
-// The key as played here, named one way for every song; the tags without capitals, as people
-// type them either way.
-export function songFacts(path: string, text: string, steps: number) {
+// The key named one way for every song; the tags without capitals, as people type them either way.
+export function songFacts(path: string, text: string) {
   const { meta, body } = readMeta(text);
   const key = meta.key ?? firstChord(body);
   return {
     artist: parseSongPath(path).artist,
-    key: key && keyName(key, steps, body),
+    key: key && keyName(key, 0, body),
     tags: [...new Set(meta.tags.map((tag) => tag.toLowerCase()))],
   };
 }

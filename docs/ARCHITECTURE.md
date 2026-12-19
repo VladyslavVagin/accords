@@ -204,10 +204,13 @@ an open tab of an older version closes its connection so the upgrade is not bloc
 
 ### 4.4 Preferences (localStorage, this phone only)
 
-favorites, recently opened, per-song `{ transpose, scrollSpeed, fitWidth }`,
-theme, text size, last filters and sort. `transpose` holds a key change until it is saved into the song: a second after
-the last `Key − / +`, at once when the song is left, and the next time it opens if neither could (a conflict, or the
-app closed first).
+favorites, recently opened, per-song `{ key, scrollSpeed, fitWidth }`,
+theme, text size, last filters and sort. `key` is one chosen with `Key − / +` and not saved into the song yet: it is
+saved a second after the last press, at once when the song is left, or else the next time the song opens here (a
+conflict, the app closed first, or presses while a save was on its way). It is kept as a key, not as steps, so a version
+pulled or chosen meanwhile is moved to it, not past it; once the song is in it, or in a key it cannot be moved from to
+it (major for minor), it is let go. Versions before kept steps (`transpose`): when the songs open, before the first
+sync, each becomes the key it played on this device's copy, so two devices that kept the same change move a song once.
 
 ---
 
@@ -348,11 +351,11 @@ list rendering again for it.
 
 Filters (`domain/filters.ts`) apply to the songs found, or to every song while the box is empty. A song passes every
 filter set: ★, recent, not uploaded; any of the artists or keys chosen; every tag chosen (capitals ignored). The key is
-the one played on this phone, with a key change not saved into the song yet, named one way for every song whatever its
-notation (`Bb`, never `A#` or an H-notation `B`; `Db` but `C#m`; `Am7` counts as `Am`). The song screen names a moved
-key in the song's own notation, as its chords are. The artist, tags and key are read once for each text and key, and
-kept, so a sync or a Back from a song reads only what changed. The Artist, Key and Tags sheets list each value with the
-songs it would leave once the other filters apply; a value chosen stays listed even with none left.
+the song's own, named one way for every song whatever its notation (`Bb`, never `A#` or an H-notation `B`; `Db` but
+`C#m`; `Am7` counts as `Am`). The song screen names a moved key in the song's own notation, as its chords are. The
+artist, tags and key are read once for each text, and kept, so a sync or a Back from a song reads only what changed. The
+Artist, Key and Tags sheets list each value with the songs it would leave once the other filters apply; a value chosen
+stays listed even with none left.
 
 ### 6.5 Chord mode (create / edit)
 

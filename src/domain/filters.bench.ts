@@ -12,7 +12,7 @@ const texts = songs.map((song, i) => {
 // About 10 ms on a desktop. The library keeps them, and reads again only a song changed.
 test("reads the facts of 1,000 songs within 50 ms", async ({ bench }) => {
   const read = await bench("read the facts", () => {
-    songs.forEach((song, i) => songFacts(song.path, texts[i]!, i % 10 ? 0 : 2));
+    songs.forEach((song, i) => songFacts(song.path, texts[i]!));
   }).run(QUICK);
   expect(read.latency.mean).toBeLessThan(50);
 });

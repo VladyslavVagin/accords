@@ -1,12 +1,16 @@
 import "client-only";
 import { z } from "zod";
+import { nextKey } from "@/domain/meta";
 
 const KEY = "accords.prefs";
 const RECENT = 30;
 
 // Each value falls back to its default alone, so one damaged value never resets the rest.
+// key: one chosen with Key − / + and not saved into the song yet. transpose: steps kept by
+// versions before it, turned into a key when the songs open.
 const song = z.object({
   transpose: z.int().catch(0),
+  key: z.string().nullable().catch(null),
   scrollSpeed: z.number().catch(1),
   fitWidth: z.boolean().catch(false),
 });
@@ -84,3 +88,28 @@ export const setSongPrefs = (
   ...value,
   songs: { ...value.songs, [path]: { ...songPrefs(value, path), ...change } },
 });
+
+// Read from this device's copy before a sync can replace it, so each plays the key it played.
+export async function keysFromSteps(
+  textOf: (path: string) => Promise<string | undefined>,
+  storage?: Store,
+) {
+  const moved = Object.entries(readPrefs(storage).songs).filter(
+    ([, song]) => song.transpose,
+  );
+  const keys = await Promise.all(
+    moved.map(async ([path, { transpose }]) => {
+      const text = await textOf(path);
+      return [
+        path,
+        text === undefined ? null : nextKey(text, null, transpose),
+      ] as const;
+    }),
+  );
+  if (!keys.length) return;
+  let value = readPrefs(storage);
+  for (const [path, key] of keys) {
+    value = setSongPrefs(value, path, { key, transpose: 0 });
+  }
+  writePrefs(value, storage);
+}
