@@ -76,6 +76,20 @@ describe("changes on the PC", () => {
     expect(await phone()).toEqual({ "Ранок.txt": "synced: C\nРанок\n" });
   });
 
+  it("downloads every song again when asked, after sending the edits", async () => {
+    await run();
+    const kept = (await db.get("songs", "Вечір.txt"))!;
+    await db.put("songs", { ...kept, text: "lost" });
+    await edit("Ранок.txt", "C\nРанок\n");
+    await run();
+    expect((await phone())["Вечір.txt"]).toBe("synced: lost");
+    expect(await sync(songs(), { again: true })).toBe("synced");
+    expect(await phone()).toEqual({
+      "Вечір.txt": "synced: Dm\nВечір\n",
+      "Ранок.txt": "synced: C\nРанок\n",
+    });
+  });
+
   it("keeps a song deleted on GitHub but edited on the phone, as a conflict", async () => {
     await run();
     await edit("Вечір.txt", "mine");

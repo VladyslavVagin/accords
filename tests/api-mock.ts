@@ -1,6 +1,7 @@
 import { http } from "msw";
 import { beforeEach } from "vitest";
 import * as login from "@/app/api/login/route";
+import * as logout from "@/app/api/logout/route";
 import * as file from "@/app/api/songs/file/route";
 import * as batch from "@/app/api/songs/batch/route";
 import * as songs from "@/app/api/songs/route";
@@ -13,6 +14,7 @@ export const APP = "http://localhost";
 type Handler = (request: Request) => Promise<Response>;
 const routes: Record<string, Record<string, Handler>> = {
   "/api/login": login,
+  "/api/logout": logout,
   "/api/songs": songs,
   "/api/songs/batch": batch,
   "/api/songs/file": file,

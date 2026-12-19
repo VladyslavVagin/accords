@@ -39,14 +39,17 @@ async function push(songs: Repository) {
   }
 }
 
-async function pull(songs: Repository) {
+// again: every song kept unchanged here is downloaded again, as one may have been damaged.
+async function pull(songs: Repository, again: boolean) {
   const remote = await listSongs();
   const local = new Map<string, LocalSong>(
     (await songs.all()).map((song) => [song.path, song]),
   );
   const changed = remote.filter(({ path, sha }) => {
     const song = local.get(path);
-    return !song || (song.state === "synced" && song.baseSha !== sha);
+    return (
+      !song || (song.state === "synced" && (again || song.baseSha !== sha))
+    );
   });
   for (let i = 0; i < changed.length; i += BATCH) {
     const group = changed.slice(i, i + BATCH);
@@ -70,11 +73,14 @@ async function pull(songs: Repository) {
 }
 
 // One sync at a time, also across tabs.
-export async function sync(songs: Repository): Promise<SyncResult> {
+export async function sync(
+  songs: Repository,
+  { again = false } = {},
+): Promise<SyncResult> {
   return navigator.locks.request("accords-sync", async () => {
     try {
       await push(songs);
-      await pull(songs);
+      await pull(songs, again);
       return "synced";
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;

@@ -1,12 +1,15 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 export type Route =
-  { screen: "library" | "new" } | { screen: "song" | "edit"; path: string };
+  | { screen: "library" | "new" | "settings" }
+  | { screen: "song" | "edit"; path: string };
 
 const LIBRARY: Route = { screen: "library" };
 
 export function parseRoute(hash: string): Route {
-  if (hash === "#/new") return { screen: "new" };
+  if (hash === "#/new" || hash === "#/settings") {
+    return { screen: hash === "#/new" ? "new" : "settings" };
+  }
   const match = /^#\/(song|edit)\/(.+)$/.exec(hash);
   if (!match) return LIBRARY;
   try {
@@ -20,9 +23,9 @@ export function parseRoute(hash: string): Route {
 export const routeHref = (route: Route) =>
   "path" in route
     ? `#/${route.screen}/${encodeURIComponent(route.path)}`
-    : route.screen === "new"
-      ? "#/new"
-      : "#/";
+    : route.screen === "library"
+      ? "#/"
+      : `#/${route.screen}`;
 
 // The screen open, with changes not saved, asks before it is left. Once it may be left, it asks no more.
 let guard: { href: string; ask: () => boolean } | undefined;

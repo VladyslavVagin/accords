@@ -64,6 +64,8 @@ export function repository(db: Db) {
       return song?.state === "deleted" ? undefined : song;
     },
 
+    clear: () => db.clear("songs"),
+
     async outbox() {
       return (await db.getAll("songs"))
         .filter((song) => WAITING.has(song.state))
