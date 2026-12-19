@@ -108,3 +108,8 @@ export function withTags(text: string, typed: string): string {
     body,
   });
 }
+
+export function withCapo(text: string, capo: number | null): string {
+  const { meta, body } = readMeta(text);
+  return writeMeta({ meta: { ...meta, capo }, body });
+}
