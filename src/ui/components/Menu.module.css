@@ -12,9 +12,9 @@
   min-width: 14em;
   padding: 4px 0;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--bg);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+  box-shadow: 0 8px 24px var(--shadow);
 }
 
 .menu button {

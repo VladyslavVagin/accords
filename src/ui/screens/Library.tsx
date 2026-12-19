@@ -82,7 +82,7 @@ function Item({ song, showArtist, terms = [], line }: ItemProps) {
   const { title, artist } = parseSongPath(song.path);
   return (
     <Link to={{ screen: "song", path: song.path }}>
-      <span>
+      <span className={styles.title}>
         <Marked text={title} terms={terms} />
       </span>
       {artist && showArtist && (
