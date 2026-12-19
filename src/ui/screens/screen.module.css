@@ -318,15 +318,35 @@
 }
 
 .search {
+  position: relative;
   margin: 8px 0 0;
 }
 
+/* Room on the right for ×, which takes the place of the browser's own. */
 .search input {
   width: 100%;
-  padding: 10px 14px;
+  padding: 10px 48px 10px 14px;
   border: 1px solid var(--field-line);
   border-radius: 12px;
   background: var(--surface);
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clearSearch {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 48px;
+  height: 100%;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
 .tools {
