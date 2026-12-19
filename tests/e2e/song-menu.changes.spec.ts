@@ -62,12 +62,16 @@ test("saves the new key into the song on GitHub", async ({ page }) => {
   await page.getByRole("button", { name: "Key up" }).click();
   // Shown at once, saved a second later.
   await expect(page.locator("b").first()).toHaveText("Bm");
-  await expect(page.getByText("Key Bm", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Key Bm · No capo", { exact: true }),
+  ).toBeVisible();
   await expect
     .poll(() => songOnGitHub(path))
     .toBe("Key: Bm\n\nBm      D\nRows of a song\n");
   await page.reload();
-  await expect(page.getByText("Key Bm", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Key Bm · No capo", { exact: true }),
+  ).toBeVisible();
 });
 
 test("edits the tags on GitHub", async ({ page }) => {
@@ -76,10 +80,28 @@ test("edits the tags on GitHub", async ({ page }) => {
   await expectAccessible(page);
   await page.getByRole("textbox", { name: "Tags" }).fill("e2e, christmas");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Key G · e2e, christmas")).toBeVisible();
+  await expect(
+    page.getByText("Key G · No capo · e2e, christmas"),
+  ).toBeVisible();
   await expect
     .poll(() => songOnGitHub(path))
     .toBe("Tags: e2e, christmas\n\nG\nla la\n");
+});
+
+test("sets the capo on GitHub with a tap on the info line", async ({
+  page,
+}) => {
+  const path = await openNewSong(page, "Capo", "Key: G\n\nG\nla la\n");
+  await page.getByText("Key G · No capo").click();
+  const frets = page.getByRole("group", { name: "Capo" });
+  await expect(frets.getByRole("button", { name: "No capo" })).toBeFocused();
+  await expectAccessible(page);
+  await frets.getByRole("button", { name: "3", exact: true }).click();
+  await expect(frets).toBeHidden();
+  await expect(page.getByText("Key G · Capo 3")).toBeVisible();
+  await expect
+    .poll(() => songOnGitHub(path))
+    .toBe("Key: G\nCapo: 3\n\nG\nla la\n");
 });
 
 test("deletes the song on GitHub", async ({ page, isMobile }) => {
@@ -127,7 +149,9 @@ test("takes the PC's version instead", async ({ page }) => {
   await page.getByRole("button", { name: "Use GitHub version" }).click();
   await expect(banner).toBeHidden();
   await expect(page.getByText("la la from the PC")).toBeVisible();
-  await expect(page.getByText("Key Am", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Key Am · No capo", { exact: true }),
+  ).toBeVisible();
   await pulled;
   expect(await songOnGitHub(path)).toBe("Key: Am\n\nAm\nla la from the PC\n");
 });

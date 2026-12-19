@@ -4,7 +4,7 @@ import { expectAccessible, logIn } from "./app";
 test.beforeEach(async ({ page }) => {
   await logIn(page);
   await page.getByRole("link", { name: /Amazing Grace/ }).click();
-  await expect(page.getByText("Key G · english, old")).toBeVisible();
+  await expect(page.getByText("Key G · No capo · english, old")).toBeVisible();
 });
 
 test("shows the sheet within the screen, chords over the words", async ({
@@ -59,7 +59,7 @@ test("keeps the title and info line over the sheet as it scrolls", async ({
   }
   await page.setViewportSize({ ...page.viewportSize()!, height: 500 });
   await page.getByText("The hour I first believed.").scrollIntoViewIfNeeded();
-  const info = page.getByText("Key G · english, old");
+  const info = page.getByText("Key G · No capo · english, old");
   const box = (await info.boundingBox())!;
   const onTop = await info.evaluate(
     (line, [x, y]) => line.contains(document.elementFromPoint(x!, y!)),

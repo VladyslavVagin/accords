@@ -124,6 +124,56 @@
   font-size: 0.875rem;
 }
 
+/* A button that reads as the line it is; the frets open under it. Its padding makes it a taller
+   target, and the margins keep the line where it would be. */
+.info button {
+  display: block;
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+/* The arrow is left out of its name; the first for browsers that cannot read alt text in content. */
+.info button::after {
+  content: " ▾";
+  content: " ▾" / "";
+}
+
+.info button[aria-expanded="true"]::after {
+  content: " ▴";
+  content: " ▴" / "";
+}
+
+.frets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+}
+
+.frets button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* As specific as the forced colors rule, so that one wins there. */
+.frets [aria-pressed="true"] {
+  border-color: var(--chord);
+  background: var(--chord);
+  color: var(--bg);
+  font-weight: 600;
+}
+
 /* One screen scrolls the whole page, so the bar keeps clear of the home bar.
    ▶ is last and stays at the right edge, where a second tap stops it. */
 .toolbar {
@@ -445,7 +495,8 @@
 /* High-contrast modes drop the fill, so the system's highlight marks the chips on. */
 @media (forced-colors: active) {
   .chips [aria-pressed="true"],
-  .chips .chosen {
+  .chips .chosen,
+  .frets [aria-pressed="true"] {
     forced-color-adjust: none;
     border-color: Highlight;
     background: Highlight;

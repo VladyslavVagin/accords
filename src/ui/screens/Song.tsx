@@ -17,6 +17,7 @@ import {
   readMeta,
   stepsTo,
   transposeSong,
+  withCapo,
   withTags,
 } from "@/domain/meta";
 import { type Draft, draftOf } from "@/domain/new-song";
@@ -48,6 +49,7 @@ type Props = {
 const SIZES = { min: 8, max: 36, step: 2 };
 const SPEEDS = { min: 0.25, max: 3, step: 0.25 };
 const KEY_SAVE_DELAY = 1000;
+const FRETS = [null, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 // At 1× about a row every three seconds: a row is 1.3 text sizes tall.
 const PIXELS_PER_SECOND = 0.4;
 
@@ -78,6 +80,9 @@ export function Song({
   const tagsInput = useRef<HTMLInputElement>(null);
   const [editingTags, setEditingTags] = useState(false);
   const [savingTags, setSavingTags] = useState(false);
+  const infoLine = useRef<HTMLButtonElement>(null);
+  const frets = useRef<HTMLDivElement>(null);
+  const [choosingCapo, setChoosingCapo] = useState(false);
   const [fitSize, setFitSize] = useState(Infinity);
   const toast = useToast();
   const prefs = usePrefs();
@@ -148,6 +153,20 @@ export function Song({
     more.current?.focus();
   };
 
+  // Capo: 0 is none; one past the frets shown presses none, so the focus goes to the first.
+  const capo = (song && readMeta(song.text).meta.capo) || null;
+  useEffect(() => {
+    if (!choosingCapo) return;
+    (
+      frets.current?.querySelector<HTMLElement>('[aria-pressed="true"]') ??
+      frets.current?.querySelector("button")
+    )?.focus();
+  }, [choosingCapo]);
+  const closeCapo = () => {
+    setChoosingCapo(false);
+    infoLine.current?.focus();
+  };
+
   // A change made here that this screen has not shown (another tab) is never saved over.
   // A version pulled since seen is not either: the upload ends in a conflict.
   const write = async (seen: LocalSong, text: string) => {
@@ -199,6 +218,11 @@ export function Song({
   useEffect(() => {
     if (song !== undefined && chosenKey && !steps && !savingKey) letKeyGo(path);
   }, [song, chosenKey, steps, savingKey, path]);
+  // The frets close at the tap, so a second tap cannot save over the first.
+  const chooseCapo = (current: LocalSong, fret: number | null) => {
+    closeCapo();
+    if (fret !== capo) void write(current, withCapo(current.text, fret));
+  };
   const saveTags = async (current: LocalSong) => {
     setSavingTags(true);
     if (
@@ -303,10 +327,11 @@ export function Song({
                 },
                 {
                   label: "Edit tags",
-                  run: () =>
-                    editingTags
-                      ? tagsInput.current?.focus()
-                      : setEditingTags(true),
+                  run: () => {
+                    if (editingTags) return tagsInput.current?.focus();
+                    setChoosingCapo(false);
+                    setEditingTags(true);
+                  },
                 },
                 {
                   label: "Duplicate",
@@ -351,9 +376,42 @@ export function Song({
           </form>
         ) : (
           song && (
-            <p className={styles.info} aria-live="polite">
-              {info(song.text, steps)}
-            </p>
+            <>
+              <p className={styles.info} aria-live="polite">
+                <button
+                  ref={infoLine}
+                  type="button"
+                  aria-expanded={choosingCapo}
+                  onClick={() =>
+                    choosingCapo ? closeCapo() : setChoosingCapo(true)
+                  }
+                >
+                  {info(song.text, steps)}
+                </button>
+              </p>
+              {choosingCapo && (
+                <div
+                  ref={frets}
+                  className={styles.frets}
+                  role="group"
+                  aria-label="Capo"
+                >
+                  {FRETS.map((fret) => (
+                    <button
+                      key={fret ?? 0}
+                      type="button"
+                      aria-pressed={fret === capo}
+                      onClick={() => chooseCapo(song, fret)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") closeCapo();
+                      }}
+                    >
+                      {fret ?? "No capo"}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
           )
         )}
       </header>
@@ -453,7 +511,7 @@ function info(text: string, steps: number) {
   const from = steps ? ` (from ${playedKey(text, 0)})` : "";
   return [
     key && `Key ${key}${from}`,
-    meta.capo && `Capo ${meta.capo}`,
+    meta.capo ? `Capo ${meta.capo}` : "No capo",
     meta.tags.join(", "),
   ]
     .filter(Boolean)

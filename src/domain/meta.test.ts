@@ -7,6 +7,7 @@ import {
   stepsTo,
   readMeta,
   transposeSong,
+  withCapo,
   withTags,
   writeMeta,
 } from "./meta";
@@ -151,5 +152,18 @@ describe("a key chosen with Key − / +", () => {
     expect(stepsTo(song, "C")).toBe(0);
     expect(stepsTo(hSong, "B")).toBe(1);
     expect(stepsTo("la la\n", "C")).toBe(0);
+  });
+});
+
+describe("the capo chosen", () => {
+  it("is written after the tags and key, in place of the old one", () => {
+    expect(withCapo("Tags: old\nKey: G\n\nG\nla\n", 3)).toBe(
+      "Tags: old\nKey: G\nCapo: 3\n\nG\nla\n",
+    );
+    expect(withCapo("Капо: 5\nAm\nla\n", 2)).toBe("Capo: 2\nAm\nla\n");
+  });
+
+  it("takes the Capo line away when there is none", () => {
+    expect(withCapo("Key: G\nCapo: 2\n\nG\n", null)).toBe("Key: G\n\nG\n");
   });
 });
