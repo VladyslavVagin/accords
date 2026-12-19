@@ -103,35 +103,35 @@ export function ChordPicker({
             onChoose={onSection}
           />
         )}
-        <div className={styles.actions}>
-          {onMove && (
-            <>
-              <button
-                type="button"
-                aria-label="Move left"
-                onClick={() => onMove(-1)}
-              >
-                ←
-              </button>
-              <button
-                type="button"
-                aria-label="Move right"
-                onClick={() => onMove(1)}
-              >
-                →
-              </button>
-            </>
-          )}
-          {onDelete && <button onClick={onDelete}>Delete</button>}
-          <button>Cancel</button>
-          <button
-            className={styles.put}
-            disabled={!chosen}
-            onClick={() => chosen && onChord(chosen)}
-          >
-            {chosen ? `${verb} ${chosen}` : verb}
-          </button>
-        </div>
+      </div>
+      <div className={styles.actions}>
+        {onMove && (
+          <>
+            <button
+              type="button"
+              aria-label="Move left"
+              onClick={() => onMove(-1)}
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              aria-label="Move right"
+              onClick={() => onMove(1)}
+            >
+              →
+            </button>
+          </>
+        )}
+        {onDelete && <button onClick={onDelete}>Delete</button>}
+        <button>Cancel</button>
+        <button
+          className={styles.put}
+          disabled={!chosen}
+          onClick={() => chosen && onChord(chosen)}
+        >
+          {chosen ? `${verb} ${chosen}` : verb}
+        </button>
       </div>
     </BottomSheet>
   );

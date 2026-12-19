@@ -10,6 +10,7 @@ import type { Repository } from "@/client/repository";
 import type { Kept } from "@/client/unsaved";
 import { type Draft, type Problem, songFromForm } from "@/domain/new-song";
 import { fitsGitHub } from "@/shared/api";
+import { SongText } from "../components/SongText";
 import { useToast } from "../components/Toasts";
 import { useKeepUnsaved } from "../hooks/useKeepUnsaved";
 import { useLeaveGuard } from "../hooks/useLeaveGuard";
@@ -160,12 +161,12 @@ export function NewSong({
             </div>
           ))}
         </div>
-        <textarea
+        <SongText
           className={styles.text}
           aria-label="Song text"
           placeholder="The lyrics, each chord on the line above its word"
           value={form.text}
-          onChange={(event) => change("text", event.target.value)}
+          onChange={(text) => change("text", text)}
           wrap="off"
           spellCheck={false}
           autoCapitalize="none"

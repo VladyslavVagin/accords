@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSong } from "@/client/db";
 import { readPrefs, setSongPrefs, songPrefs, writePrefs } from "@/client/prefs";
@@ -168,6 +174,24 @@ describe("a new song", () => {
     save();
     await screen.findByText("This song is too long to save: over 256 KB.");
     expect(songs.create).not.toHaveBeenCalled();
+  });
+
+  it("puts chords in chord mode, saving nothing until Save", () => {
+    const { songs } = open();
+    fill("Title", "Ранок");
+    fill("Song text", "Ранок тихо");
+    fireEvent.click(screen.getByRole("button", { name: "Chords" }));
+    fireEvent.click(document.querySelector(`[data-column="6"]`)!);
+    const picker = within(screen.getByRole("dialog"));
+    fireEvent.click(
+      within(picker.getByRole("group", { name: "Root" })).getByRole("button", {
+        name: "C",
+      }),
+    );
+    fireEvent.click(picker.getByRole("button", { name: "Put C" }));
+    expect(songs.create).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Text" }));
+    expect(field("Song text")).toHaveProperty("value", "      C\nРанок тихо");
   });
 
   it("starts from a song to copy or import, and saves it as it is", async () => {

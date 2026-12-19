@@ -165,7 +165,7 @@ Sort: A–Z by title, by artist, recently opened. Counter `12 of 128 songs`, **C
 2. Type or **paste** the lyrics.
 3. Add chords:
    - **Chord mode**: tap a letter → chord picker → the chord appears exactly above that letter (the app writes the spaces).
-     Tap a chord to change, move or delete it.
+     Tap a chord to change, move or delete it; the picker also puts a section title above the line tapped.
    - **Text mode**: edit the raw text in a fixed-width font, like on the PC.
 4. Buttons for section titles (Verse, Chorus, Bridge, Intro / Куплет, Приспів…).
 5. **Save** → on the phone at once, then uploaded to GitHub.

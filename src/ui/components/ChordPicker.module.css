@@ -1,7 +1,11 @@
-/* Long enough to scroll on a small phone; the sheet keeps its height. */
+/* Long enough to scroll on a small phone, under the buttons, which stay in sight. */
 .picker {
   overflow-y: auto;
   overscroll-behavior: contain;
+  min-height: 0;
+  /* Room for the focus ring, which the scrolling would clip. */
+  margin: -4px;
+  padding: 4px;
 }
 
 .choices {
@@ -40,6 +44,8 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
 }
 
 .actions .put {

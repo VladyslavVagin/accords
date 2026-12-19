@@ -1,4 +1,5 @@
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import styles from "./BottomSheet.module.css";
 
 type Props = {
@@ -31,17 +32,23 @@ export function BottomSheet({ title, onClose, children }: Props) {
     };
   }, []);
 
-  return (
+  // Out of a form it is opened from: forms cannot nest, and its submit must not reach that one.
+  return createPortal(
     <dialog
       ref={dialog}
       className={styles.sheet}
       aria-labelledby={heading}
       onClose={onClose}
     >
-      <form method="dialog" className={styles.inside}>
+      <form
+        method="dialog"
+        className={styles.inside}
+        onSubmit={(event) => event.stopPropagation()}
+      >
         <h2 id={heading}>{title}</h2>
         {children}
       </form>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
