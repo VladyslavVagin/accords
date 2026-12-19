@@ -53,6 +53,8 @@ export default defineConfig({
         GITHUB_BRANCH: "main",
         APP_PASSWORD: "e2e-password-e2e",
         SESSION_SECRET: "e2e-session-secret-e2e-session-secret",
+        // As with Skew Protection: the page asks for its files with ?dpl=e2e after them.
+        NEXT_DEPLOYMENT_ID: "e2e",
       },
     },
   ],

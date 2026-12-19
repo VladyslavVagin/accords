@@ -10,6 +10,7 @@ import { parseSongPath } from "@/domain/song-name";
 import styles from "./AccordsApp.module.css";
 import { Toasts } from "./components/Toasts";
 import { useLayout } from "./hooks/useLayout";
+import { useNewVersion } from "./hooks/useNewVersion";
 import { updatePrefs, usePrefs } from "./hooks/usePrefs";
 import { useSongStore, useSync } from "./hooks/useSongs";
 import { back, go, mayLeave, parseRoute, routeHref, useRoute } from "./router";
@@ -41,6 +42,7 @@ function App() {
   const route = useRoute();
   const layout = useLayout();
   const { theme } = usePrefs();
+  useNewVersion();
   // Kept here, so the search stays while a song found is open.
   const [query, setQuery] = useState("");
   // The New song form, empty or from a song; a new id starts it again.
