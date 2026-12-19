@@ -32,6 +32,7 @@ import { SheetView } from "../components/SheetView";
 import { useToast } from "../components/Toasts";
 import { useAutoScroll } from "../hooks/useAutoScroll";
 import { usePinchZoom } from "../hooks/usePinchZoom";
+import { useShortcuts } from "../hooks/useShortcuts";
 import { letKeyGo, updatePrefs, usePrefs } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
 import { go } from "../router";
@@ -151,6 +152,18 @@ export function Song({
       }),
     );
   const favorite = prefs.favorites.includes(path);
+  // E and Space only once the song shows, as their buttons do.
+  const bigger = () => setTextSize(size + TEXT_SIZES.step);
+  useShortcuts({
+    "[": () => changeKey(-1),
+    "]": () => changeKey(1),
+    "-": () => setTextSize(size - TEXT_SIZES.step),
+    "=": bigger,
+    "+": bigger,
+    " ": song ? scroll.toggle : undefined,
+    e: song ? () => go({ screen: "edit", path }) : undefined,
+    escape: onClose,
+  });
 
   const closeTags = () => {
     setEditingTags(false);
@@ -407,7 +420,9 @@ export function Song({
                       aria-pressed={fret === capo}
                       onClick={() => chooseCapo(song, fret)}
                       onKeyDown={(event) => {
-                        if (event.key === "Escape") closeCapo();
+                        if (event.key !== "Escape") return;
+                        event.preventDefault();
+                        closeCapo();
                       }}
                     >
                       {fret ?? "No capo"}

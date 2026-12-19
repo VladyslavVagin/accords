@@ -473,6 +473,47 @@ describe("Song", () => {
     expect(readPrefs().textSize).toBe(8);
   });
 
+  it("takes the keys of a keyboard: [ ] for the key, - = for the size, Space, E and Esc", async () => {
+    pageScrolls();
+    history.replaceState(null, "", "/");
+    const onClose = vi.fn();
+    render(
+      <Song songs={repository(TEXT)} path={PATH} syncs={0} onClose={onClose} />,
+    );
+    await screen.findByText(/Key Am/);
+    const press = (key: string) => fireEvent.keyDown(document.body, { key });
+    press("]");
+    press("]");
+    press("[");
+    expect(songPrefs(readPrefs(), PATH).key).toBe("Bbm");
+    press("=");
+    press("+");
+    press("-");
+    expect(readPrefs().textSize).toBe(20);
+    press(" ");
+    expect(button("Auto-scroll").getAttribute("aria-pressed")).toBe("true");
+    press(" ");
+    expect(button("Auto-scroll").getAttribute("aria-pressed")).toBe("false");
+    press("Escape");
+    expect(onClose).toHaveBeenCalledOnce();
+    press("e");
+    expect(location.hash).toBe(routeHref({ screen: "edit", path: PATH }));
+  });
+
+  it("leaves Esc to its menu and its frets", async () => {
+    const onClose = vi.fn();
+    render(
+      <Song songs={repository(TEXT)} path={PATH} syncs={0} onClose={onClose} />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "More" }));
+    fireEvent.keyDown(button("Fit to width"), { key: "Escape" });
+    expect(screen.queryByRole("button", { name: "Fit to width" })).toBeNull();
+    fireEvent.click(button(/Capo 2/));
+    fireEvent.keyDown(button("5"), { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Capo" })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("keeps the screen on while the song is open", async () => {
     const release = vi.fn(async () => {});
     const request = vi.fn(async () => ({ release }));

@@ -9,6 +9,7 @@ import { useToast } from "../components/Toasts";
 import { useKeepUnsaved } from "../hooks/useKeepUnsaved";
 import { useLeaveGuard } from "../hooks/useLeaveGuard";
 import { useScreen } from "../hooks/useScreen";
+import { useShortcuts } from "../hooks/useShortcuts";
 import styles from "./screen.module.css";
 
 type Props = {
@@ -32,6 +33,7 @@ export function Editor({ songs, path, kept, onClose, onChanged }: Props) {
   const id = useId();
   const toast = useToast();
   const shown = useRef(false);
+  const screen = useRef<HTMLElement>(null);
   const changed = !!seen && text !== seen.text;
 
   useEffect(() => {
@@ -82,9 +84,17 @@ export function Editor({ songs, path, kept, onClose, onChanged }: Props) {
     }
     setSaving(false);
   };
+  const saveNow = () => {
+    if (seen && !saving) void save(seen);
+  };
+  useShortcuts({ "mod+s": saveNow, escape: onClose }, screen);
 
   return (
-    <section className={`${styles.screen} ${styles.song}`} aria-labelledby={id}>
+    <section
+      ref={screen}
+      className={`${styles.screen} ${styles.song}`}
+      aria-labelledby={id}
+    >
       <header className={styles.header}>
         <div className={styles.actions}>
           <button type="button" className={styles.back} onClick={onClose}>
@@ -94,7 +104,7 @@ export function Editor({ songs, path, kept, onClose, onChanged }: Props) {
             type="button"
             className={styles.save}
             disabled={!seen || saving}
-            onClick={() => seen && void save(seen)}
+            onClick={saveNow}
           >
             Save
           </button>
