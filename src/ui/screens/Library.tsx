@@ -59,6 +59,7 @@ const STATUS: Record<NonNullable<SyncStatus>, string> = {
   synced: "Synced",
   offline: "Offline",
   unavailable: "GitHub is not answering",
+  settings: "Check the app's GitHub settings",
   login: "Log in to sync",
   stopped: "Reload to sync",
 };

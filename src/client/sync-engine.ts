@@ -9,7 +9,9 @@ import {
 import type { LocalSong } from "./db";
 import type { Repository } from "./repository";
 
-export type SyncResult = "synced" | "offline" | "login" | "unavailable";
+// settings: the server cannot work with its settings, or GitHub refuses its token or repository.
+export type SyncResult =
+  "synced" | "offline" | "login" | "unavailable" | "settings";
 
 const BATCH = 100;
 const REFUSED = new Set([400, 413]);
@@ -85,6 +87,7 @@ export async function sync(
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       if (error.status === 0) return "offline";
+      if (error.status === 500) return "settings";
       return error.status === 401 ? "login" : "unavailable";
     }
   });

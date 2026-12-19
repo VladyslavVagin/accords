@@ -233,7 +233,7 @@ tab's text over. It is forgotten once the app shows again or the screen is left.
 
 All requests except `/api/login` need the login cookie: every Route Handler starts with `requireSession()` (401 otherwise).
 Bodies are JSON, checked with zod.
-Errors: `{ "error": "<code>", "message": "<text for humans>" }`; any route answers 502 `github_unavailable` when GitHub refuses or is down.
+Errors: `{ "error": "<code>", "message": "<text for humans>" }`; any route answers 502 `github_unavailable` when GitHub is down or busy, and 500 `github_refused` when it refuses the token, repository or branch (401, 403, 404), which the app shows as "Check the app's GitHub settings".
 Song paths in the API are inside `SONGS_FOLDER` (`old/Song.txt`); the server adds the folder when it talks to GitHub.
 The list leaves out files whose names break the path rules below, since the API could not save them; rename them on the PC.
 
@@ -241,7 +241,7 @@ The list leaves out files whose names break the path rules below, since the API 
 | ------------------------ | --------------------------------- | ---------------------------------------- | -------------------------------------------------------- |
 | `POST /api/login`        | `{ password }`                    | 204 + cookie                             | 401 `wrong_password` (after 1 s delay)                   |
 | `POST /api/logout`       | –                                 | 204, cookie removed                      |                                                          |
-| `GET /api/songs`         | –                                 | `{ songs: [{ path, sha }] }`             | 502 `github_unavailable`                                 |
+| `GET /api/songs`         | –                                 | `{ songs: [{ path, sha }] }`             | 502 `github_unavailable`, 500 `github_refused`           |
 | `POST /api/songs/batch`  | `{ shas: [...] }` (max 100)       | `{ songs: [{ sha, text }] }`             | 400 `invalid_request`                                    |
 | `PUT /api/songs/file`    | `{ path, text, baseSha \| null }` | `{ sha }`                                | **409 `conflict`** + `{ remote: { sha, text } \| null }` |
 | `DELETE /api/songs/file` | `{ path, baseSha }`               | 204 (also when the file is already gone) | 409 `conflict`                                           |
@@ -500,11 +500,11 @@ so testing a pull request on the iPhone never changes the real songs.
 
 ## 13. Risks
 
-| Risk                                                              | Plan                                                                               |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Serwist may not support the newest Next.js build tool (Turbopack) | Done: a small hand-written service worker (section 7)                              |
-| Wake Lock unreliable in iOS home-screen apps                      | Test on the iPhone; keep auto-scroll working without it                            |
-| GitHub token expires                                              | Clear error in the app ("ask the owner to renew the token"); renew steps in README |
-| Vercel Hobby limits change                                        | Usage is tiny; the app can move to any Node host (no Vercel-only APIs used)        |
-| Big chord sheets with very long lines                             | Wrap + fit-to-width; tested with real-world-like fixtures                          |
-| Testing a pull request changes the real songs                     | Preview deployments use the `preview` branch of `accords-songs` (section 10)       |
+| Risk                                                              | Plan                                                                         |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Serwist may not support the newest Next.js build tool (Turbopack) | Done: a small hand-written service worker (section 7)                        |
+| Wake Lock unreliable in iOS home-screen apps                      | Test on the iPhone; keep auto-scroll working without it                      |
+| GitHub token expires                                              | Done: the app says "Check the app's GitHub settings"; renew steps in README  |
+| Vercel Hobby limits change                                        | Usage is tiny; the app can move to any Node host (no Vercel-only APIs used)  |
+| Big chord sheets with very long lines                             | Wrap + fit-to-width; tested with real-world-like fixtures                    |
+| Testing a pull request changes the real songs                     | Preview deployments use the `preview` branch of `accords-songs` (section 10) |

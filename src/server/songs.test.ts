@@ -214,7 +214,7 @@ describe("songs gone from GitHub", () => {
     expect(body).toMatchObject({ error: "conflict", remote: null });
   });
 
-  it("answers 502, not 'deleted', when the branch or repository is missing", async () => {
+  it("answers 500, not 'deleted', when the branch or repository is missing", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const baseSha = await shaOf("Ранок.txt");
     server.use(
@@ -223,9 +223,9 @@ describe("songs gone from GitHub", () => {
       ),
     );
     const song = { path: "Ранок.txt", baseSha };
-    expect((await remove(call("DELETE", song))).status).toBe(502);
+    expect((await remove(call("DELETE", song))).status).toBe(500);
     expect((await save(call("PUT", { ...song, text: "mine" }))).status).toBe(
-      502,
+      500,
     );
   });
 
@@ -323,23 +323,28 @@ describe("refusals", () => {
     expect((await remove(call("DELETE", unsafe))).status).toBe(400);
   });
 
-  it("answers 502 when GitHub refuses or is down, and logs no secrets", async () => {
+  it("answers 500 when GitHub refuses, 502 when it is down, and logs no secrets", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    for (const status of [401, 404, 503]) {
+    const answers = [
+      [401, 500, "github_refused"],
+      [404, 500, "github_refused"],
+      [503, 502, "github_unavailable"],
+    ] as const;
+    for (const [github, status, code] of answers) {
       server.use(
         http.get(`${REPO_API}/git/trees/*`, () =>
-          HttpResponse.json({ message: "x" }, { status }),
+          HttpResponse.json({ message: "x" }, { status: github }),
         ),
       );
       expect(await json(await list(call("GET")))).toEqual([
-        502,
-        expect.objectContaining({ error: "github_unavailable" }),
+        status,
+        expect.objectContaining({ error: code }),
       ]);
       expect(JSON.parse(log.mock.lastCall![0] as string)).toEqual({
-        code: "github_unavailable",
-        status: 502,
+        code,
+        status,
         route: "GET /api/songs",
-        github: status,
+        github,
       });
     }
     const logged = log.mock.calls.flat().join("\n");
@@ -358,7 +363,7 @@ describe("refusals", () => {
       ),
     );
     const song = { path: "a.txt", text: "Am", baseSha: null };
-    expect((await save(call("PUT", song))).status).toBe(502);
+    expect((await save(call("PUT", song))).status).toBe(500);
     expect((await save(call("PUT", song))).status).toBe(200);
   });
 

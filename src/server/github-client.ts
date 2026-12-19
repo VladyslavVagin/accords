@@ -41,7 +41,9 @@ async function call(method: string, path: string, body?: object) {
       },
     ).catch(() => null);
     if (response && !busy(response)) return response;
-    if (attempt === RETRIES) throw new GitHubError(response?.status ?? 0);
+    // A 403 here is a rate limit, told apart from a token GitHub refuses.
+    const status = response?.status === 403 ? 429 : (response?.status ?? 0);
+    if (attempt === RETRIES) throw new GitHubError(status);
     await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
   }
 }

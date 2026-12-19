@@ -108,6 +108,7 @@ describe("Settings", () => {
   it.each([
     ["synced", "Every song was downloaded again."],
     ["offline", "Offline: nothing was downloaded."],
+    ["settings", "Check the app's GitHub settings: nothing was downloaded."],
   ] as const)(
     "downloads all songs again, and says how it went: %s",
     async (result, said) => {
