@@ -53,6 +53,7 @@ const save = () =>
 
 beforeEach(() => {
   history.replaceState(null, "", "/");
+  localStorage.clear();
   vi.stubGlobal(
     "confirm",
     vi.fn(() => false),

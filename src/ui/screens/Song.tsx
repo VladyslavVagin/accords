@@ -169,7 +169,8 @@ export function Song({
   // Key −/+ moves the chords on screen at once; a moment after the last press they are saved
   // into the song, so every device plays it in that key. A conflict keeps them waiting. The key
   // is kept, not the steps, so a version pulled or chosen meanwhile is moved to it, not past it.
-  // The ref holds a second save off at once; the state lets the key go once a save ends, whatever its end.
+  // The ref holds a second save off at once; the state lets the key go once a save ends,
+  // whatever its end.
   const keyHeld = useRef(false);
   const [savingKey, setSavingKey] = useState(false);
   const saveKey = useEffectEvent(async () => {
