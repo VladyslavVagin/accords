@@ -503,6 +503,26 @@ describe("the frame", () => {
     expect(sync).toHaveBeenCalledTimes(2);
   });
 
+  it("opens Settings from the library, to download every song again", async () => {
+    render(<AccordsApp />);
+    await songLink();
+    fireEvent.click(screen.getByRole("link", { name: "Settings" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Settings" }),
+    ).toBeDefined();
+    expect(location.hash).toBe("#/settings");
+    expect(document.title).toBe("Settings – Accords");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Download all songs again" }),
+    );
+    expect(
+      await screen.findByText("Every song was downloaded again."),
+    ).toBeDefined();
+    expect(sync).toHaveBeenLastCalledWith(expect.anything(), { again: true });
+    fireEvent.click(screen.getByRole("button", { name: /Back/ }));
+    await songLink();
+  });
+
   it("makes each key change kept here as steps the key it played, before the first sync", async () => {
     localStorage.setItem(
       "accords.prefs",

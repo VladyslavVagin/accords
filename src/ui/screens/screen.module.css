@@ -366,6 +366,7 @@
 }
 
 .tools button,
+.tools a,
 .sort select {
   padding: 6px 12px;
   border: 1px solid var(--field-line);
@@ -373,8 +374,10 @@
   background: var(--surface);
 }
 
-.tools button {
+.tools button,
+.tools a {
   color: var(--accent);
+  text-decoration: none;
 }
 
 /* Safari draws its own box over a rounded select, so it is plain, with an arrow of its own. */

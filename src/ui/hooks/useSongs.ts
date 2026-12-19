@@ -58,23 +58,26 @@ export function useSync(songs: Repository | undefined) {
   const [running, setRunning] = useState(0);
   const kept = useRef(false);
 
-  const run = useCallback(async () => {
-    if (!songs) return undefined;
-    setRunning((count) => count + 1);
-    const done = await sync(songs).catch((error: unknown) => {
-      console.error(error);
-      return "unavailable" as const;
-    });
-    setRunning((count) => count - 1);
-    setResult(done);
-    setSyncs((count) => count + 1);
-    // Firefox asks the user about it, so only once the app has shown it works.
-    if (done === "synced" && !kept.current) {
-      kept.current = true;
-      void keepStorage();
-    }
-    return done;
-  }, [songs]);
+  const run = useCallback(
+    async ({ again = false } = {}) => {
+      if (!songs) return undefined;
+      setRunning((count) => count + 1);
+      const done = await sync(songs, { again }).catch((error: unknown) => {
+        console.error(error);
+        return "unavailable" as const;
+      });
+      setRunning((count) => count - 1);
+      setResult(done);
+      setSyncs((count) => count + 1);
+      // Firefox asks the user about it, so only once the app has shown it works.
+      if (done === "synced" && !kept.current) {
+        kept.current = true;
+        void keepStorage();
+      }
+      return done;
+    },
+    [songs],
+  );
 
   useEffect(() => (songs ? syncWhenNeeded(run) : undefined), [songs, run]);
 

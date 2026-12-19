@@ -69,8 +69,10 @@ const type = (text: string) =>
 
 const headings = () =>
   screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-const titles = () =>
-  screen.getAllByRole("link").map((link) => link.firstChild!.textContent);
+// The songs listed, not the link to the settings.
+const songLinks = () =>
+  screen.queryAllByRole("link").filter((link) => link.closest("li"));
+const titles = () => songLinks().map((link) => link.firstChild!.textContent);
 
 describe("Library", () => {
   beforeEach(() => localStorage.clear());
@@ -199,7 +201,7 @@ describe("Library", () => {
       writePrefs({ ...readPrefs(), sort: "artist" });
       render(<Searchable songs={list} status="synced" />);
       type("sweet");
-      const link = screen.getByRole("link");
+      const link = songLinks()[0]!;
       expect(link.textContent).toBe(
         "Amazing GraceJohn NewtonAmazing grace! How sweet the sound",
       );
@@ -225,13 +227,13 @@ describe("Library", () => {
     it("keeps the badges in the results", () => {
       render(<Searchable songs={list} status="synced" />);
       type("again");
-      expect(screen.getByRole("link").textContent).toContain("Not uploaded");
+      expect(songLinks()[0]!.textContent).toContain("Not uploaded");
     });
 
     it("says when no song is found", () => {
       render(<Searchable songs={list} status="synced" />);
       type("zzz");
-      expect(screen.queryAllByRole("link")).toEqual([]);
+      expect(songLinks()).toEqual([]);
       expect(screen.getByText("No songs found.")).toBeDefined();
       expect(screen.getByText("0 of 3 songs")).toBeDefined();
     });

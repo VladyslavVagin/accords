@@ -390,6 +390,7 @@ export function Library({
           {sync}
         </p>
         {onRefresh && <button onClick={onRefresh}>Refresh</button>}
+        <Link to={{ screen: "settings" }}>Settings</Link>
         <label className={styles.sort}>
           Sort{" "}
           <select
