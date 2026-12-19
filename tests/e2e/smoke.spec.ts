@@ -43,7 +43,7 @@ test("logs in, keeps the open song on refresh and goes back", async ({
 test("sends the security headers, and works under them", async ({ page }) => {
   const refused: string[] = [];
   page.on("console", (message) => {
-    if (message.text().includes("Content Security Policy")) {
+    if (/Content.Security.Policy/.test(message.text())) {
       refused.push(message.text());
     }
   });
