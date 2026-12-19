@@ -181,6 +181,14 @@ describe("changes on the phone", () => {
       ),
     );
     expect(await run()).toBe("settings");
+    // A bare 500: a bug, or Vercel itself.
+    server.use(
+      http.get(
+        `${APP}/api/songs`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    expect(await run()).toBe("unavailable");
   });
 
   it("gives up on a request after 30 seconds", async () => {

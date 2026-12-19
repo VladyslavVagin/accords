@@ -144,17 +144,24 @@ describe("GitHub trouble", () => {
     expect(await listFiles()).toHaveLength(3);
   });
 
-  // GitHub says 403 for a token without the songs' contents too.
+  // GitHub says 403 for a token without the songs' contents too. A secondary rate limit says
+  // when to try again, and may not say that nothing is left.
   it("calls a rate limit that outlasts the tries busy, not refused", async () => {
-    server.use(
-      http.get(`${REPO_API}/git/trees/*`, () =>
-        HttpResponse.json(
-          { message: "rate limit" },
-          { status: 403, headers: { "x-ratelimit-remaining": "0" } },
+    const limits: Record<string, string>[] = [
+      { "x-ratelimit-remaining": "0" },
+      { "retry-after": "60" },
+    ];
+    for (const headers of limits) {
+      server.use(
+        http.get(`${REPO_API}/git/trees/*`, () =>
+          HttpResponse.json(
+            { message: "rate limit" },
+            { status: 403, headers },
+          ),
         ),
-      ),
-    );
-    expect(await failure()).toEqual(new GitHubError(429));
+      );
+      expect(await failure()).toEqual(new GitHubError(429));
+    }
   });
 
   it("gives up at once when the token or the branch is wrong", async () => {

@@ -355,8 +355,9 @@ and settings and opens the login. The songs go inside the sync lock: a sync runn
 puts nothing back. A session ended already (a 401) counts as logged out; offline it changes nothing, as only the server
 can end the session.
 
-A sync ends with one of: `synced`, `offline` (no answer), `login` (401), or `unavailable` (GitHub down, or an answer
-that cannot be read); the songs and the outbox are kept in every case. A request gives up after 30 s (offline), so a stalled
+A sync ends with one of: `synced`, `offline` (no answer), `login` (401), `settings` (`github_refused`: GitHub refuses
+the token, repository or branch), or `unavailable` (GitHub down, any other error, or an answer that cannot be read);
+the songs and the outbox are kept in every case. A request gives up after 30 s (offline), so a stalled
 one cannot hold the sync lock; a write the server still finished is then caught by the lost-answer rules (section 5).
 
 ### 6.4 Search keystroke

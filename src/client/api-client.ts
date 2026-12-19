@@ -10,13 +10,14 @@ import {
 
 // A stalled request would otherwise hold the sync lock in every tab.
 const TIMEOUT = 30_000;
-const errorAnswer = z.object({ message: z.string() });
+const errorAnswer = z.object({ error: z.string(), message: z.string() });
 
-// status 0: no answer at all (offline).
+// status 0: no answer at all (offline). code: the server's own name for the error, if it sent one.
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -44,11 +45,12 @@ async function call(method: string, path: string, json?: object) {
   });
   if (response.ok || response.status === 409) return response;
   const error = errorAnswer.safeParse(await body(response));
+  if (error.success) {
+    throw new ApiError(response.status, error.data.message, error.data.error);
+  }
   throw new ApiError(
     response.status,
-    error.success
-      ? error.data.message
-      : `The server answered ${response.status}.`,
+    `The server answered ${response.status}.`,
   );
 }
 

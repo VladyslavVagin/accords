@@ -21,7 +21,8 @@ const busy = (response: Response) =>
   response.status >= 500 ||
   response.status === 429 ||
   (response.status === 403 &&
-    response.headers.get("x-ratelimit-remaining") === "0");
+    (response.headers.get("x-ratelimit-remaining") === "0" ||
+      response.headers.has("retry-after")));
 
 async function call(method: string, path: string, body?: object) {
   const { GITHUB_API_URL, GITHUB_REPO, GITHUB_TOKEN } = config();

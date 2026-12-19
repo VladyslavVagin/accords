@@ -21,7 +21,8 @@ export async function answer(route: string, handle: () => Promise<Response>) {
     return await handle();
   } catch (error) {
     if (!(error instanceof GitHubError)) throw error;
-    // What the services leave of these means the token, repository or branch is wrong.
+    // The services handle a missing song themselves; a 401, 403 or 404 left over means the token,
+    // repository or branch is wrong.
     const refused = [401, 403, 404].includes(error.status);
     const [status, code, message] = refused
       ? [500, "github_refused", "GitHub refuses the app's token or repository."]
