@@ -87,7 +87,7 @@ accords/
 │   │   ├── layout.tsx           html shell, theme, manifest link
 │   │   ├── page.tsx             renders <AccordsApp/> (the whole client app, incl. the login screen)
 │   │   ├── manifest.ts          PWA manifest
-│   │   ├── sw.ts                service worker (Serwist)
+│   │   ├── sw.js/               service worker, made by the build from its files (route.ts)
 │   │   └── api/
 │   │       ├── login/route.ts   POST   → check password, set cookie
 │   │       ├── logout/route.ts  POST   → clear cookie
@@ -138,6 +138,7 @@ accords/
 │       ├── hooks/               useSongs, usePrefs, useSearch, useAutoScroll, usePinchZoom, useLayout, useShortcuts…
 │       └── styles/              CSS Modules + theme variables
 │
+├── public/                      icons (icon.svg; scripts/icons.mjs draws the PNGs from it)
 ├── scripts/songs_prep/          Python: one-time repair + rename of the song files
 ├── tests/
 │   ├── fixtures/                shared test data (chord lines JSON, public-domain songs)
@@ -395,7 +396,14 @@ inserts the chord into the chord line above (creates the line if missing, keeps 
 | Songs                                     | **IndexedDB** (by the app, not the service worker)    | Always local, synced in background                             |
 | `/api/*`                                  | Not cached by the service worker                      | Network only                                                   |
 
-New version of the app: the new service worker waits; the app shows "New version – Reload".
+The service worker (`/sw.js`) is hand-written, a few dozen lines: the build makes it from the files it made and those of
+`public/`. A build puts its files in a folder named anew, so every build makes a new worker, which keeps them in a cache
+named for its version and drops the old ones once it takes over. Only a production build registers it (a development
+build changes its files at every edit). Serwist was the first plan; its Turbopack route bundles the worker with esbuild
+and SWC at build time, for what these rules need only.
+New version of the app: the new service worker waits; the app shows "A new version of Accords is ready." with **Reload**,
+which lets it take over, and every tab reloads. A home-screen app may stay open for days, so the app looks for a new
+version whenever it comes back to the screen.
 `navigator.storage.persist()` is requested after the first successful sync (Firefox asks the user), so the browser keeps the data.
 A newer version opened in another tab takes over the store: this tab closes its connection, stops syncing and offers
 **Reload** (also when an old page finds the store already upgraded). If the browser drops the connection (WebKit after the
@@ -492,7 +500,7 @@ so testing a pull request on the iPhone never changes the real songs.
 
 | Risk                                                              | Plan                                                                               |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Serwist may not support the newest Next.js build tool (Turbopack) | Check in step 1; fall back to a small hand-written service worker                  |
+| Serwist may not support the newest Next.js build tool (Turbopack) | Done: a small hand-written service worker (section 7)                              |
 | Wake Lock unreliable in iOS home-screen apps                      | Test on the iPhone; keep auto-scroll working without it                            |
 | GitHub token expires                                              | Clear error in the app ("ask the owner to renew the token"); renew steps in README |
 | Vercel Hobby limits change                                        | Usage is tiny; the app can move to any Node host (no Vercel-only APIs used)        |

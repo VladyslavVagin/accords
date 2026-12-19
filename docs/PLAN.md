@@ -64,7 +64,7 @@ Each song is a `.txt` file.
 | **MiniSearch**                                                 | Instant search on the phone (unfinished words, small typos)             |
 | **zod**                                                        | Checks every request the server receives                                |
 | **idb** (tiny IndexedDB helper)                                | Songs and unsent edits stored on the phone                              |
-| **Serwist** (service worker)                                   | App opens without internet                                              |
+| A small hand-written **service worker**                        | App opens without internet                                              |
 | **GitHub REST API**                                            | Where songs are read from and saved to (called only by the server)      |
 
 ### 2.2 Online services (all free)

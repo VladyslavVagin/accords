@@ -6,8 +6,9 @@ import { worker } from "./worker";
 // Every file of the build and of public/, by the address the page asks for it at.
 export async function precached(root = process.cwd()) {
   const files = async (folder: string, at: string) => {
-    const base = join(root, folder);
-    const entries = await readdir(base, {
+    // Read by the build only, so not traced into the server.
+    const base = join(/*turbopackIgnore: true*/ root, folder);
+    const entries = await readdir(/*turbopackIgnore: true*/ base, {
       recursive: true,
       withFileTypes: true,
     });
