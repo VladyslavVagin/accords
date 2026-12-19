@@ -29,6 +29,7 @@ test("keeps an edit made offline as not uploaded, and uploads it once online", a
   const path = `E2E - ${name}.txt`;
   await putSong(path, "G\nla la\n");
   await logIn(page);
+  await expect(page.getByRole("link", { name })).toBeVisible();
   await context.setOffline(true);
   await edit(page, name, "G\nla la offline\n");
   const song = page.getByRole("link", { name });
