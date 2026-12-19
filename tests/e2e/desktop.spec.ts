@@ -15,6 +15,11 @@ test("keeps the library beside the song, the song open marked", async ({
     page.getByRole("heading", { level: 1, name: "Amazing Grace" }),
   ).toBeVisible();
   await expect(grace).toHaveAttribute("aria-current", "page");
+  // A mouse over a control shades it.
+  const refresh = page.getByRole("button", { name: "Refresh" });
+  await expect(refresh).toHaveCSS("background-image", "none");
+  await refresh.hover();
+  await expect(refresh).not.toHaveCSS("background-image", "none");
   await expect(page.getByRole("link", { name: /Вечір/ })).not.toHaveAttribute(
     "aria-current",
   );

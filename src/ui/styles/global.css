@@ -15,6 +15,7 @@
   --toast-bg: light-dark(#2b2520, #ede6da);
   --toast-text: light-dark(#fbf7ef, #1c1916);
   --toast-action: light-dark(#f5b867, #7d2e2e);
+  --hover: light-dark(rgb(74 52 30 / 8%), rgb(255 255 255 / 8%));
   --serif: ui-serif, "New York", Georgia, "Times New Roman", serif;
   --text-size: 18px;
 }
@@ -70,6 +71,14 @@ button {
 
 button {
   cursor: pointer;
+}
+
+/* A mouse over a control shades it a little, over whatever background it has. */
+@media (hover: hover) {
+  button:enabled:hover,
+  select:enabled:hover {
+    background-image: linear-gradient(var(--hover), var(--hover));
+  }
 }
 
 /* Browsers draw it fainter than 4.5:1 on these backgrounds. */
