@@ -71,8 +71,10 @@ async function write(
 }
 
 export const saveSong = (path: string, text: string, baseSha: string | null) =>
-  oneAtATime(() => {
+  oneAtATime(async () => {
     const full = folder() + path;
+    // GitHub makes a song deleted there again from an update naming its old sha.
+    if (baseSha && !(await readFile(full))) return { conflict: null };
     return write(full, baseSha, text, () => writeFile(full, text, baseSha));
   });
 

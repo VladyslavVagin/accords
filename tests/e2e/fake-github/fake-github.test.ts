@@ -141,6 +141,20 @@ describe("fake GitHub", () => {
     expect(Buffer.from(json.content, "base64").toString()).toBe("theirs\n");
   });
 
+  it("makes a file deleted meanwhile again (201), even from an update naming its old sha", async () => {
+    const { call } = setup({ "a.txt": "x\n" });
+    const { json: a } = await call("GET", "/contents/a.txt");
+    await call("DELETE", "/contents/a.txt", { message: "delete", sha: a.sha });
+
+    const { status } = await call("PUT", "/contents/a.txt", {
+      message: "edit",
+      content: base64("mine\n"),
+      sha: a.sha,
+    });
+
+    expect(status).toBe(201);
+  });
+
   it("creates a new file (201) but refuses to create an existing one (422)", async () => {
     const { call } = setup({ "a.txt": "x\n" });
     const create = (path: string) =>

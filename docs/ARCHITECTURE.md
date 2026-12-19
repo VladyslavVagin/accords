@@ -329,6 +329,8 @@ changes no screen until it ends.
 4. GitHub checks `baseSha`: if the file changed on the PC meanwhile (even if a background sync already pulled it),
    the answer is `409` → `conflict` → banner in the song: **Keep mine** (upload again with GitHub's sha) / **Use GitHub version**.
    Never a silent overwrite. The phone keeps its text, even if it was saved again during the upload.
+   GitHub makes a file deleted meanwhile again from an update naming its old sha, so the server first checks that a song
+   with a `baseSha` is still there; if not, the answer is the conflict with GitHub's side deleted.
    - **Keep mine**: uploads the phone's text over GitHub's version (as a new song if it was deleted there).
    - **Use GitHub version**: takes GitHub's text, or forgets the song if it was deleted there.
    - **A delete never wins over a newer version on GitHub**: a song deleted on the phone but edited on the PC
