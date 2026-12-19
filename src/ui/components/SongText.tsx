@@ -123,9 +123,11 @@ function ChordMode({
           }
           onClose={() => {
             setTarget(undefined);
-            // A letter takes no focus, and a chord deleted takes its own with it.
-            if (document.activeElement === document.body)
-              chords.current?.focus();
+            // The browser gives the focus back to what had it, if it is still there: a letter takes
+            // none, and a chord deleted or moved takes its own with it. Not scrolled, as the chords
+            // may be taller than the screen.
+            if (!chords.current?.contains(document.activeElement))
+              chords.current?.focus({ preventScroll: true });
           }}
         />
       )}

@@ -135,10 +135,10 @@ describe("SheetView for putting chords", () => {
     expect(screen.getByText("с").getAttribute("data-column")).toBe("11");
   });
 
-  it("keeps a letter of two code units whole, the next in its column", () => {
+  it("keeps a letter of more code units whole, the next in its column", () => {
     const { container } = render(
       <SheetView
-        text={"Am\n😀a"}
+        text={"Am\n😀о́🇺🇦a"}
         steps={0}
         edit={{ letter: vi.fn(), chord: vi.fn() }}
       />,
@@ -149,7 +149,9 @@ describe("SheetView for putting chords", () => {
       ),
     ).toEqual([
       ["😀", "0"],
-      ["a", "2"],
+      ["о́", "2"],
+      ["🇺🇦", "4"],
+      ["a", "8"],
     ]);
   });
 

@@ -65,6 +65,7 @@ export function ChordPicker({
   const [root, setRoot] = useState(start.root);
   const [type, setType] = useState(start.type);
   const [bass, setBass] = useState(start.bass ?? "");
+  const [opened] = useState(text);
   const roots = rootsOf(text);
   const inSong = songChords(text);
   const chosen = root && `${root}${type}${bass && `/${bass}`}`;
@@ -125,7 +126,7 @@ export function ChordPicker({
         )}
         {onDelete && <button onClick={onDelete}>Delete</button>}
         {/* A move is made at once: there is nothing to cancel then. */}
-        <button>{onMove ? "Done" : "Cancel"}</button>
+        <button>{text === opened ? "Cancel" : "Done"}</button>
         <button
           className={styles.put}
           disabled={!chosen}

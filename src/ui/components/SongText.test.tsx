@@ -106,6 +106,7 @@ describe("the song text", () => {
     open(`Am\n${LYRICS}`);
     fireEvent.click(screen.getByRole("button", { name: "Am" }));
     fireEvent.click(picker().getByRole("button", { name: "Move left" }));
+    expect(picker().getByRole("button", { name: "Cancel" })).toBeDefined();
     fireEvent.click(picker().getByRole("button", { name: "Move right" }));
     expect(text).toBe(` Am\n${LYRICS}`);
     // A move is made at once, so nothing is left to cancel.
@@ -146,6 +147,28 @@ describe("the song text", () => {
     fireEvent.click(picker().getByRole("button", { name: "Put C" }));
     expect(text).toBe(`Key: Am\nTags: new\n\nC\n${LYRICS}`);
   });
+
+  it.each([
+    ["Cancel", []],
+    ["Delete", []],
+    ["Done", ["Move right"]],
+  ])(
+    "gives the focus to the chords after %s, the button it was on gone",
+    (last, before) => {
+      open(`Am\n${LYRICS}`);
+      fireEvent.click(screen.getByRole("button", { name: "Am" }));
+      for (const name of before) {
+        fireEvent.click(picker().getByRole("button", { name }));
+      }
+      // A browser puts the focus in the dialog; the test DOM does not.
+      const button = picker().getByRole("button", { name: last });
+      button.focus();
+      fireEvent.click(button);
+      expect(document.activeElement).toBe(
+        screen.getByRole("group", { name: "Chords" }),
+      );
+    },
+  );
 
   it("closes the picker with Cancel, changing nothing", () => {
     open(LYRICS);

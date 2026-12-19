@@ -80,19 +80,17 @@ function marked(
   return [...parts, text.slice(at)];
 }
 
-// Each letter its own, so a tap tells its column; an emoji is one letter of two columns.
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+// Each letter its own, so a tap tells its column. A letter may be more code units (an emoji, an
+// accent), and columns count code units, as the text does.
 function letters(text: string, offset: number, edit?: Edit) {
   if (!edit) return text;
-  let column = offset;
-  return Array.from(text, (letter) => {
-    const at = column;
-    column += letter.length;
-    return (
-      <span key={at} data-column={at}>
-        {letter}
-      </span>
-    );
-  });
+  return Array.from(graphemes.segment(text), ({ segment, index }) => (
+    <span key={index} data-column={offset + index}>
+      {segment}
+    </span>
+  ));
 }
 
 type Props = {
