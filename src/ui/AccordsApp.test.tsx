@@ -15,6 +15,8 @@ import { type Db, type LocalSong, openDb } from "@/client/db";
 import { keepStorage } from "@/client/platform";
 import { readPrefs, writePrefs } from "@/client/prefs";
 import { sync, type SyncResult } from "@/client/sync-engine";
+import { keepUnsaved, readUnsaved } from "@/client/unsaved";
+import { NEW_SONG } from "@/domain/new-song";
 import { AccordsApp } from "./AccordsApp";
 import { updatePrefs } from "./hooks/usePrefs";
 import { back, routeHref } from "./router";
@@ -307,6 +309,81 @@ describe("moving between screens", () => {
     await waitFor(async () =>
       expect(await field("Title")).toHaveProperty("value", ""),
     );
+  });
+
+  it.each([
+    [
+      "the editor",
+      { screen: "edit", seen: song, text: "G\nМій ранок\n" },
+      "Song text",
+      "G\nМій ранок\n",
+      { screen: "song", path: PATH },
+    ],
+    [
+      "the New song form",
+      { screen: "new", draft: NEW_SONG, form: { ...NEW_SONG, title: "Вечір" } },
+      "Title",
+      "Вечір",
+      { screen: "library" },
+    ],
+  ] as const)(
+    "opens %s again with what was typed when the app was closed in the background",
+    async (_, kept, name, value, closed) => {
+      keepUnsaved(kept);
+      vi.stubGlobal(
+        "confirm",
+        vi.fn(() => true),
+      );
+      render(<AccordsApp />);
+      expect(await field(name)).toHaveProperty("value", value);
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(confirm).toHaveBeenCalledOnce();
+      expect(location.hash).toBe(routeHref(closed));
+    },
+  );
+
+  it("leaves what another tab kept to it: a screen opened later starts as asked", async () => {
+    render(<AccordsApp />);
+    await songLink();
+    keepUnsaved({
+      screen: "new",
+      draft: NEW_SONG,
+      form: { ...NEW_SONG, title: "Вечір" },
+    });
+    add("New song");
+    expect(await field("Title")).toHaveProperty("value", "");
+  });
+
+  it("starts a new form as asked, over one opened again", async () => {
+    screenWidth(1200);
+    keepUnsaved({
+      screen: "new",
+      draft: NEW_SONG,
+      form: { ...NEW_SONG, title: "Вечір" },
+    });
+    vi.stubGlobal(
+      "confirm",
+      vi.fn(() => true),
+    );
+    render(<AccordsApp />);
+    expect(await field("Title")).toHaveProperty("value", "Вечір");
+    add("New song");
+    expect(confirm).toHaveBeenCalledOnce();
+    await waitFor(async () =>
+      expect(await field("Title")).toHaveProperty("value", ""),
+    );
+  });
+
+  it("opened at another address, leaves what was kept for the next start", async () => {
+    const kept = { screen: "edit", seen: song, text: "Мій ранок" } as const;
+    keepUnsaved(kept);
+    history.replaceState(null, "", routeHref({ screen: "song", path: PATH }));
+    render(<AccordsApp />);
+    await screen.findByRole("button", { name: "Edit" });
+    expect(location.hash).toBe(routeHref({ screen: "song", path: PATH }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(await field("Song text")).toHaveProperty("value", song.text);
+    expect(readUnsaved()).toEqual(kept);
   });
 
   it("goes back to the song from an editor opened by its address", async () => {

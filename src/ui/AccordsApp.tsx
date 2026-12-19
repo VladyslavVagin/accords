@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { LocalSong } from "@/client/db";
 import type { Repository } from "@/client/repository";
 import { opened } from "@/client/prefs";
+import { readUnsaved } from "@/client/unsaved";
 import { type Draft, NEW_SONG } from "@/domain/new-song";
 import { parseSongPath } from "@/domain/song-name";
 import styles from "./AccordsApp.module.css";
@@ -11,7 +12,7 @@ import { Toasts } from "./components/Toasts";
 import { useLayout } from "./hooks/useLayout";
 import { updatePrefs, usePrefs } from "./hooks/usePrefs";
 import { useSongStore, useSync } from "./hooks/useSongs";
-import { back, go, mayLeave, useRoute } from "./router";
+import { back, go, mayLeave, parseRoute, routeHref, useRoute } from "./router";
 import { Editor } from "./screens/Editor";
 import { Library } from "./screens/Library";
 import { Login } from "./screens/Login";
@@ -37,10 +38,22 @@ function App() {
   const [query, setQuery] = useState("");
   // The New song form, empty or from a song; a new id starts it again.
   const [draft, setDraft] = useState({ form: NEW_SONG, id: 0 });
+  // Read once, for the screen it was kept for: one opened later, or in a tab already open, starts as asked.
+  const [kept, setKept] = useState(readUnsaved);
+  const keptAt =
+    kept &&
+    routeHref(
+      kept.screen === "edit"
+        ? { screen: "edit", path: kept.seen.path }
+        : { screen: "new" },
+    );
+  // Shown once the songs are open; left, it is not shown again.
+  if (keptAt && songs && routeHref(route) !== keptAt) setKept(null);
 
   // Once the screen open may be left: a form filled in is not replaced without asking.
   const startSong = (form: Draft) => {
     if (!mayLeave()) return;
+    setKept(null);
     setDraft(({ id }) => ({ form, id: id + 1 }));
     go({ screen: "new" });
   };
@@ -48,6 +61,14 @@ function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+
+  // The app opens again where the text was typed. Opened at another address, it leaves the text
+  // for the next start: a tab hidden meanwhile may still need it.
+  useEffect(() => {
+    if (keptAt && ["", "#/"].includes(location.hash)) {
+      go(parseRoute(keptAt), { replace: true });
+    }
+  }, [keptAt]);
 
   // The open song names the page, whatever shows beside it, and goes first in the recent list.
   useEffect(() => {
@@ -133,6 +154,7 @@ function App() {
             key={route.path}
             songs={songs}
             path={route.path}
+            kept={kept?.screen === "edit" ? kept : null}
             onChanged={stored}
             onClose={() => back({ screen: "song", path: route.path })}
           />
@@ -143,6 +165,7 @@ function App() {
             key={draft.id}
             songs={songs}
             draft={draft.form}
+            kept={kept?.screen === "new" ? kept : null}
             onClose={() => back()}
             onChanged={stored}
             onSaved={(path) => go({ screen: "song", path }, { replace: true })}
