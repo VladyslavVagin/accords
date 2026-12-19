@@ -1,0 +1,64 @@
+/* Long enough to scroll on a small phone; the sheet keeps its height. */
+.picker {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.choices > span {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.choices button,
+.actions button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.choices [aria-pressed="true"] {
+  border-color: var(--chord);
+  background: var(--chord);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.actions .put {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.actions .put:disabled {
+  opacity: 0.6;
+}
+
+/* High-contrast modes drop the fill, so the system's highlight marks the choices made. */
+@media (forced-colors: active) {
+  .choices [aria-pressed="true"] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

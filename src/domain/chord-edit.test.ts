@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { deleteChord, moveChord, putChord, replaceChord } from "./chord-edit";
+import {
+  deleteChord,
+  moveChord,
+  putChord,
+  putSection,
+  replaceChord,
+} from "./chord-edit";
 
 const song = "Am      C\nТихо в полі вітер грає";
 
@@ -118,5 +124,18 @@ describe("change, move and delete a chord", () => {
     ] as const) {
       expect(putChord("Тихо\nла", line, column, "C")).toBe("Тихо\nла");
     }
+  });
+});
+
+describe("put a section title", () => {
+  it("goes above the line and its chords, apart from the line before", () => {
+    expect(putSection(song, 1, "Приспів")).toBe(`Приспів:\n${song}`);
+    expect(putSection(`Тихо\n${song}`, 2, "Приспів")).toBe(
+      `Тихо\n\nПриспів:\n${song}`,
+    );
+    expect(putSection("Тихо\n\nвітер", 2, "Verse")).toBe(
+      "Тихо\n\nVerse:\nвітер",
+    );
+    expect(putSection("Тихо", 3, "Verse")).toBe("Тихо");
   });
 });
