@@ -118,14 +118,14 @@
   margin: 0;
 }
 
-/* A button that reads as the line it is; the frets open under it. The arrow is left out of its name. */
 .info {
   margin: 4px 0 0;
   color: var(--muted);
   font-size: 0.875rem;
 }
 
-/* A target 44 px high; the margins keep the line where it would be. */
+/* A button that reads as the line it is; the frets open under it. Its padding makes it a taller
+   target, and the margins keep the line where it would be. */
 .info button {
   display: block;
   min-height: 44px;
@@ -138,7 +138,7 @@
   text-align: start;
 }
 
-/* The first for browsers that cannot read the empty alt text (Safari before 17.4). */
+/* The arrow is left out of its name; the first for browsers that cannot read alt text in content. */
 .info button::after {
   content: " ▾";
   content: " ▾" / "";
@@ -166,7 +166,8 @@
   color: var(--text);
 }
 
-.frets button[aria-pressed="true"] {
+/* As specific as the forced colors rule, so that one wins there. */
+.frets [aria-pressed="true"] {
   border-color: var(--chord);
   background: var(--chord);
   color: var(--bg);

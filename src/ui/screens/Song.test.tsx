@@ -644,12 +644,9 @@ describe("Song", () => {
     expect(document.activeElement).toBe(button("No capo"));
   });
 
-  it.each([
-    ["0", "No capo"],
-    ["12", "No capo"],
-  ])(
+  it.each(["0", "12"])(
     "opens the frets on one pressed for Capo: %s, or the first, so Esc closes them",
-    async (fret, focused) => {
+    async (fret) => {
       render(
         <Song
           songs={repository(TEXT.replace("Capo: 2", `Capo: ${fret}`))}
@@ -658,7 +655,7 @@ describe("Song", () => {
         />,
       );
       fireEvent.click(await screen.findByText(/capo/i));
-      expect(document.activeElement).toBe(button(focused));
+      expect(document.activeElement).toBe(button("No capo"));
       expect(button("No capo").getAttribute("aria-pressed")).toBe(
         String(fret === "0"),
       );
