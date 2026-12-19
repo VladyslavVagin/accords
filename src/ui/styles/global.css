@@ -1,17 +1,21 @@
-/* auto follows the system; Settings can pin light or dark (data-theme on <html>). */
+/* A warm songbook: cream paper and ink by day, warm charcoal and gold at night.
+   auto follows the system; Settings can pin light or dark (data-theme on <html>).
+   Every text color keeps 4.5:1 on --bg and --surface, and a field's line 3:1. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #121316);
-  --surface: light-dark(#f4f4f6, #1c1d21);
-  --text: light-dark(#18181b, #ececf0);
-  --muted: light-dark(#5c5c66, #a0a0ab);
-  --line: light-dark(#e2e2e7, #2e2f35);
-  --field-line: light-dark(#8a8a94, #6e6f78);
-  --accent: light-dark(#1c5fd4, #8ab4ff);
-  --chord: light-dark(#b42318, #ff8f80);
-  --toast-bg: light-dark(#26272b, #ececf0);
-  --toast-text: light-dark(#ffffff, #18181b);
-  --toast-action: light-dark(#9ec1ff, #1c5fd4);
+  --bg: light-dark(#fbf7ef, #1c1916);
+  --surface: light-dark(#f3ebdd, #27231f);
+  --text: light-dark(#2b2520, #ede6da);
+  --muted: light-dark(#6b5e52, #b5a998);
+  --line: light-dark(#e5dacb, #3b352e);
+  --field-line: light-dark(#8a7a67, #877b6c);
+  --accent: light-dark(#7d2e2e, #f0a58a);
+  --chord: light-dark(#a84a1a, #f2b45a);
+  --shadow: light-dark(rgb(74 52 30 / 12%), rgb(0 0 0 / 40%));
+  --toast-bg: light-dark(#2b2520, #ede6da);
+  --toast-text: light-dark(#fbf7ef, #1c1916);
+  --toast-action: light-dark(#f5b867, #7d2e2e);
+  --serif: ui-serif, "New York", Georgia, "Times New Roman", serif;
   --text-size: 18px;
 }
 
@@ -68,8 +72,21 @@ button {
   cursor: pointer;
 }
 
+/* Browsers draw it fainter than 4.5:1 on these backgrounds. */
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 a {
   color: var(--accent);
+}
+
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 :focus-visible {

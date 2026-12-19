@@ -60,7 +60,7 @@ Each song is a `.txt` file.
 | Tool                                                           | What for                                                                |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | **Next.js** (App Router) + **React** + **TypeScript** (strict) | Screens on the phone and the small server API on Vercel, in one project |
-| **Plain CSS** (CSS Modules)                                    | Look of the app, dark and light theme                                   |
+| **Plain CSS** (CSS Modules)                                    | Look of the app: a warm songbook, light (cream paper) and dark (gold)   |
 | **MiniSearch**                                                 | Instant search on the phone (unfinished words, small typos)             |
 | **zod**                                                        | Checks every request the server receives                                |
 | **idb** (tiny IndexedDB helper)                                | Songs and unsent edits stored on the phone                              |

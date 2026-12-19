@@ -30,7 +30,7 @@
 .header h1 {
   flex: 1;
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.625rem;
 }
 
 .back {
@@ -95,9 +95,9 @@
 
 .tags button,
 .conflict button {
-  padding: 6px 12px;
+  padding: 6px 14px;
   border: 1px solid var(--field-line);
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--surface);
   color: var(--text);
 }
@@ -110,7 +110,8 @@
   margin: 0 0 12px;
   padding: 12px;
   border: 1px solid var(--chord);
-  border-radius: 8px;
+  border-radius: 12px;
+  background: var(--surface);
 }
 
 .conflict p {
@@ -161,7 +162,7 @@
   min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--field-line);
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--surface);
   color: var(--text);
 }
@@ -186,6 +187,7 @@
   padding: 8px 16px calc(8px + var(--sticky-bottom, 0px));
   border-top: 1px solid var(--line);
   background: var(--bg);
+  box-shadow: 0 -4px 12px var(--shadow);
 }
 
 .pair {
@@ -204,11 +206,21 @@
 .pair button,
 .play {
   min-width: 48px;
-  padding: 8px 12px;
+  padding: 8px 14px;
   border: 1px solid var(--field-line);
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--surface);
   color: var(--text);
+}
+
+.play {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.play[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--bg);
 }
 
 /* Cancel at the left, Save at the right. */
@@ -220,9 +232,9 @@
 
 .save {
   min-width: 48px;
-  padding: 6px 16px;
+  padding: 6px 18px;
   border: 1px solid var(--accent);
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--accent);
   color: var(--bg);
 }
@@ -239,7 +251,7 @@
   margin: 0 0 calc(16px + var(--sticky-bottom, 0px));
   padding: 8px;
   border: 1px solid var(--field-line);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--bg);
   color: var(--text);
   font:
@@ -283,7 +295,7 @@
 .fields input {
   padding: 8px 12px;
   border: 1px solid var(--field-line);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--bg);
   color: var(--text);
   font-size: 16px;
@@ -311,10 +323,10 @@
 
 .search input {
   width: 100%;
-  padding: 8px 12px;
+  padding: 10px 14px;
   border: 1px solid var(--field-line);
-  border-radius: 8px;
-  background: var(--bg);
+  border-radius: 12px;
+  background: var(--surface);
 }
 
 .tools {
@@ -335,9 +347,9 @@
 
 .tools button,
 .sort select {
-  padding: 6px 10px;
+  padding: 6px 12px;
   border: 1px solid var(--field-line);
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--surface);
 }
 
@@ -345,22 +357,35 @@
   color: var(--accent);
 }
 
+/* Safari draws its own box over a rounded select, so it is plain, with an arrow of its own. */
 .sort {
+  position: relative;
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+.sort::after {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--text);
+  content: "▾";
+  content: "▾" / "";
+  pointer-events: none;
+  transform: translateY(-50%);
 }
 
 .sort select {
   margin-left: 4px;
+  padding-right: 32px;
   color: var(--text);
+  appearance: none;
 }
 
 .group {
-  margin: 16px 0 0;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 0.875rem;
+  margin: 20px 0 4px;
+  color: var(--accent);
+  font-size: 1rem;
 }
 
 .badge {
@@ -374,18 +399,36 @@
   font-size: 0.75rem;
 }
 
+/* Each song a card, like a page in the book. */
 .list {
-  margin: 0;
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .list a {
   display: block;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px var(--shadow);
   color: var(--text);
   text-decoration: none;
+}
+
+@media (hover: hover) {
+  .list a:hover {
+    border-color: var(--field-line);
+  }
+}
+
+.title {
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  font-weight: 600;
 }
 
 .list mark {
@@ -417,9 +460,9 @@
 }
 
 .login input {
-  padding: 10px 12px;
+  padding: 10px 14px;
   border: 1px solid var(--field-line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--surface);
 }
 
@@ -432,7 +475,7 @@
   margin-top: 8px;
   padding: 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--accent);
   color: var(--bg);
   font-weight: 600;
@@ -496,7 +539,8 @@
 @media (forced-colors: active) {
   .chips [aria-pressed="true"],
   .chips .chosen,
-  .frets [aria-pressed="true"] {
+  .frets [aria-pressed="true"],
+  .play[aria-pressed="true"] {
     forced-color-adjust: none;
     border-color: Highlight;
     background: Highlight;
