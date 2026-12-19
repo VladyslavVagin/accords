@@ -85,6 +85,8 @@ test("finds and opens a song, and plays it, with the keyboard", async ({
 
   const text = page.getByRole("textbox", { name: "Song text" });
   for (const close of ["Escape", "Control+s"]) {
+    // E is there once the song is read, which the song screen does again as the editor closes.
+    await expect(info).toBeVisible();
     await page.keyboard.press("e");
     await expect(text).toBeVisible();
     await expect(title).toBeFocused();
