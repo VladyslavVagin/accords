@@ -153,6 +153,8 @@ describe("fake GitHub", () => {
     });
 
     expect(status).toBe(201);
+    const { json } = await call("GET", "/contents/a.txt");
+    expect(Buffer.from(json.content, "base64").toString()).toBe("mine\n");
   });
 
   it("creates a new file (201) but refuses to create an existing one (422)", async () => {

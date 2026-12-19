@@ -271,6 +271,8 @@ Rules for writes (GitHub's contents API does not allow parallel writes):
 - `409` from GitHub → read the file: if its sha is still `baseSha`, another file was committed at the same moment → retry once;
   otherwise → `conflict`.
 - `422` when creating a file that already exists → `conflict`.
+- An edit (with `sha`) first reads the file: GitHub would make a file deleted meanwhile again, so a missing one → `conflict`
+  with nothing.
 - `404` when deleting → the file is already gone → success.
 - A conflict where GitHub already has exactly our text (e.g. a retried write that GitHub had saved) → success with GitHub's sha.
 
@@ -330,7 +332,9 @@ changes no screen until it ends.
    the answer is `409` → `conflict` → banner in the song: **Keep mine** (upload again with GitHub's sha) / **Use GitHub version**.
    Never a silent overwrite. The phone keeps its text, even if it was saved again during the upload.
    GitHub makes a file deleted meanwhile again from an update naming its old sha, so the server first checks that a song
-   with a `baseSha` is still there; if not, the answer is the conflict with GitHub's side deleted.
+   with a `baseSha` is still there; if not, the answer is the conflict with GitHub's side deleted. A delete at the same
+   moment can still lose to the edit. A song made again on the phone after its own delete lost its answer also ends in
+   this conflict; **Keep mine** uploads it.
    - **Keep mine**: uploads the phone's text over GitHub's version (as a new song if it was deleted there).
    - **Use GitHub version**: takes GitHub's text, or forgets the song if it was deleted there.
    - **A delete never wins over a newer version on GitHub**: a song deleted on the phone but edited on the PC
