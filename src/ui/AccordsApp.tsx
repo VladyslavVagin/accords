@@ -105,6 +105,8 @@ function App() {
   }, [route.screen]);
 
   const closeSong = () => go({ screen: "library" }, { replace: true });
+  // Not back itself: a click would be taken for the address to go back to.
+  const goBack = () => back();
 
   if (failed) {
     return (
@@ -147,9 +149,9 @@ function App() {
             songs={songs}
             path={route.path}
             syncs={syncs}
-            onBack={layout === "one" ? back : undefined}
+            onBack={layout === "one" ? goBack : undefined}
             onChanged={stored}
-            onClose={layout === "one" ? back : closeSong}
+            onClose={layout === "one" ? goBack : closeSong}
             onNew={startSong}
           />
         );
@@ -168,7 +170,7 @@ function App() {
         return (
           <Settings
             songs={songs}
-            onBack={layout === "one" ? back : undefined}
+            onBack={layout === "one" ? goBack : undefined}
             onDownload={closed ? undefined : () => run({ again: true })}
           />
         );

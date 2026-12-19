@@ -210,6 +210,17 @@ describe("moving between screens", () => {
     expect(document.title).toBe("Accords");
   });
 
+  it.each([routeHref({ screen: "song", path: PATH }), "#/settings"])(
+    "goes back to the library's address from %s opened by its address",
+    async (hash) => {
+      history.replaceState(null, "", `/${hash}`);
+      render(<AccordsApp />);
+      fireEvent.click(await screen.findByRole("button", { name: /Back/ }));
+      await songLink();
+      expect(location.hash).toBe("#/");
+    },
+  );
+
   it("keeps the search when coming back from a song found", async () => {
     render(<AccordsApp />);
     await songLink();

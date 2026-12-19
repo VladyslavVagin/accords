@@ -57,6 +57,7 @@ export async function login(password: string) {
 }
 
 export async function logout() {
+  // A body, as the server takes writes only as JSON.
   await call("POST", "/api/logout", {});
 }
 

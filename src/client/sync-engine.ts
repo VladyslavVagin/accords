@@ -102,3 +102,9 @@ export function syncWhenNeeded(start: () => unknown) {
     document.removeEventListener("visibilitychange", visible);
   };
 }
+
+// Logged out, the songs go once a sync running ends: its next request is refused, so it puts
+// nothing back after them.
+export async function forgetAll(songs: Repository) {
+  await navigator.locks.request("accords-sync", () => songs.clear());
+}

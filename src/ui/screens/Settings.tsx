@@ -1,8 +1,8 @@
 import { useId, useState } from "react";
-import { logout } from "@/client/api-client";
+import { ApiError, logout } from "@/client/api-client";
 import { type Prefs, TEXT_SIZES } from "@/client/prefs";
 import type { Repository } from "@/client/repository";
-import type { SyncResult } from "@/client/sync-engine";
+import { forgetAll, type SyncResult } from "@/client/sync-engine";
 import { useToast } from "../components/Toasts";
 import { updatePrefs, usePrefs } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
@@ -38,6 +38,7 @@ export function Settings({ songs, onBack, onDownload }: Props) {
   const id = useId();
   const toast = useToast();
   const [download, setDownload] = useState<SyncResult | "running">();
+  const [leaving, setLeaving] = useState(false);
 
   const sizeBy = (step: number) =>
     updatePrefs((prefs) => ({
@@ -52,26 +53,54 @@ export function Settings({ songs, onBack, onDownload }: Props) {
 
   // A device logged out keeps nothing: on a borrowed one, the songs would stay readable.
   async function logOut() {
-    const waiting = (await songs.outbox()).length;
+    setLeaving(true);
+    if (await leave()) return location.replace("/");
+    setLeaving(false);
+  }
+
+  async function leave() {
+    let waiting;
+    try {
+      waiting = (await songs.all()).filter(
+        (song) => song.state !== "synced",
+      ).length;
+    } catch (error) {
+      console.error(error);
+      toast(
+        "The songs on this device cannot be read now. Reload and try again.",
+      );
+      return false;
+    }
     const lost = waiting
       ? ` ${changes(waiting)} not sent to GitHub yet will be lost.`
       : "";
-    if (!confirm(`Log out and remove the songs from this device?${lost}`)) {
-      return;
-    }
+    const asked =
+      "Log out and remove the songs, favorites and settings from this device?";
+    if (!confirm(asked + lost)) return false;
     try {
       await logout();
     } catch (error) {
-      toast(`Not logged out: ${(error as Error).message}`);
-      return;
+      // 401: the session had ended already, e.g. after the password changed.
+      if (!(error instanceof ApiError && error.status === 401)) {
+        toast(`Not logged out: ${(error as Error).message}`);
+        return false;
+      }
     }
     try {
-      await songs.clear();
       localStorage.clear();
     } catch (error) {
       console.error(error);
     }
-    location.replace("/");
+    try {
+      await forgetAll(songs);
+      return true;
+    } catch (error) {
+      console.error(error);
+      toast(
+        "Logged out, but the songs could not be removed from this device. Reload and try again.",
+      );
+      return false;
+    }
   }
 
   return (
@@ -128,6 +157,9 @@ export function Settings({ songs, onBack, onDownload }: Props) {
             A+
           </button>
         </div>
+        <p className={styles.note} aria-live="polite">
+          {textSize} px
+        </p>
       </fieldset>
       <fieldset>
         <legend>Songs</legend>
@@ -146,9 +178,10 @@ export function Settings({ songs, onBack, onDownload }: Props) {
       <button
         type="button"
         className={styles.logOut}
+        disabled={leaving}
         onClick={() => void logOut()}
       >
-        Log out
+        {leaving ? "Logging out…" : "Log out"}
       </button>
     </section>
   );

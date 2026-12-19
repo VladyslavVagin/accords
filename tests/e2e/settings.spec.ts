@@ -35,7 +35,19 @@ test("logs out, and the songs leave the device", async ({ page }) => {
   page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.getByLabel("Password")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Amazing Grace/ })).toBeHidden();
+  const kept = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        indexedDB.open("accords").onsuccess = (event) => {
+          const db = (event.target as IDBOpenDBRequest).result;
+          db.transaction("songs").objectStore("songs").count().onsuccess = (
+            counted,
+          ) => resolve((counted.target as IDBRequest<number>).result);
+        };
+      }),
+  );
+  expect(kept).toBe(0);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
 
   await page.getByLabel("Password").fill("e2e-password-e2e");
   await page.getByRole("button", { name: "Log in" }).click();

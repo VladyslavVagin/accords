@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { APP, withFakeApi } from "../../tests/api-mock";
 import { type Db, openDb } from "./db";
 import { repository } from "./repository";
-import { sync, syncWhenNeeded } from "./sync-engine";
+import { forgetAll, sync, syncWhenNeeded } from "./sync-engine";
 
 const { server, state, api, forward } = withFakeApi({
   "Ранок.txt": "Am\nРанок\n",
@@ -76,17 +76,20 @@ describe("changes on the PC", () => {
     expect(await phone()).toEqual({ "Ранок.txt": "synced: C\nРанок\n" });
   });
 
-  it("downloads every song again when asked, after sending the edits", async () => {
+  it("downloads every song again when asked, keeping a change not sent", async () => {
     await run();
     const kept = (await db.get("songs", "Вечір.txt"))!;
     await db.put("songs", { ...kept, text: "lost" });
     await edit("Ранок.txt", "C\nРанок\n");
-    await run();
-    expect((await phone())["Вечір.txt"]).toBe("synced: lost");
+    server.use(
+      http.put(`${APP}/api/songs/file`, () =>
+        HttpResponse.text("Too large", { status: 413 }),
+      ),
+    );
     expect(await sync(songs(), { again: true })).toBe("synced");
     expect(await phone()).toEqual({
       "Вечір.txt": "synced: Dm\nВечір\n",
-      "Ранок.txt": "synced: C\nРанок\n",
+      "Ранок.txt": "modified: C\nРанок\n",
     });
   });
 
@@ -197,6 +200,41 @@ describe("changes on the phone", () => {
       "con.txt",
       "Велика.txt",
     ]);
+  });
+});
+
+describe("logging out", () => {
+  // Logged out while the request runs: the sync's next request is refused.
+  function logOutDuring(method: "put" | "post", path: string) {
+    let forgotten: Promise<void> | undefined;
+    server.use(
+      http[method](`${APP}${path}`, async ({ request }) => {
+        const answer = await forward(request);
+        api.loggedIn = false;
+        forgotten ??= forgetAll(songs());
+        return answer;
+      }),
+    );
+    return () => forgotten;
+  }
+
+  it("forgets the songs once an upload running ends, and deletes nothing on GitHub", async () => {
+    await run();
+    await edit("Ранок.txt", "mine");
+    const forgotten = logOutDuring("put", "/api/songs/file");
+    expect(await run()).toBe("login");
+    await forgotten();
+    expect(await songs().all()).toEqual([]);
+    api.loggedIn = true;
+    await run();
+    expect(pc().read("Ранок.txt")).toBe("mine");
+  });
+
+  it("forgets the songs once a download running ends, putting none back", async () => {
+    const forgotten = logOutDuring("post", "/api/songs/batch");
+    await run();
+    await forgotten();
+    expect(await songs().all()).toEqual([]);
   });
 });
 

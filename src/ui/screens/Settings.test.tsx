@@ -20,15 +20,20 @@ vi.mock("@/client/api-client", async (original) => ({
   logout: vi.fn(),
 }));
 
-const waiting = (count: number) =>
-  Array.from({ length: count }, () => ({}) as LocalSong);
+// The songs go once a sync running ends; that wait is the sync engine's.
+vi.mock("@/client/sync-engine", () => ({
+  forgetAll: (songs: Repository) => songs.clear(),
+}));
+
+const states = (...states: LocalSong["state"][]) =>
+  states.map((state) => ({ state }) as LocalSong);
 
 function open({
-  outbox = 0,
+  stored = states("synced"),
   onDownload = vi.fn(async (): Promise<SyncResult> => "synced"),
 } = {}) {
   const songs = {
-    outbox: vi.fn(async () => waiting(outbox)),
+    all: vi.fn(async () => stored),
     clear: vi.fn(async () => {}),
   };
   render(
@@ -84,6 +89,7 @@ describe("Settings", () => {
     open();
     fireEvent.click(button("A+ bigger text"));
     expect(readPrefs().textSize).toBe(36);
+    expect(screen.getByText("36 px").getAttribute("aria-live")).toBe("polite");
     expect(button("A+ bigger text")).toHaveProperty("disabled", true);
     fireEvent.click(button("A− smaller text"));
     expect(readPrefs().textSize).toBe(34);
@@ -119,11 +125,13 @@ describe("Settings", () => {
 
   it("logs out after asking, forgetting the songs and settings of this device", async () => {
     updatePrefs((prefs) => ({ ...prefs, theme: "dark" }));
-    const { songs } = open({ outbox: 2 });
+    const { songs } = open({
+      stored: states("synced", "modified", "conflict", "deleted"),
+    });
     fireEvent.click(button("Log out"));
     await waitFor(() => expect(reload).toHaveBeenCalledWith("/"));
     expect(confirm).toHaveBeenCalledWith(
-      "Log out and remove the songs from this device? 2 changes not sent to GitHub yet will be lost.",
+      "Log out and remove the songs, favorites and settings from this device? 3 changes not sent to GitHub yet will be lost.",
     );
     expect(logout).toHaveBeenCalledOnce();
     expect(songs.clear).toHaveBeenCalledOnce();
@@ -136,7 +144,7 @@ describe("Settings", () => {
     fireEvent.click(button("Log out"));
     await waitFor(() =>
       expect(confirm).toHaveBeenCalledWith(
-        "Log out and remove the songs from this device?",
+        "Log out and remove the songs, favorites and settings from this device?",
       ),
     );
     expect(logout).not.toHaveBeenCalled();
@@ -154,5 +162,60 @@ describe("Settings", () => {
     ).toBeTruthy();
     expect(songs.clear).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
+    expect(button("Log out")).toHaveProperty("disabled", false);
+  });
+
+  it("waits while it logs out, asking once", async () => {
+    let answer = () => {};
+    vi.mocked(logout).mockReturnValue(
+      new Promise((resolve) => (answer = resolve)),
+    );
+    open();
+    fireEvent.click(button("Log out"));
+    await waitFor(() =>
+      expect(button("Logging out…")).toHaveProperty("disabled", true),
+    );
+    fireEvent.click(button("Logging out…"));
+    answer();
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect(confirm).toHaveBeenCalledOnce();
+  });
+
+  it("removes the songs also when the session had already ended", async () => {
+    vi.mocked(logout).mockRejectedValue(
+      new ApiError(401, "Log in to see the songs."),
+    );
+    const { songs } = open();
+    fireEvent.click(button("Log out"));
+    await waitFor(() => expect(reload).toHaveBeenCalledWith("/"));
+    expect(songs.clear).toHaveBeenCalledOnce();
+  });
+
+  it("says so, and stays, when the songs cannot be removed", async () => {
+    updatePrefs((prefs) => ({ ...prefs, theme: "dark" }));
+    const { songs } = open();
+    songs.clear.mockRejectedValue(new Error("closed"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fireEvent.click(button("Log out"));
+    expect(
+      await screen.findByText(
+        "Logged out, but the songs could not be removed from this device. Reload and try again.",
+      ),
+    ).toBeTruthy();
+    expect(localStorage.length).toBe(0);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("says so when the songs cannot be read", async () => {
+    const { songs } = open();
+    songs.all.mockRejectedValue(new Error("closed"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fireEvent.click(button("Log out"));
+    expect(
+      await screen.findByText(
+        "The songs on this device cannot be read now. Reload and try again.",
+      ),
+    ).toBeTruthy();
+    expect(logout).not.toHaveBeenCalled();
   });
 });
