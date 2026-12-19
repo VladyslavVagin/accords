@@ -36,7 +36,8 @@ Each song is a `.txt` file.
 | **Fast search** while typing: title, artist, lyrics; works offline                     | ✅        | Typing in Latin finds Cyrillic (`kino` → `Кино`) |
 | **Filters**: favorites, recently opened, artist, key, tags, not uploaded               | ✅        | "Only songs with chords I can play"              |
 | Open a song: chords highlighted above the lyrics, easy to read on a small screen       | ✅        | Tap a chord → finger diagram                     |
-| Change the key (transpose up / down)                                                   | ✅        | Show the capo position                           |
+| Change the key (transpose up / down), saved into the song for every device             | ✅        | Show the capo position                           |
+| Set the capo with one tap on the info line                                             | ✅        |                                                  |
 | Bigger or smaller text (buttons and pinch)                                             | ✅        |                                                  |
 | Auto-scroll while playing, screen stays on                                             | ✅        |                                                  |
 | **Create a new song in the app**: type or paste lyrics, add chords by tapping a letter | ✅        |                                                  |
@@ -181,7 +182,8 @@ so no song is ever replaced by a new one.
 
 1. **Login**: one password field.
 2. **Library**: search box, filter chips, sort, counter, song list, sync status, **+** (New song / Import).
-3. **Song**: title, artist, info line (key, capo, tags), `✎ Edit`, ★. Bottom toolbar: `Key − / +` · `A− / A+` · `▶ auto-scroll`.
+3. **Song**: title, artist, info line (key, capo or "No capo", tags; a tap opens the frets No capo, 1 … 9, and one tap
+   saves the capo into the song), `✎ Edit`, ★. Bottom toolbar: `Key − / +` · `A− / A+` · `▶ auto-scroll`.
    `Key − / +` moves the chords at once; a second after the last press they are saved into the song, so every device
    plays it in that key. Menu `⋮`: Fit to width, Edit tags, Duplicate, Delete. Conflict banner when needed.
 4. **Edit / New song**: Chord mode ↔ Text mode, chord picker, section buttons, Cancel / Save. Leaving with changes not

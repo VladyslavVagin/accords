@@ -118,10 +118,48 @@
   margin: 0;
 }
 
+/* A button that reads as the line it is; the frets open under it. The arrow is left out of its name. */
 .info {
+  display: block;
   margin: 4px 0 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
   color: var(--muted);
   font-size: 0.875rem;
+  text-align: start;
+}
+
+.info::after {
+  content: " ▾" / "";
+}
+
+.info[aria-expanded="true"]::after {
+  content: " ▴" / "";
+}
+
+.frets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+}
+
+.frets button {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.frets button[aria-pressed="true"] {
+  border-color: var(--chord);
+  background: var(--chord);
+  color: var(--bg);
+  font-weight: 600;
 }
 
 /* One screen scrolls the whole page, so the bar keeps clear of the home bar.
