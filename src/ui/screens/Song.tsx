@@ -1,6 +1,5 @@
 import {
   type CSSProperties,
-  useCallback,
   useEffect,
   useEffectEvent,
   useId,
@@ -27,7 +26,7 @@ import { SheetView } from "../components/SheetView";
 import { useToast } from "../components/Toasts";
 import { useAutoScroll } from "../hooks/useAutoScroll";
 import { usePinchZoom } from "../hooks/usePinchZoom";
-import { updatePrefs, usePrefs } from "../hooks/usePrefs";
+import { letKeyGo, updatePrefs, usePrefs } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
 import { go } from "../router";
 import styles from "./screen.module.css";
@@ -170,10 +169,13 @@ export function Song({
   // Key −/+ moves the chords on screen at once; a moment after the last press they are saved
   // into the song, so every device plays it in that key. A conflict keeps them waiting. The key
   // is kept, not the steps, so a version pulled or chosen meanwhile is moved to it, not past it.
+  // The ref holds a second save off at once; the state lets the key go once a save ends, whatever its end.
   const keyHeld = useRef(false);
+  const [savingKey, setSavingKey] = useState(false);
   const saveKey = useEffectEvent(async () => {
     if (!song || !steps || song.state === "conflict" || keyHeld.current) return;
     keyHeld.current = true;
+    setSavingKey(true);
     if (await write(song, transposeSong(song.text, steps))) {
       // Unless another was chosen meanwhile; let go here too, as a closed screen would keep it.
       updatePrefs((prefs) =>
@@ -183,6 +185,7 @@ export function Song({
       );
     }
     keyHeld.current = false;
+    setSavingKey(false);
   });
   useEffect(() => {
     const timer = setTimeout(saveKey, KEY_SAVE_DELAY);
@@ -192,15 +195,9 @@ export function Song({
   useEffect(() => () => void saveKey(), []);
   // Once the song is in the key, or in one it cannot be moved from to it, or gone, the key is let
   // go; not while a save is on its way, as the song shown is the one before it.
-  const letKeyGo = useCallback(
-    () => updatePrefs((prefs) => setSongPrefs(prefs, path, { key: null })),
-    [path],
-  );
   useEffect(() => {
-    if (song !== undefined && chosenKey && !steps && !keyHeld.current) {
-      letKeyGo();
-    }
-  }, [song, chosenKey, steps, letKeyGo]);
+    if (song !== undefined && chosenKey && !steps && !savingKey) letKeyGo(path);
+  }, [song, chosenKey, steps, savingKey, path]);
   const saveTags = async (current: LocalSong) => {
     setSavingTags(true);
     if (
@@ -218,7 +215,7 @@ export function Song({
       const chosen = (await choice(path)) ?? (await songs.get(path));
       onChanged?.();
       if (!chosen) {
-        letKeyGo();
+        letKeyGo(path);
         return onClose?.();
       }
       setSong(chosen);
@@ -240,7 +237,7 @@ export function Song({
     keyHeld.current = true;
     try {
       if (await songs.remove(path, current)) {
-        letKeyGo();
+        letKeyGo(path);
         onChanged?.();
         return onClose?.();
       }

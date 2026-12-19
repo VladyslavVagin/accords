@@ -4,6 +4,7 @@ import {
   parsePrefs,
   prefsText,
   readPrefs,
+  setSongPrefs,
   writePrefs,
 } from "@/client/prefs";
 
@@ -28,6 +29,10 @@ export function updatePrefs(change: (prefs: Prefs) => Prefs) {
   }
   listeners.forEach((listener) => listener());
 }
+
+// A key chosen for the song at this path, and not saved into it, is forgotten.
+export const letKeyGo = (path: string) =>
+  updatePrefs((prefs) => setSongPrefs(prefs, path, { key: null }));
 
 let last: { text: string | null; prefs: Prefs } | undefined;
 

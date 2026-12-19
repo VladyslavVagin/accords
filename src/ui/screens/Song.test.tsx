@@ -230,6 +230,32 @@ describe("Song", () => {
     expect(songPrefs(readPrefs(), PATH).key).toBeNull();
   });
 
+  it("lets the song's own key go when the save on its way fails", async () => {
+    const songs = repository(TEXT);
+    let fail = () => {};
+    songs.save.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => reject(new Error("closed"));
+        }),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <Toasts>
+        <Song songs={songs} path={PATH} syncs={0} />
+      </Toasts>,
+    );
+    await screen.findByText(/Key Am/);
+    clockStops();
+    fireEvent.click(button("Key up"));
+    await pass(1000);
+    fireEvent.click(button("Key down"));
+    await act(async () => fail());
+    await pass(1000);
+    expect(songPrefs(readPrefs(), PATH).key).toBeNull();
+    expect(songs.save).toHaveBeenCalledOnce();
+  });
+
   it("saves the new key at once when the song is left before then", async () => {
     const songs = repository(TEXT);
     const { unmount } = render(<Song songs={songs} path={PATH} syncs={0} />);

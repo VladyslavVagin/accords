@@ -108,7 +108,7 @@ export async function keysFromSteps(
   );
   if (!keys.length) return;
   let value = readPrefs(storage);
-  // Not over one another tab turned meanwhile, where a key may have been chosen since.
+  // Skips a song another tab turned meanwhile: a key may have been chosen there since.
   for (const [path, key] of keys) {
     if (songPrefs(value, path).transpose) {
       value = setSongPrefs(value, path, { key, transpose: 0 });

@@ -37,7 +37,7 @@ export function useSongStore() {
       await keysFromSteps(async (path) => (await songs.get(path))?.text).catch(
         console.error,
       );
-      if (done) return opened.close();
+      if (done) return;
       setStore({ songs });
     }
     void start();
