@@ -137,7 +137,10 @@ describe("Song", () => {
     fireEvent.click(button("Key up"));
     expect(chords()).toEqual(["Bm", "D"]);
     const info = screen.getByText("Key Bm (from Am) · Capo 2 · ukrainian, new");
-    expect(info.getAttribute("aria-live")).toBe("polite");
+    // Out of the button: a browser may leave a button's insides out of what it reads.
+    const live = info.closest("[aria-live]")!;
+    expect(live.getAttribute("aria-live")).toBe("polite");
+    expect(live.closest("button")).toBeNull();
     expect(songPrefs(readPrefs(), PATH).key).toBe("Bm");
     await pass(999);
     expect(songs.save).not.toHaveBeenCalled();
@@ -639,6 +642,47 @@ describe("Song", () => {
     );
     fireEvent.click(button(/No capo/));
     expect(document.activeElement).toBe(button("No capo"));
+  });
+
+  it.each([
+    ["0", "No capo"],
+    ["12", "No capo"],
+  ])(
+    "opens the frets on one pressed for Capo: %s, or the first, so Esc closes them",
+    async (fret, focused) => {
+      render(
+        <Song
+          songs={repository(TEXT.replace("Capo: 2", `Capo: ${fret}`))}
+          path={PATH}
+          syncs={0}
+        />,
+      );
+      fireEvent.click(await screen.findByText(/capo/i));
+      expect(document.activeElement).toBe(button(focused));
+      expect(button("No capo").getAttribute("aria-pressed")).toBe(
+        String(fret === "0"),
+      );
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      expect(screen.queryByRole("group", { name: "Capo" })).toBeNull();
+    },
+  );
+
+  it("saves a capo chosen while the key waits, and then the key", async () => {
+    const songs = repository(TEXT);
+    render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Capo 2/);
+    clockStops();
+    fireEvent.click(button("Key up"));
+    fireEvent.click(button("Key up"));
+    fireEvent.click(button(/Capo 2/));
+    fireEvent.click(button("4"));
+    await pass(0);
+    await pass(1000);
+    expect(songs.save).toHaveBeenLastCalledWith(
+      PATH,
+      "Tags: ukrainian, new\nCapo: 4\n\nBm      D\nРанок тихо\n",
+      expect.anything(),
+    );
   });
 
   it("closes the frets with Esc, a second tap or the same fret, changing nothing", async () => {

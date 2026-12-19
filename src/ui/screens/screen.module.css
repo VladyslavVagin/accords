@@ -120,21 +120,32 @@
 
 /* A button that reads as the line it is; the frets open under it. The arrow is left out of its name. */
 .info {
-  display: block;
   margin: 4px 0 0;
-  padding: 2px 0;
-  border: 0;
-  background: none;
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+/* A target 44 px high; the margins keep the line where it would be. */
+.info button {
+  display: block;
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   text-align: start;
 }
 
-.info::after {
+/* The first for browsers that cannot read the empty alt text (Safari before 17.4). */
+.info button::after {
+  content: " ▾";
   content: " ▾" / "";
 }
 
-.info[aria-expanded="true"]::after {
+.info button[aria-expanded="true"]::after {
+  content: " ▴";
   content: " ▴" / "";
 }
 
@@ -147,7 +158,7 @@
 
 .frets button {
   min-width: 44px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--field-line);
   border-radius: 8px;
@@ -483,7 +494,8 @@
 /* High-contrast modes drop the fill, so the system's highlight marks the chips on. */
 @media (forced-colors: active) {
   .chips [aria-pressed="true"],
-  .chips .chosen {
+  .chips .chosen,
+  .frets [aria-pressed="true"] {
     forced-color-adjust: none;
     border-color: Highlight;
     background: Highlight;

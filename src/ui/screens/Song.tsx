@@ -153,13 +153,14 @@ export function Song({
     more.current?.focus();
   };
 
-  const capo = song ? readMeta(song.text).meta.capo : null;
+  // Capo: 0 is none; one past the frets shown presses none, so the focus goes to the first.
+  const capo = (song && readMeta(song.text).meta.capo) || null;
   useEffect(() => {
-    if (choosingCapo) {
-      frets.current
-        ?.querySelector<HTMLElement>('[aria-pressed="true"]')
-        ?.focus();
-    }
+    if (!choosingCapo) return;
+    (
+      frets.current?.querySelector<HTMLElement>('[aria-pressed="true"]') ??
+      frets.current?.querySelector("button")
+    )?.focus();
   }, [choosingCapo]);
   const closeCapo = () => {
     setChoosingCapo(false);
@@ -376,17 +377,18 @@ export function Song({
         ) : (
           song && (
             <>
-              <button
-                ref={infoLine}
-                type="button"
-                className={styles.info}
-                aria-expanded={choosingCapo}
-                onClick={() =>
-                  choosingCapo ? closeCapo() : setChoosingCapo(true)
-                }
-              >
-                <span aria-live="polite">{info(song.text, steps)}</span>
-              </button>
+              <p className={styles.info} aria-live="polite">
+                <button
+                  ref={infoLine}
+                  type="button"
+                  aria-expanded={choosingCapo}
+                  onClick={() =>
+                    choosingCapo ? closeCapo() : setChoosingCapo(true)
+                  }
+                >
+                  {info(song.text, steps)}
+                </button>
+              </p>
               {choosingCapo && (
                 <div
                   ref={frets}
