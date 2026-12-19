@@ -450,6 +450,16 @@
   .list a:hover {
     border-color: var(--field-line);
   }
+
+  .tools a:hover {
+    background-image: linear-gradient(var(--hover), var(--hover));
+  }
+}
+
+/* The song open beside the list. */
+.list a[aria-current="page"] {
+  border-color: var(--accent);
+  box-shadow: inset 4px 0 0 var(--accent);
 }
 
 .title {
@@ -573,6 +583,11 @@
     background: Highlight;
     color: HighlightText;
     outline-color: CanvasText;
+  }
+
+  /* A border, so the focus ring stays its own. */
+  .list a[aria-current="page"] {
+    border: 3px solid Highlight;
   }
 }
 

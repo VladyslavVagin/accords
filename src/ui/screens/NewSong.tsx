@@ -16,6 +16,7 @@ import { useKeepUnsaved } from "../hooks/useKeepUnsaved";
 import { useLeaveGuard } from "../hooks/useLeaveGuard";
 import { letKeyGo } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
+import { useShortcuts } from "../hooks/useShortcuts";
 import styles from "./screen.module.css";
 
 type Field = keyof Draft;
@@ -56,6 +57,7 @@ export function NewSong({
   const toast = useToast();
   const inputs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({});
   const shown = useRef(false);
+  const screen = useRef<HTMLElement>(null);
   const changed = (Object.keys(form) as Field[]).some(
     (field) => form[field] !== start[field],
   );
@@ -106,9 +108,19 @@ export function NewSong({
     }
     setSaving(false);
   };
+  useShortcuts(
+    {
+      "mod+s": () => {
+        if (!saving) void save();
+      },
+      escape: onClose,
+    },
+    screen,
+  );
 
   return (
     <section
+      ref={screen}
       className={`${styles.screen} ${styles.song}`}
       aria-labelledby={`${id}-title`}
     >

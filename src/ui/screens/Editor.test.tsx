@@ -117,6 +117,26 @@ describe("the editor", () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
+  it("saves with Ctrl+S or Cmd+S, typed in the text, once while saving", async () => {
+    const { songs } = open();
+    await type("G\nНовий ранок\n");
+    fireEvent.keyDown(await field(), { key: "s", metaKey: true });
+    fireEvent.keyDown(await field(), { key: "s", ctrlKey: true });
+    await waitFor(() => expect(location.hash).toBe(routeHref(SONG)));
+    expect(songs.save).toHaveBeenCalledOnce();
+  });
+
+  it("closes with Esc, typed in the text, asking first when it changed", async () => {
+    open();
+    await type("G\n");
+    fireEvent.keyDown(await field(), { key: "Escape" });
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(location.hash).toBe(routeHref(EDIT));
+    vi.mocked(confirm).mockReturnValue(true);
+    fireEvent.keyDown(await field(), { key: "Escape" });
+    await waitFor(() => expect(location.hash).toBe(routeHref(SONG)));
+  });
+
   it("goes back without saving when nothing changed", async () => {
     const { songs } = open();
     await field();

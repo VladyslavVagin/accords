@@ -473,6 +473,84 @@ describe("Song", () => {
     expect(readPrefs().textSize).toBe(8);
   });
 
+  it("takes the keys of a keyboard: [ ] for the key, - = for the size, Space, E and Esc", async () => {
+    pageScrolls();
+    history.replaceState(null, "", "/");
+    const onClose = vi.fn();
+    render(
+      <Song songs={repository(TEXT)} path={PATH} syncs={0} onClose={onClose} />,
+    );
+    await screen.findByText(/Key Am/);
+    const press = (key: string) => fireEvent.keyDown(document.body, { key });
+    press("]");
+    press("]");
+    press("[");
+    expect(songPrefs(readPrefs(), PATH).key).toBe("Bbm");
+    press("=");
+    press("+");
+    press("-");
+    expect(readPrefs().textSize).toBe(20);
+    press(" ");
+    expect(button("Auto-scroll").getAttribute("aria-pressed")).toBe("true");
+    press(" ");
+    expect(button("Auto-scroll").getAttribute("aria-pressed")).toBe("false");
+    press("Escape");
+    expect(onClose).toHaveBeenCalledOnce();
+    press("e");
+    expect(location.hash).toBe(routeHref({ screen: "edit", path: PATH }));
+  });
+
+  it("closes with Esc its menu, frets or tags first, then itself", async () => {
+    const onClose = vi.fn();
+    render(
+      <Song songs={repository(TEXT)} path={PATH} syncs={0} onClose={onClose} />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "More" }));
+    fireEvent.keyDown(button("Fit to width"), { key: "Escape" });
+    expect(screen.queryByRole("button", { name: "Fit to width" })).toBeNull();
+    fireEvent.click(button(/Capo 2/));
+    fireEvent.keyDown(button("5"), { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Capo" })).toBeNull();
+    fireEvent.click(button(/Capo 2/));
+    fireEvent.keyDown(button(/Capo 2/), { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Capo" })).toBeNull();
+    choose("Edit tags");
+    fireEvent.keyDown(button("Cancel"), { key: "Escape" });
+    expect(screen.queryByRole("textbox", { name: "Tags" })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("makes the sheet's text bigger and smaller with Ctrl + wheel, a step a notch", async () => {
+    render(<Song songs={repository(TEXT)} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    const song = screen.getByText("Ранок тихо");
+    // The test DOM leaves ctrlKey out of a wheel event.
+    const wheel = (deltaY: number, ctrlKey = true) => {
+      const event = new WheelEvent("wheel", {
+        deltaY,
+        bubbles: true,
+        cancelable: true,
+      });
+      Object.defineProperty(event, "ctrlKey", { value: ctrlKey });
+      let passed = true;
+      act(() => {
+        passed = song.dispatchEvent(event);
+      });
+      return passed;
+    };
+    expect(wheel(-100, false)).toBe(true);
+    expect(readPrefs().textSize).toBe(18);
+    expect(wheel(-100)).toBe(false);
+    expect(readPrefs().textSize).toBe(20);
+    // A trackpad pinch comes as many small moves.
+    wheel(20);
+    expect(readPrefs().textSize).toBe(20);
+    wheel(20);
+    expect(readPrefs().textSize).toBe(18);
+  });
+
   it("keeps the screen on while the song is open", async () => {
     const release = vi.fn(async () => {});
     const request = vi.fn(async () => ({ release }));

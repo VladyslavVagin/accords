@@ -6,11 +6,13 @@ import { forgetAll, type SyncResult } from "@/client/sync-engine";
 import { useToast } from "../components/Toasts";
 import { updatePrefs, usePrefs } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
+import { useShortcuts } from "../hooks/useShortcuts";
 import styles from "./screen.module.css";
 
 type Props = {
   songs: Repository;
   onBack?: () => void;
+  onClose?: () => void;
   // None while the songs cannot sync (the store was closed).
   onDownload?: () => Promise<SyncResult | undefined>;
 };
@@ -32,13 +34,14 @@ const DOWNLOAD: Record<SyncResult | "running", string> = {
 const changes = (count: number) =>
   count === 1 ? "1 change" : `${count} changes`;
 
-export function Settings({ songs, onBack, onDownload }: Props) {
+export function Settings({ songs, onBack, onClose, onDownload }: Props) {
   const { theme, textSize } = usePrefs();
   const heading = useScreen();
   const id = useId();
   const toast = useToast();
   const [download, setDownload] = useState<SyncResult | "running">();
   const [leaving, setLeaving] = useState(false);
+  useShortcuts({ escape: onClose });
 
   const sizeBy = (step: number) =>
     updatePrefs((prefs) => ({
