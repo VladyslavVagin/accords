@@ -18,6 +18,7 @@ describe("logging in", () => {
     await expect(login("wrong password")).rejects.toMatchObject({
       status: 401,
       message: "Wrong password.",
+      code: "wrong_password",
     });
   });
 });

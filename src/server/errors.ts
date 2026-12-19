@@ -21,13 +21,20 @@ export async function answer(route: string, handle: () => Promise<Response>) {
     return await handle();
   } catch (error) {
     if (!(error instanceof GitHubError)) throw error;
-    const line = { code: "github_unavailable", status: 502, route };
-    console.error(JSON.stringify({ ...line, github: error.status }));
-    return apiError(
-      502,
-      "github_unavailable",
-      "GitHub did not answer as expected. Try again later.",
+    // The services handle a missing song themselves; a 401, 403 or 404 left over means the token,
+    // repository or branch is wrong.
+    const refused = [401, 403, 404].includes(error.status);
+    const [status, code, message] = refused
+      ? [500, "github_refused", "GitHub refuses the app's token or repository."]
+      : [
+          502,
+          "github_unavailable",
+          "GitHub did not answer as expected. Try again later.",
+        ];
+    console.error(
+      JSON.stringify({ code, status, route, github: error.status }),
     );
+    return apiError(status, code, message);
   }
 }
 

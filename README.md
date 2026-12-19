@@ -43,7 +43,8 @@ Log in with the password `dev-password`. No real token is needed: `make dev` run
 
 The server reads these variables at each request. When one is missing or malformed (a short password or secret, a
 repository not written `owner/name`), the request fails and the Vercel logs say `Accords settings are missing or wrong`
-with its name. An expired or refused token shows as `github_unavailable` instead (see below).
+with its name. A token GitHub refuses (expired, or without the songs repository) shows as `github_refused` instead (see
+below).
 
 `.env.example` lists them. For a local run against the real songs, copy it to `.env.local` (ignored by git), set
 `GITHUB_BRANCH=preview` and run `npm run dev`. `make dev` ignores `.env.local` and always uses the fake GitHub.
@@ -59,16 +60,17 @@ with its name. An expired or refused token shows as `github_unavailable` instead
 | `SESSION_SECRET` | 32+ random characters         | Signs the login cookie                                             |
 
 On Vercel, add them under **Project → Settings → Environment Variables**, the token and secrets as **Sensitive**.
-Preview deployments (one for every push to a branch other than `main`) use `GITHUB_BRANCH=preview`, a branch of `accords-songs` that can be
-reset from `main` at any time, so trying a pull request never changes the real songs.
+Preview deployments (one for every push to a branch other than `main`) use `GITHUB_BRANCH=preview`, a branch of
+`accords-songs` that can be reset from `main` at any time, so trying a pull request never changes the real songs.
 
 ## Setup
 
 Done once, on github.com and vercel.com; the full list is in [docs/PLAN.md § 9](docs/PLAN.md#9-one-time-setup-15-minutes-done-by-me-on-githubcom-and-vercelcom).
 
 1. Create the private `accords-songs` repository with the songs, and a `preview` branch.
-2. Create the fine-grained GitHub token: only `accords-songs`, **Contents: Read and write**, the longest expiration
-   offered.
+2. Create the fine-grained GitHub token: **Repository access → Only select repositories** → `accords-songs` (the form
+   starts on _Public repositories_, and a token left on it gets 404 for the private songs), **Permissions → Contents:
+   Read and write**, the longest expiration offered.
 3. Import this repository as a Vercel project (Hobby plan). Its first deployment has no variables yet, so it fails at
    every request.
 4. Add the variables above under **Settings → Environment Variables**: `GITHUB_BRANCH=main` for Production, `preview`
@@ -78,9 +80,16 @@ Done once, on github.com and vercel.com; the full list is in [docs/PLAN.md § 9]
 
 ## Renewing the GitHub token
 
-Fine-grained tokens expire. When the token has expired the app says **GitHub is not answering**; press **Refresh**, then
-look at the Vercel logs (**Project → Logs**; Hobby keeps them about an hour): `github_unavailable` with `"github":401`.
-The songs on each device stay, and changes wait.
+Fine-grained tokens expire. When the token has expired, or cannot reach the songs, the app says **Check the app's GitHub
+settings**. Press **Refresh**, then look at the Vercel logs (**Project → Logs**; Hobby keeps them about an hour):
+`github_refused` with
+
+- `"github":401`: the token expired, or is wrong;
+- `"github":404`: no access to the repository, or `GITHUB_REPO` or `GITHUB_BRANCH` names one that does not exist;
+- `"github":403`: no permission on its contents (or read only, on a save).
+
+The songs on each device stay, and changes wait. Editing the existing token's access on GitHub keeps its value, so
+Vercel needs no change; only a regenerated token needs the steps below.
 
 1. GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens** → the token →
    **Regenerate token**, with the longest expiration offered (same repository and permission). The old token stops

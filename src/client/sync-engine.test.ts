@@ -173,6 +173,24 @@ describe("changes on the phone", () => {
     expect(await phone()).toMatchObject({ "Ранок.txt": "synced: mine" });
   });
 
+  it("tells GitHub refusing the app's settings from GitHub being down", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    server.use(
+      http.all("https://api.github.com/*", () =>
+        HttpResponse.json({ message: "Bad credentials" }, { status: 401 }),
+      ),
+    );
+    expect(await run()).toBe("settings");
+    // A bare 500: a bug, or Vercel itself.
+    server.use(
+      http.get(
+        `${APP}/api/songs`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    expect(await run()).toBe("unavailable");
+  });
+
   it("gives up on a request after 30 seconds", async () => {
     const timeout = vi
       .spyOn(AbortSignal, "timeout")

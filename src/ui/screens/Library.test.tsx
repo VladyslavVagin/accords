@@ -139,6 +139,7 @@ describe("Library", () => {
       "Offline · 1 song not uploaded · 2 conflicts",
     ],
     ["unavailable", [], "GitHub is not answering"],
+    ["settings", [], "Check the app's GitHub settings"],
     ["login", [], "Log in to sync"],
     ["stopped", [], "Reload to sync"],
     [undefined, [], ""],

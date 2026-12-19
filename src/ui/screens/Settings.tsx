@@ -28,6 +28,7 @@ const DOWNLOAD: Record<SyncResult | "running", string> = {
   synced: "Every song was downloaded again.",
   offline: "Offline: nothing was downloaded.",
   unavailable: "GitHub is not answering: nothing was downloaded.",
+  settings: "Check the app's GitHub settings: nothing was downloaded.",
   login: "Log in first: nothing was downloaded.",
 };
 

@@ -250,7 +250,8 @@ During step 3:
 1. **Songs repo**: github.com → New repository → `accords-songs` → **Private** → Create (empty);
    the cleaned song folder is pushed there, plus a `preview` branch (a copy for testing pull requests).
 2. **GitHub token**: Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate:
-   only `accords-songs`, **Contents: Read and write**, longest expiration offered.
+   **Repository access → Only select repositories** → `accords-songs` (the form starts on _Public repositories_, and a
+   token left on it gets 404 for the private songs), **Contents: Read and write**, longest expiration offered.
 3. **Vercel variables** from [ARCHITECTURE.md § 10](ARCHITECTURE.md#10-configuration):
    Production with `GITHUB_BRANCH=main`, Preview with `GITHUB_BRANCH=preview`.
 
