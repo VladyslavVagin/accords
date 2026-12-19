@@ -453,7 +453,8 @@ which does not fit the offline cache. The risk is low because song text is alway
 
 ## 10. Configuration
 
-Environment variables, validated by `server/config.ts` at start (the app refuses to start with a clear message if one is missing):
+Environment variables, validated by `server/config.ts` at each request (when one is missing or wrong, the request fails
+and the log names it):
 
 | Name             | Example                       | What                                                               |
 | ---------------- | ----------------------------- | ------------------------------------------------------------------ |

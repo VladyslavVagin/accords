@@ -26,23 +26,25 @@ Log in with the password `dev-password`. No real token is needed: `make dev` run
 
 ## Commands
 
-| Command          | What it does                                                 |
-| ---------------- | ------------------------------------------------------------ |
-| `make dev`       | Run the app locally against the fake GitHub                  |
-| `make lint`      | EditorConfig, Prettier, ESLint, markdownlint, Ruff           |
-| `make typecheck` | TypeScript and mypy                                          |
-| `make arch`      | Architecture import rules (dependency-cruiser)               |
-| `make test`      | Vitest, speed checks and pytest, with coverage               |
-| `make build`     | Production build                                             |
-| `make e2e`       | End-to-end tests on iPhone (WebKit) and desktop (Chromium)   |
-| `make check`     | lint, typecheck, arch, test and build: run before every push |
-| `make ci`        | check and e2e: everything CI runs                            |
-| `make fix`       | Fix formatting and lint problems                             |
+| Command          | What it does                                                                  |
+| ---------------- | ----------------------------------------------------------------------------- |
+| `make dev`       | Run the app locally against the fake GitHub                                   |
+| `make lint`      | EditorConfig, Prettier, ESLint, markdownlint, Ruff                            |
+| `make typecheck` | TypeScript and mypy                                                           |
+| `make arch`      | Architecture import rules (dependency-cruiser)                                |
+| `make test`      | Vitest, speed checks and pytest, with coverage                                |
+| `make build`     | Production build                                                              |
+| `make e2e`       | End-to-end tests on iPhone (WebKit) and desktop (Chromium)                    |
+| `make check`     | lint, typecheck, arch, test and build: run before every push                  |
+| `make ci`        | check and e2e, as CI runs them (CI also runs actionlint, gitleaks, npm audit) |
+| `make fix`       | Fix formatting and lint problems                                              |
 
 ## Configuration
 
-The server reads these variables and refuses to start with a clear message if one is missing.
-`.env.example` lists them; for a local run against the real songs, copy it to `.env.local` (ignored by git).
+The server reads these variables at each request. When one is missing or wrong, the request fails and the Vercel logs
+say `Accords settings are missing or wrong` with its name. `.env.example` lists them; for a local run against the
+real songs, copy it to `.env.local` (ignored by git), set `GITHUB_BRANCH=preview` and run `npm run dev` (`make dev`
+sets the fake GitHub's values instead).
 
 | Name             | Example                       | What                                                               |
 | ---------------- | ----------------------------- | ------------------------------------------------------------------ |
@@ -62,30 +64,34 @@ reset from `main` at any time, so trying a pull request never changes the real s
 
 Done once, on github.com and vercel.com; the full list is in [docs/PLAN.md § 9](docs/PLAN.md#9-one-time-setup-15-minutes-done-by-me-on-githubcom-and-vercelcom).
 
-1. Import this repository as a Vercel project (Hobby plan) and add the variables above.
-2. Create the private `accords-songs` repository with the songs, and a `preview` branch.
-3. Create the fine-grained GitHub token: only `accords-songs`, **Contents: Read and write**.
+1. Create the private `accords-songs` repository with the songs, and a `preview` branch.
+2. Create the fine-grained GitHub token: only `accords-songs`, **Contents: Read and write**.
+3. Import this repository as a Vercel project (Hobby plan) and add the variables above: `GITHUB_BRANCH=main` for
+   Production, `preview` for Preview.
 4. **iPhone**: open the app's address in Safari → Share → **Add to Home Screen**, open it from there and log in.
 5. **Desktop**: open the same address and log in. Chrome and Edge can install it as an app window (optional).
 
 ## Renewing the GitHub token
 
-Fine-grained tokens expire. When the token has expired the app says **GitHub is not answering**, and the Vercel logs
-(**Project → Logs**) show `github_unavailable` with `"github":401`. The songs on each device stay, and changes wait.
+Fine-grained tokens expire. When the token has expired the app says **GitHub is not answering**; press **Refresh**, then
+look at the Vercel logs (**Project → Logs**; Hobby keeps them about an hour): `github_unavailable` with `"github":401`.
+The songs on each device stay, and changes wait.
 
 1. GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens** → the token →
    **Regenerate token**, with the longest expiration offered (same repository and permission).
 2. Vercel → **Project → Settings → Environment Variables** → `GITHUB_TOKEN` → **Edit**, paste the new token for
    Production and Preview, save.
 3. Vercel → **Deployments** → the latest production deployment → **Redeploy**, so it reads the new token.
-4. Open the app and press **Refresh** in the library, or wait for its next sync: the waiting changes are sent.
+4. Open the app, or bring it back to the screen, or press **Refresh** in the library: the waiting changes are sent.
 
 ## Rollback
 
-- **The app**: Vercel → **Deployments** → an earlier production deployment → **Promote to production**. It takes a
-  moment; an open app offers **Reload** once it sees the version.
+- **The app**: Vercel → **Deployments** → the production deployment before the current one → **Instant Rollback** (on
+  Hobby, only that one). Production then stays on it: deployments from `main` no longer take its address until one is
+  promoted (**⋯ → Promote**) once the fault is fixed. The installed app offers **Reload** when it is next opened or
+  comes back to the screen.
 - **A song**: every change is a commit in `accords-songs`, so an old version can be brought back from its history on
-  GitHub (or with `git revert`); the devices take it at their next sync.
+  GitHub (or with `git revert`); each device takes it at its next sync (when the app opens, or on **Refresh**).
 - **Log out every device**: change `SESSION_SECRET` (or `APP_PASSWORD`) on Vercel and redeploy.
 
 ## Song files
