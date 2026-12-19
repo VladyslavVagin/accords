@@ -294,7 +294,7 @@ describe("the text typed while the app is hidden", () => {
     );
   });
 
-  it("is left for the song it was typed in", async () => {
+  it("opened without it, leaves it alone", async () => {
     const other = { ...stored(TEXT), path: "Інший гурт - Вечір.txt" };
     keepUnsaved({ screen: "edit", seen: other, text: TYPED });
     open();

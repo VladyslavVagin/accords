@@ -46,7 +46,7 @@ export function NewSong({
   onChanged,
   onSaved,
 }: Props) {
-  const start = kept?.draft ?? draft;
+  const [start] = useState(kept?.draft ?? draft);
   const [form, setForm] = useState(kept?.form ?? draft);
   const [problem, setProblem] = useState<Problem>();
   const [saving, setSaving] = useState(false);

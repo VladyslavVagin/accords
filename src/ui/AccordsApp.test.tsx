@@ -374,15 +374,16 @@ describe("moving between screens", () => {
     );
   });
 
-  it("opened at another address, forgets what was kept", async () => {
-    keepUnsaved({ screen: "edit", seen: song, text: "G\nМій ранок\n" });
+  it("opened at another address, leaves what was kept for the next start", async () => {
+    const kept = { screen: "edit", seen: song, text: "Мій ранок" } as const;
+    keepUnsaved(kept);
     history.replaceState(null, "", routeHref({ screen: "song", path: PATH }));
     render(<AccordsApp />);
     await screen.findByRole("button", { name: "Edit" });
     expect(location.hash).toBe(routeHref({ screen: "song", path: PATH }));
-    expect(readUnsaved()).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(await field("Song text")).toHaveProperty("value", song.text);
+    expect(readUnsaved()).toEqual(kept);
   });
 
   it("goes back to the song from an editor opened by its address", async () => {

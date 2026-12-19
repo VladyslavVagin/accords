@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { LocalSong } from "@/client/db";
 import type { Repository } from "@/client/repository";
 import { opened } from "@/client/prefs";
-import { keepUnsaved, readUnsaved } from "@/client/unsaved";
+import { readUnsaved } from "@/client/unsaved";
 import { type Draft, NEW_SONG } from "@/domain/new-song";
 import { parseSongPath } from "@/domain/song-name";
 import styles from "./AccordsApp.module.css";
@@ -62,12 +62,12 @@ function App() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  // The app opens again where the text was typed; opened at another address, it was left.
+  // The app opens again where the text was typed. Opened at another address, it leaves the text
+  // for the next start: a tab hidden meanwhile may still need it.
   useEffect(() => {
-    if (!keptAt) return;
-    if (["", "#/"].includes(location.hash)) {
+    if (keptAt && ["", "#/"].includes(location.hash)) {
       go(parseRoute(keptAt), { replace: true });
-    } else if (location.hash !== keptAt) keepUnsaved(null);
+    }
   }, [keptAt]);
 
   // The open song names the page, whatever shows beside it, and goes first in the recent list.
