@@ -39,3 +39,29 @@ test("logs in, keeps the open song on refresh and goes back", async ({
   await expect(page.getByRole("link", { name: /Amazing Grace/ })).toBeVisible();
   await expectAccessible(page);
 });
+
+test("sends the security headers, and works under them", async ({ page }) => {
+  const refused: string[] = [];
+  page.on("console", (message) => {
+    if (/Content.Security.Policy/.test(message.text())) {
+      refused.push(message.text());
+    }
+  });
+  const answer = await page.goto("/");
+  expect(answer!.headers()).toMatchObject({
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "same-origin",
+  });
+  expect(answer!.headers()["content-security-policy"]).toContain(
+    "frame-ancestors 'none'",
+  );
+  const api = await page.request.get("/api/songs");
+  expect(api.headers()["content-security-policy"]).toContain(
+    "default-src 'self'",
+  );
+
+  await logIn(page);
+  await page.getByRole("link", { name: /Ранок/ }).click();
+  await expect(page.getByText("Ранок тихо стука у вікно,")).toBeVisible();
+  expect(refused).toEqual([]);
+});
