@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectAccessible, logIn } from "./app";
 
-test("finds songs while typing: title, artist, lyrics, a small typo", async ({
+test("finds songs while typing: title, artist, lyrics, a small typo; × clears", async ({
   page,
 }) => {
   await logIn(page);
@@ -29,9 +29,13 @@ test("finds songs while typing: title, artist, lyrics, a small typo", async ({
   await expect(found.locator("mark")).toHaveText("пам'ятати");
   await expectAccessible(page);
 
-  await box.fill("");
+  const clear = page.getByRole("button", { name: "Clear search" });
+  await clear.click();
+  await expect(box).toHaveValue("");
+  await expect(box).toBeFocused();
   await expect(page.getByText("3 songs")).toBeVisible();
   await expect(found).toHaveCount(3);
+  await expect(clear).toBeHidden();
 });
 
 test("keeps the search after Back from a song found", async ({

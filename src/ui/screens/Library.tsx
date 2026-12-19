@@ -326,6 +326,19 @@ export function Library({
           value={query}
           onChange={(event) => onQuery(event.target.value)}
         />
+        {query && (
+          <button
+            type="button"
+            className={styles.clearSearch}
+            aria-label="Clear search"
+            onClick={() => {
+              onQuery("");
+              box.current?.focus();
+            }}
+          >
+            ×
+          </button>
+        )}
       </form>
       <div className={styles.chips} role="group" aria-label="Filters">
         {CHIPS.map(([name, label], i) => (

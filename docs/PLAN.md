@@ -181,7 +181,7 @@ so no song is ever replaced by a new one.
 ## 7. Screens
 
 1. **Login**: one password field.
-2. **Library**: search box, filter chips, sort, counter, song list, sync status, **+** (New song / Import).
+2. **Library**: search box (× clears it), filter chips, sort, counter, song list, sync status, **+** (New song / Import).
 3. **Song**: title, artist, info line (key, capo or "No capo", tags; a tap opens the frets No capo, 1 … 9, and one tap
    saves the capo into the song), `✎ Edit`, ★. Bottom toolbar: `Key − / +` · `A− / A+` · `▶ auto-scroll`.
    `Key − / +` moves the chords at once; a second after the last press they are saved into the song, so every device

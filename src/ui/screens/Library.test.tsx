@@ -244,6 +244,20 @@ describe("Library", () => {
       expect(screen.getByText("3 songs")).toBeDefined();
     });
 
+    it("clears the search with ×, which shows only while there is one", () => {
+      render(<Searchable songs={list} status="synced" />);
+      const clear = () =>
+        screen.queryByRole("button", { name: "Clear search" });
+      expect(clear()).toBeNull();
+      type("ран");
+      expect(screen.getByText("1 of 3 songs")).toBeDefined();
+      fireEvent.click(clear()!);
+      expect(screen.getByRole("searchbox")).toHaveProperty("value", "");
+      expect(screen.getByText("3 songs")).toBeDefined();
+      expect(document.activeElement).toBe(screen.getByRole("searchbox"));
+      expect(clear()).toBeNull();
+    });
+
     // On a touch screen the keyboard goes, so the results show in full; with a mouse and a
     // keyboard the box keeps the focus.
     it.each([
