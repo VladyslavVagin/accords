@@ -409,9 +409,11 @@ showing an empty library.
 | Secrets committed by mistake       | `.gitignore`, gitleaks in CI, GitHub secret scanning (public repo)                                                                                                                                                                          |
 | Vulnerable packages                | Dependabot updates, `npm audit` and CodeQL in CI                                                                                                                                                                                            |
 
-Security headers (`next.config.ts`): Content-Security-Policy `default-src 'self'` with `script-src 'self' 'unsafe-inline'`
-and `style-src 'self' 'unsafe-inline'` (plus `'unsafe-eval'` for scripts in development only),
-`X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `frame-ancestors 'none'`, `Permissions-Policy` (no camera, mic, location).
+Security headers (`next.config.ts`, on every page and API answer): Content-Security-Policy `default-src 'self'` with
+`script-src 'self' 'unsafe-inline'` and `style-src 'self' 'unsafe-inline'` (plus `'unsafe-eval'` for scripts in development
+only), images also from `blob:` and `data:`, `object-src 'none'`, `base-uri` and `form-action 'self'`, `frame-ancestors 'none'`;
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `Permissions-Policy` (no camera, mic, location; the
+screen wake lock stays allowed). HTTPS is Vercel's: it serves nothing over plain HTTP.
 Why `'unsafe-inline'`: Next.js puts small inline scripts and styles into the page; nonces would need a fresh page per request,
 which does not fit the offline cache. The risk is low because song text is always rendered by React as text, never as HTML.
 
