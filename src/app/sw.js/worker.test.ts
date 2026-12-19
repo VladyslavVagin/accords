@@ -11,9 +11,6 @@ function fakeCaches(start: Record<string, string[]> = {}) {
       new Map(urls.map((url) => [url, `kept ${url}`])),
     ]),
   );
-  const url = (request: RequestInfo | URL) =>
-    new URL(request instanceof Request ? request.url : request, ORIGIN)
-      .pathname;
   return {
     all,
     open: async (name: string) => {
@@ -29,9 +26,15 @@ function fakeCaches(start: Record<string, string[]> = {}) {
     delete: async (name: string) => all.delete(name),
     match: async (
       request: RequestInfo | URL,
-      { cacheName }: { cacheName?: string } = {},
+      { cacheName, ignoreSearch }: MultiCacheQueryOptions = {},
     ) => {
-      const kept = all.get(cacheName!)?.get(url(request));
+      const { pathname, search } = new URL(
+        request instanceof Request ? request.url : request,
+        ORIGIN,
+      );
+      const kept = all
+        .get(cacheName!)
+        ?.get(ignoreSearch ? pathname : pathname + search);
       return kept === undefined ? undefined : new Response(kept);
     },
   };
@@ -95,6 +98,16 @@ describe("the service worker", () => {
     );
     expect(await fetching("/favicon.ico")).toBe(
       `network ${ORIGIN}/favicon.ico`,
+    );
+    expect(await fetching("/?login")).toBe(`network ${ORIGIN}/?login`);
+  });
+
+  // With a deployment ID (Skew Protection) the page asks for each file with ?dpl=<id> after it.
+  it("finds the build's files whatever is asked after them", async () => {
+    const { send, fetching } = start();
+    await send("install");
+    expect(await fetching("/_next/static/chunks/app.js?dpl=abc")).toBe(
+      "kept /_next/static/chunks/app.js",
     );
   });
 

@@ -50,10 +50,13 @@ export async function watchForNewVersion(
 ) {
   if (!workers) return;
   const registration = await workers.register("/sw.js");
-  // The first worker installed has no old one to wait for.
+  // The first worker installed has no old one to wait for. One offer is enough: a version newer
+  // still replaces the one waiting, and Reload goes to whichever waits then.
+  let offered = false;
   const offer = () => {
-    const next = registration.waiting;
-    if (next && workers.controller) onNew(() => next.postMessage("reload"));
+    if (offered || !registration.waiting || !workers.controller) return;
+    offered = true;
+    onNew(() => registration.waiting?.postMessage("reload"));
   };
   offer();
   registration.addEventListener("updatefound", () =>

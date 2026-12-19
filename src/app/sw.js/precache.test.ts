@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { precached, serviceWorker } from "./precache";
 
 async function project(files: string[]) {
@@ -12,6 +12,10 @@ async function project(files: string[]) {
   }
   return root;
 }
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("the service worker's files", () => {
   it("are the build's and public ones, by the address the page asks for", async () => {
@@ -33,6 +37,9 @@ describe("the service worker's files", () => {
     const text = serviceWorker(["/a.js"]);
     expect(serviceWorker(["/a.js"])).toBe(text);
     expect(serviceWorker(["/b.js"])).not.toBe(text);
+    // With a deployment ID the build's folder keeps its name, though the page may have changed.
+    vi.stubEnv("NEXT_DEPLOYMENT_ID", "dpl_2");
+    expect(serviceWorker(["/a.js"])).not.toBe(text);
     const events: string[] = [];
     new Function("self", text)({
       addEventListener: (type: string) => events.push(type),

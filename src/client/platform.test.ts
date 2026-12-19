@@ -139,6 +139,22 @@ describe("a new version of the app", () => {
     expect(onNew).toHaveBeenCalledOnce();
   });
 
+  it("is offered once, and Reload reaches the newest version waiting", async () => {
+    const { registration, onNew, watch } = serviceWorkers();
+    const older = newWorker();
+    registration.waiting = older;
+    await watch();
+    const newer = newWorker();
+    registration.installing = newer;
+    registration.dispatchEvent(new Event("updatefound"));
+    registration.waiting = newer;
+    newer.dispatchEvent(new Event("statechange"));
+    expect(onNew).toHaveBeenCalledOnce();
+    onNew.mock.calls[0]![0]();
+    expect(older.postMessage).not.toHaveBeenCalled();
+    expect(newer.postMessage).toHaveBeenCalledWith("reload");
+  });
+
   it("is not offered when the first worker installs: there is no old one", async () => {
     const { registration, onNew, watch } = serviceWorkers({
       controlled: false,
