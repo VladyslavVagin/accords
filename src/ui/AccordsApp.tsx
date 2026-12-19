@@ -38,7 +38,7 @@ function App() {
   const [query, setQuery] = useState("");
   // The New song form, empty or from a song; a new id starts it again.
   const [draft, setDraft] = useState({ form: NEW_SONG, id: 0 });
-  // Read once, for the screen it was kept for: one opened later, or in another tab, starts as asked.
+  // Read once, for the screen it was kept for: one opened later, or in a tab already open, starts as asked.
   const [kept, setKept] = useState(readUnsaved);
   const keptAt =
     kept &&
