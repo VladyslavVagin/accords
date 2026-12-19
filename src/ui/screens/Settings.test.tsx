@@ -31,6 +31,7 @@ const states = (...states: LocalSong["state"][]) =>
 function open({
   stored = states("synced"),
   onDownload = vi.fn(async (): Promise<SyncResult> => "synced"),
+  onClose = vi.fn(),
 } = {}) {
   const songs = {
     all: vi.fn(async () => stored),
@@ -41,10 +42,11 @@ function open({
       <Settings
         songs={songs as unknown as Repository}
         onDownload={onDownload}
+        onClose={onClose}
       />
     </Toasts>,
   );
-  return { songs, onDownload };
+  return { songs, onDownload, onClose };
 }
 
 const button = (name: string) => screen.getByRole("button", { name });
@@ -82,6 +84,14 @@ describe("Settings", () => {
       "checked",
       true,
     );
+  });
+
+  it("closes with Esc", () => {
+    const { onClose } = open();
+    fireEvent.keyDown(screen.getByRole("radio", { name: "Dark" }), {
+      key: "Escape",
+    });
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("sets the text size songs open with, within its limits", () => {

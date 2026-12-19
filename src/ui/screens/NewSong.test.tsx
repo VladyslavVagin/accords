@@ -214,6 +214,15 @@ describe("a new song", () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
+  it("leaves with Esc and saves with Ctrl+S, typed in a field", async () => {
+    const { onSaved } = open();
+    fill("Title", "Ранок");
+    fireEvent.keyDown(field("Title"), { key: "Escape" });
+    expect(confirm).toHaveBeenCalledOnce();
+    fireEvent.keyDown(field("Title"), { key: "s", ctrlKey: true });
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith("Ранок.txt"));
+  });
+
   it("asks before leaving what was filled in", () => {
     open();
     fill("Title", "Ранок");

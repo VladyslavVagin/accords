@@ -246,6 +246,35 @@ describe("Library", () => {
       expect(screen.getByText("3 songs")).toBeDefined();
     });
 
+    it("goes to the search with / or Ctrl+K, and with ↑ ↓ down the songs and back", () => {
+      render(<Searchable songs={songs} status="synced" />);
+      const box = screen.getByRole("searchbox", { name: "Search songs" });
+      fireEvent.keyDown(document.body, { key: "/" });
+      expect(document.activeElement).toBe(box);
+      songLinks()[0]!.focus();
+      fireEvent.keyDown(document.activeElement!, { key: "k", ctrlKey: true });
+      expect(document.activeElement).toBe(box);
+      const press = (key: string) =>
+        fireEvent.keyDown(document.activeElement!, { key });
+      press("ArrowDown");
+      expect(document.activeElement).toBe(songLinks()[0]);
+      press("ArrowDown");
+      press("ArrowDown");
+      press("ArrowDown");
+      expect(document.activeElement).toBe(songLinks()[2]);
+      press("ArrowUp");
+      press("ArrowUp");
+      press("ArrowUp");
+      expect(document.activeElement).toBe(box);
+    });
+
+    it("marks the song open beside it", () => {
+      render(<Searchable songs={songs} status="synced" current={GRACE} />);
+      expect(
+        songLinks().map((link) => link.getAttribute("aria-current")),
+      ).toEqual([null, "page", null]);
+    });
+
     it("clears the search with ×, which shows only while there is one", () => {
       render(<Searchable songs={list} status="synced" />);
       const clear = () =>

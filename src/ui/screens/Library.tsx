@@ -1,4 +1,11 @@
-import { memo, type ReactNode, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  memo,
+  type ReactNode,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { LocalSong } from "@/client/db";
 import type { Hit } from "@/client/search-index";
 import type { SyncResult } from "@/client/sync-engine";
@@ -23,6 +30,7 @@ import { useToast } from "../components/Toasts";
 import { updatePrefs, usePrefs } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
 import { useSearch } from "../hooks/useSearch";
+import { useShortcuts } from "../hooks/useShortcuts";
 import styles from "./screen.module.css";
 
 // stopped: the store was closed, so only a reload syncs again.
@@ -36,6 +44,8 @@ type Props = {
   onQuery: (query: string) => void;
   // Opens the New song form, empty or filled in from a file.
   onNew?: (draft: Draft) => void;
+  // The song open beside the list, marked in it.
+  current?: string;
 };
 
 const SORTS: Record<Sort, string> = {
@@ -73,15 +83,19 @@ function Marked({ text, terms }: { text: string; terms: string[] }) {
 
 type ItemProps = {
   song: LocalSong;
+  current?: string;
   showArtist: boolean;
   terms?: string[];
   line?: string | null;
 };
 
-function Item({ song, showArtist, terms = [], line }: ItemProps) {
+function Item({ song, current, showArtist, terms = [], line }: ItemProps) {
   const { title, artist } = parseSongPath(song.path);
   return (
-    <Link to={{ screen: "song", path: song.path }}>
+    <Link
+      to={{ screen: "song", path: song.path }}
+      current={song.path === current}
+    >
       <span className={styles.title}>
         <Marked text={title} terms={terms} />
       </span>
@@ -102,21 +116,43 @@ function Item({ song, showArtist, terms = [], line }: ItemProps) {
 
 // The lists are memoized, so a letter typed shows in the box at once, and the list renders only
 // with the songs found for it.
-const Hits = memo(function Hits({ hits }: { hits: Hit[] }) {
+const Hits = memo(function Hits({
+  hits,
+  current,
+}: {
+  hits: Hit[];
+  current?: string;
+}) {
   return (
     <ul className={styles.list}>
       {hits.map(({ song, terms, line }) => (
         <li key={song.path}>
-          <Item song={song} showArtist terms={terms} line={line} />
+          <Item
+            song={song}
+            current={current}
+            showArtist
+            terms={terms}
+            line={line}
+          />
         </li>
       ))}
     </ul>
   );
 });
 
-type GroupsProps = { songs: LocalSong[]; sort: Sort; recent: string[] };
+type GroupsProps = {
+  songs: LocalSong[];
+  sort: Sort;
+  recent: string[];
+  current?: string;
+};
 
-const Groups = memo(function Groups({ songs, sort, recent }: GroupsProps) {
+const Groups = memo(function Groups({
+  songs,
+  sort,
+  recent,
+  current,
+}: GroupsProps) {
   return arrange(songs, sort, recent).map(({ label, songs }) => (
     <section key={label}>
       {(label || sort === "artist") && (
@@ -125,7 +161,11 @@ const Groups = memo(function Groups({ songs, sort, recent }: GroupsProps) {
       <ul className={styles.list}>
         {songs.map((song) => (
           <li key={song.path}>
-            <Item song={song} showArtist={sort !== "artist"} />
+            <Item
+              song={song}
+              current={current}
+              showArtist={sort !== "artist"}
+            />
           </li>
         ))}
       </ul>
@@ -190,6 +230,7 @@ export function Library({
   query,
   onQuery,
   onNew,
+  current,
 }: Props) {
   const heading = useScreen();
   const box = useRef<HTMLInputElement>(null);
@@ -197,6 +238,25 @@ export function Library({
   const add = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const toast = useToast();
+  const find = () => {
+    box.current?.focus();
+    box.current?.select();
+  };
+  useShortcuts({ "/": find, "mod+k": find });
+
+  // ↑ ↓ move from the search box down the songs listed, and back.
+  function move(event: KeyboardEvent<HTMLElement>) {
+    const step =
+      event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    const stops = [
+      box.current,
+      ...event.currentTarget.querySelectorAll("li a"),
+    ];
+    const at = stops.indexOf(event.target as HTMLElement);
+    if (!step || at === -1) return;
+    event.preventDefault();
+    (stops[at + step] as HTMLElement | undefined)?.focus();
+  }
 
   // A song from a PC: its name gives the artist and title, its bytes may be in an old encoding.
   const importFile = async (input: HTMLInputElement) => {
@@ -262,7 +322,8 @@ export function Library({
     .join(" · ");
 
   return (
-    <section className={styles.screen}>
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- the keys of its search box and links
+    <section className={styles.screen} onKeyDown={move}>
       <header className={`${styles.header} ${styles.counted}`}>
         <h1 ref={heading} tabIndex={-1}>
           Songs
@@ -413,9 +474,9 @@ export function Library({
       {songs.length === 0 && <p className={styles.note}>No songs yet.</p>}
       {left?.length === 0 && <p className={styles.note}>No songs found.</p>}
       {hits ? (
-        hits.length > 0 && <Hits hits={hits} />
+        hits.length > 0 && <Hits hits={hits} current={current} />
       ) : (
-        <Groups songs={shown} sort={sort} recent={recent} />
+        <Groups songs={shown} sort={sort} recent={recent} current={current} />
       )}
     </section>
   );
