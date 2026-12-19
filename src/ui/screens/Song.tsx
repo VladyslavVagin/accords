@@ -1,5 +1,6 @@
 import {
   type CSSProperties,
+  useCallback,
   useEffect,
   useEffectEvent,
   useId,
@@ -189,12 +190,17 @@ export function Song({
   }, [song, steps]);
   // Leaving the song before then saves them at once.
   useEffect(() => () => void saveKey(), []);
-  // Once the song is in the key, or in one it cannot be moved from to it, the key is let go.
+  // Once the song is in the key, or in one it cannot be moved from to it, or gone, the key is let
+  // go; not while a save is on its way, as the song shown is the one before it.
+  const letKeyGo = useCallback(
+    () => updatePrefs((prefs) => setSongPrefs(prefs, path, { key: null })),
+    [path],
+  );
   useEffect(() => {
-    if (song && chosenKey && !steps) {
-      updatePrefs((prefs) => setSongPrefs(prefs, path, { key: null }));
+    if (song !== undefined && chosenKey && !steps && !keyHeld.current) {
+      letKeyGo();
     }
-  }, [song, chosenKey, steps, path]);
+  }, [song, chosenKey, steps, letKeyGo]);
   const saveTags = async (current: LocalSong) => {
     setSavingTags(true);
     if (
@@ -211,7 +217,10 @@ export function Song({
     try {
       const chosen = (await choice(path)) ?? (await songs.get(path));
       onChanged?.();
-      if (!chosen) return onClose?.();
+      if (!chosen) {
+        letKeyGo();
+        return onClose?.();
+      }
       setSong(chosen);
       // The button that had the focus goes with the banner.
       heading.current?.focus();
@@ -231,7 +240,7 @@ export function Song({
     keyHeld.current = true;
     try {
       if (await songs.remove(path, current)) {
-        updatePrefs((prefs) => setSongPrefs(prefs, path, { key: null }));
+        letKeyGo();
         onChanged?.();
         return onClose?.();
       }

@@ -202,6 +202,34 @@ describe("Song", () => {
     });
   });
 
+  it("saves the song's own key back when it is pressed while a save is on its way", async () => {
+    const songs = repository(TEXT);
+    let finish = () => {};
+    songs.save.mockImplementationOnce(
+      (_path, text, seen) =>
+        new Promise((resolve) => {
+          finish = () => resolve({ ...seen, text, rev: 2 });
+        }),
+    );
+    render(<Song songs={songs} path={PATH} syncs={0} />);
+    await screen.findByText(/Key Am/);
+    clockStops();
+    fireEvent.click(button("Key up"));
+    await pass(1000);
+    fireEvent.click(button("Key down"));
+    await pass(0);
+    expect(songPrefs(readPrefs(), PATH).key).toBe("Am");
+    await act(async () => finish());
+    await pass(1000);
+    expect(songs.save).toHaveBeenLastCalledWith(PATH, TEXT, {
+      ...stored(TEXT),
+      text: TEXT.replace("Am      C", "A#m     C#"),
+      rev: 2,
+    });
+    await pass(0);
+    expect(songPrefs(readPrefs(), PATH).key).toBeNull();
+  });
+
   it("saves the new key at once when the song is left before then", async () => {
     const songs = repository(TEXT);
     const { unmount } = render(<Song songs={songs} path={PATH} syncs={0} />);
@@ -480,10 +508,12 @@ describe("Song", () => {
     });
   });
 
-  it("says when the song is not on this device", async () => {
+  it("says when the song is not on this device, and lets its key go", async () => {
+    writePrefs(setSongPrefs(readPrefs(), PATH, { key: "Bm" }));
     render(<Song songs={repository(null)} path={PATH} syncs={0} />);
     await screen.findByText("This song is not on this device.");
     expect(screen.queryByRole("group", { name: "Song" })).toBeNull();
+    await waitFor(() => expect(songPrefs(readPrefs(), PATH).key).toBeNull());
   });
 
   it("has Back only when asked to", () => {
@@ -798,6 +828,7 @@ describe("a song in conflict, or deleted", () => {
   });
 
   it("deletes a song deleted on GitHub here too once asked, and closes", async () => {
+    writePrefs(setSongPrefs(readPrefs(), PATH, { key: "Bm" }));
     const songs = repository(TEXT);
     songs.get.mockResolvedValue(conflict(null));
     const ask = vi.fn(() => false);
@@ -817,6 +848,7 @@ describe("a song in conflict, or deleted", () => {
     fireEvent.click(button("Delete here too"));
     await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(songs.useGitHub).toHaveBeenCalledWith(PATH);
+    expect(songPrefs(readPrefs(), PATH).key).toBeNull();
   });
 
   it("deletes the song once asked, and closes", async () => {

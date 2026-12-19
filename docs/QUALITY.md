@@ -24,9 +24,9 @@ The app is deployed to production only from `main`, and `main` only accepts chan
 1. Login: wrong password refused, right password → library.
 2. First sync: songs from the fake GitHub appear; Cyrillic names and Windows-1251 files display correctly.
 3. Search while typing (title, artist, lyrics, small typo); filters (artist, key, tags, favorites) and their combination.
-4. Open a song: chords highlighted, transpose +2/−2 (saved into the song: on a real songbook this changes it on
-   GitHub), text size, fit to width, auto-scroll starts and stops;
-   Refresh keeps the song open, Back returns to the list.
+4. Open a song: chords highlighted, transpose +2, a second later −2 (each saved into the song: on a real songbook this
+   changes it on GitHub), text size, fit to width, auto-scroll starts and stops; Refresh keeps the song open, Back
+   returns to the list.
 5. Create a song in chord mode: paste lyrics, tap letters, pick chords → saved file on the fake GitHub has the chords in the right columns.
 6. Edit in text mode and save → new commit on the fake GitHub.
 7. Offline: switch the browser offline → edit → "not uploaded" badge → online again → uploaded.

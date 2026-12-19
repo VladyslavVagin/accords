@@ -441,9 +441,11 @@ describe("the frame", () => {
     expect(chosen).toBe("Bm");
   });
 
-  it("opens songs also when the browser keeps no settings", async () => {
+  it("opens songs also when the browser keeps no settings, or refuses to change them", async () => {
+    const steps = { songs: { [PATH]: { transpose: 2 } } };
     vi.stubGlobal("localStorage", {
-      getItem: () => null,
+      getItem: (key: string) =>
+        key === "accords.prefs" ? JSON.stringify(steps) : null,
       setItem() {
         throw new DOMException("full", "QuotaExceededError");
       },

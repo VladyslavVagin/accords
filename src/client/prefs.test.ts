@@ -145,4 +145,19 @@ describe("preferences", () => {
       "Gone.txt": SONG,
     });
   });
+
+  it("leaves a key another tab turned and chose meanwhile", async () => {
+    const storage = memory(
+      JSON.stringify({ songs: { "Ранок.txt": { transpose: 2 } } }),
+    );
+    await keysFromSteps(async () => {
+      const chosen = { transpose: 0, key: "G" };
+      writePrefs(
+        setSongPrefs(readPrefs(storage), "Ранок.txt", chosen),
+        storage,
+      );
+      return "Am\nla\n";
+    }, storage);
+    expect(songPrefs(readPrefs(storage), "Ранок.txt").key).toBe("G");
+  });
 });

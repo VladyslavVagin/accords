@@ -65,7 +65,7 @@ export function playedKey(text: string, steps: number): string | null {
   return key && steps ? transposeChord(key, steps, detectNotation(body)) : key;
 }
 
-/// A key chosen is named as keyName names it, so it reads the same whatever the song's notation.
+// A key chosen is named as keyName names it, so it reads the same whatever the song's notation.
 export function nextKey(
   text: string,
   chosen: string | null,

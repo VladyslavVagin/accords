@@ -108,8 +108,11 @@ export async function keysFromSteps(
   );
   if (!keys.length) return;
   let value = readPrefs(storage);
+  // Not over one another tab turned meanwhile, where a key may have been chosen since.
   for (const [path, key] of keys) {
-    value = setSongPrefs(value, path, { key, transpose: 0 });
+    if (songPrefs(value, path).transpose) {
+      value = setSongPrefs(value, path, { key, transpose: 0 });
+    }
   }
   writePrefs(value, storage);
 }

@@ -206,11 +206,12 @@ an open tab of an older version closes its connection so the upgrade is not bloc
 
 favorites, recently opened, per-song `{ key, scrollSpeed, fitWidth }`,
 theme, text size, last filters and sort. `key` is one chosen with `Key − / +` and not saved into the song yet: it is
-saved a second after the last press, at once when the song is left, or else the next time the song opens here (a
-conflict, the app closed first, or presses while a save was on its way). It is kept as a key, not as steps, so a version
-pulled or chosen meanwhile is moved to it, not past it; once the song is in it, or in a key it cannot be moved from to
-it (major for minor), it is let go. Versions before kept steps (`transpose`): when the songs open, before the first
-sync, each becomes the key it played on this device's copy, so two devices that kept the same change move a song once.
+saved a second after the last press (or after a save on its way), at once when the song is left, or else the next time
+the song opens here (a conflict, the app closed first, or the song left while a save was on its way). It is kept as a
+key, not as steps, so a version pulled or chosen meanwhile is moved to it, not past it; once the song is in it, or in a
+key it cannot be moved from to it (major for minor), or the song is gone, it is let go. Versions before kept steps
+(`transpose`): when the songs open, before the first sync, each becomes the key it played on this device's copy, so two
+devices that kept the same change move a song once, as long as each updates before it pulls the key the other saved.
 
 ---
 
