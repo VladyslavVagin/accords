@@ -287,7 +287,7 @@ Phone (sync-engine)                     Server                      GitHub
   │   ok → baseSha=sha, state=synced only if rev and text unchanged;  409 → state=conflict, remote saved
   │── GET /api/songs ──────────────────►│── git/trees ──────────────►│
   │◄── [{path, sha}] ───────────────────│◄───────────────────────────│
-  │   compare with local: new or changed sha (only songs in state=synced)
+  │   compare with local: new or changed sha (only songs in state=synced; "Download all songs again": every synced one, same sha or not)
   │── POST /api/songs/batch (≤100) ────►│── git/blobs ×N ───────────►│
   │◄── texts ───────────────────────────│◄───────────────────────────│
   │   write to IndexedDB only if the song is still synced with the same rev (same transaction; rev + 1),
@@ -343,6 +343,12 @@ changes no screen until it ends.
 API answers 401 → the app shows the login screen **without** clearing local songs or the outbox.
 After login the sync continues where it stopped. The login screen takes the library's place, so a song open on stage
 stays in front (Back, or the left pane on a desktop, shows the login); with no song open it takes the whole window.
+
+**Log out** (Settings) is different: on a borrowed device the songs would stay readable, so after asking (and saying how
+many changes not sent yet, conflicts too, would be lost) it ends the session, then removes this device's songs, favorites
+and settings and opens the login. The songs go inside the sync lock: a sync running gets a 401 at its next request, so it
+puts nothing back. A session ended already (a 401) counts as logged out; offline it changes nothing, as only the server
+can end the session.
 
 A sync ends with one of: `synced`, `offline` (no answer), `login` (401), or `unavailable` (GitHub down, or an answer
 that cannot be read); the songs and the outbox are kept in every case. A request gives up after 30 s (offline), so a stalled

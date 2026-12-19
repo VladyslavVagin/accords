@@ -56,6 +56,11 @@ export async function login(password: string) {
   await call("POST", "/api/login", { password });
 }
 
+export async function logout() {
+  // A body, as the server takes writes only as JSON.
+  await call("POST", "/api/logout", {});
+}
+
 export async function listSongs() {
   return (await read(await call("GET", "/api/songs"), songsAnswer)).songs;
 }

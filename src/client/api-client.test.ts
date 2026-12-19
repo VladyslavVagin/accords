@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { APP, withFakeApi } from "../../tests/api-mock";
 import { serverEnv } from "../../tests/server-env";
-import { login } from "./api-client";
+import { login, logout } from "./api-client";
 
-withFakeApi({});
+const { api } = withFakeApi({});
 
 beforeEach(() => {
   vi.stubGlobal("location", new URL(APP));
@@ -19,5 +19,12 @@ describe("logging in", () => {
       status: 401,
       message: "Wrong password.",
     });
+  });
+});
+
+describe("logging out", () => {
+  it("asks the server to end the session", async () => {
+    await expect(logout()).resolves.toBeUndefined();
+    expect(api.calls).toEqual(["POST /api/logout"]);
   });
 });

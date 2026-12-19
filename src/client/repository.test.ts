@@ -54,6 +54,12 @@ describe("the songs store", () => {
     expect(await songs().get("Ранок.txt")).toMatchObject({ text: "Am" });
   });
 
+  it("forgets every song, also one not uploaded yet, for a device logged out", async () => {
+    await songs().create("Ранок.txt", "Am");
+    await songs().clear();
+    expect(await songs().all()).toEqual([]);
+  });
+
   it("lets a newer app version upgrade while this one is open", async () => {
     const newer = await openDB("accords", 2);
     expect(newer.version).toBe(2);

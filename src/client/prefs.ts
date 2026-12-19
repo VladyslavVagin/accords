@@ -3,6 +3,7 @@ import { z } from "zod";
 import { nextKey } from "@/domain/meta";
 
 const KEY = "accords.prefs";
+export const TEXT_SIZES = { min: 8, max: 36, step: 2 };
 const RECENT = 30;
 
 // Each value falls back to its default alone, so one damaged value never resets the rest.

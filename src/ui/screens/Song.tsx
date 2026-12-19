@@ -9,7 +9,12 @@ import {
 } from "react";
 import type { LocalSong } from "@/client/db";
 import { keepScreenOn } from "@/client/platform";
-import { setSongPrefs, songPrefs, toggleFavorite } from "@/client/prefs";
+import {
+  setSongPrefs,
+  songPrefs,
+  TEXT_SIZES,
+  toggleFavorite,
+} from "@/client/prefs";
 import type { Repository } from "@/client/repository";
 import {
   nextKey,
@@ -46,16 +51,15 @@ type Props = {
   onNew?: (draft: Draft) => void;
 };
 
-const SIZES = { min: 8, max: 36, step: 2 };
 const SPEEDS = { min: 0.25, max: 3, step: 0.25 };
 const KEY_SAVE_DELAY = 1000;
 const FRETS = [null, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 // At 1× about a row every three seconds: a row is 1.3 text sizes tall.
 const PIXELS_PER_SECOND = 0.4;
 
-const clamp = ({ min, max }: typeof SIZES, value: number) =>
+const clamp = ({ min, max }: typeof TEXT_SIZES, value: number) =>
   Math.min(max, Math.max(min, value));
-const within = (range: typeof SIZES, value: number) =>
+const within = (range: typeof TEXT_SIZES, value: number) =>
   clamp(range, Math.round(value / range.step) * range.step);
 
 export function Song({
@@ -88,7 +92,7 @@ export function Song({
   const prefs = usePrefs();
   const { key: chosenKey, scrollSpeed, fitWidth } = songPrefs(prefs, path);
   const steps = song && chosenKey ? stepsTo(song.text, chosenKey) : 0;
-  const size = fitWidth ? clamp(SIZES, fitSize) : prefs.textSize;
+  const size = fitWidth ? clamp(TEXT_SIZES, fitSize) : prefs.textSize;
   const scroll = useAutoScroll(
     screen,
     scrollSpeed * size * PIXELS_PER_SECOND,
@@ -100,7 +104,7 @@ export function Song({
 
   // A size set by hand ends Fit to width for this song.
   const setTextSize = (next: number) => {
-    const textSize = within(SIZES, next);
+    const textSize = within(TEXT_SIZES, next);
     if (!fitWidth && textSize === prefs.textSize) return;
     updatePrefs((prefs) => {
       const sized = { ...prefs, textSize };
@@ -476,13 +480,13 @@ export function Song({
                 <div className={styles.pair}>
                   <button
                     aria-label="A− smaller text"
-                    onClick={() => setTextSize(size - SIZES.step)}
+                    onClick={() => setTextSize(size - TEXT_SIZES.step)}
                   >
                     A−
                   </button>
                   <button
                     aria-label="A+ bigger text"
-                    onClick={() => setTextSize(size + SIZES.step)}
+                    onClick={() => setTextSize(size + TEXT_SIZES.step)}
                   >
                     A+
                   </button>

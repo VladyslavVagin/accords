@@ -17,6 +17,7 @@ import { Editor } from "./screens/Editor";
 import { Library } from "./screens/Library";
 import { Login } from "./screens/Login";
 import { NewSong } from "./screens/NewSong";
+import { Settings } from "./screens/Settings";
 import { Song } from "./screens/Song";
 
 export function AccordsApp() {
@@ -26,6 +27,12 @@ export function AccordsApp() {
     </Toasts>
   );
 }
+
+const TITLES = {
+  library: "Accords",
+  new: "New song – Accords",
+  settings: "Settings – Accords",
+};
 
 function App() {
   const { songs, closed, failed } = useSongStore();
@@ -75,9 +82,7 @@ function App() {
     document.title =
       "path" in route
         ? `${parseSongPath(route.path).title} – Accords`
-        : route.screen === "new"
-          ? "New song – Accords"
-          : "Accords";
+        : TITLES[route.screen];
     if (route.screen === "song") {
       updatePrefs((prefs) => opened(prefs, route.path));
     }
@@ -100,6 +105,8 @@ function App() {
   }, [route.screen]);
 
   const closeSong = () => go({ screen: "library" }, { replace: true });
+  // Not back itself: a click would be taken for the address to go back to.
+  const goBack = () => back();
 
   if (failed) {
     return (
@@ -142,9 +149,9 @@ function App() {
             songs={songs}
             path={route.path}
             syncs={syncs}
-            onBack={layout === "one" ? back : undefined}
+            onBack={layout === "one" ? goBack : undefined}
             onChanged={stored}
-            onClose={layout === "one" ? back : closeSong}
+            onClose={layout === "one" ? goBack : closeSong}
             onNew={startSong}
           />
         );
@@ -157,6 +164,14 @@ function App() {
             kept={kept?.screen === "edit" ? kept : null}
             onChanged={stored}
             onClose={() => back({ screen: "song", path: route.path })}
+          />
+        );
+      case "settings":
+        return (
+          <Settings
+            songs={songs}
+            onBack={layout === "one" ? goBack : undefined}
+            onDownload={closed ? undefined : () => run({ again: true })}
           />
         );
       case "new":

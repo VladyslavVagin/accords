@@ -28,6 +28,8 @@ describe("the address", () => {
     expect(parseRoute(routeHref(edit))).toEqual(edit);
     expect(routeHref({ screen: "new" })).toBe("#/new");
     expect(parseRoute("#/new")).toEqual({ screen: "new" });
+    expect(routeHref({ screen: "settings" })).toBe("#/settings");
+    expect(parseRoute("#/settings")).toEqual({ screen: "settings" });
     expect(parseRoute(routeHref({ screen: "library" }))).toEqual({
       screen: "library",
     });
