@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { LocalSong } from "@/client/db";
 import type { Repository } from "@/client/repository";
+import { readUnsaved } from "@/client/unsaved";
 import { parseSongPath } from "@/domain/song-name";
 import { fitsGitHub } from "@/shared/api";
 import { useToast } from "../components/Toasts";
+import { useKeepUnsaved } from "../hooks/useKeepUnsaved";
 import { useLeaveGuard } from "../hooks/useLeaveGuard";
 import { useScreen } from "../hooks/useScreen";
 import styles from "./screen.module.css";
@@ -18,9 +20,14 @@ type Props = {
 
 // The raw text, as on a PC. A sync meanwhile does not change it: the save then ends in a conflict.
 export function Editor({ songs, path, onClose, onChanged }: Props) {
+  // Kept when the app was closed in the background: it opens again with what was typed.
+  const [kept] = useState(() => {
+    const kept = readUnsaved();
+    return kept?.screen === "edit" && kept.seen.path === path ? kept : null;
+  });
   // undefined while it loads, null when the song is not on this device.
-  const [seen, setSeen] = useState<LocalSong | null>();
-  const [text, setText] = useState("");
+  const [seen, setSeen] = useState<LocalSong | null | undefined>(kept?.seen);
+  const [text, setText] = useState(kept?.text ?? "");
   const [saving, setSaving] = useState(false);
   const { title, artist } = parseSongPath(path);
   const heading = useScreen();
@@ -51,6 +58,7 @@ export function Editor({ songs, path, onClose, onChanged }: Props) {
   }, [songs, path, seen]);
 
   const letGo = useLeaveGuard(changed);
+  useKeepUnsaved(changed ? { screen: "edit", seen, text } : null, !!kept);
 
   // Saving the text as opened would only put back a version a sync has replaced meanwhile.
   const save = async (song: LocalSong) => {

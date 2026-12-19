@@ -7,9 +7,11 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import type { Repository } from "@/client/repository";
+import { readUnsaved } from "@/client/unsaved";
 import { type Draft, type Problem, songFromForm } from "@/domain/new-song";
 import { fitsGitHub } from "@/shared/api";
 import { useToast } from "../components/Toasts";
+import { useKeepUnsaved } from "../hooks/useKeepUnsaved";
 import { useLeaveGuard } from "../hooks/useLeaveGuard";
 import { letKeyGo } from "../hooks/usePrefs";
 import { useScreen } from "../hooks/useScreen";
@@ -35,7 +37,13 @@ const FIELDS: [Field, string, InputHTMLAttributes<HTMLInputElement>][] = [
 ];
 
 export function NewSong({ songs, draft, onClose, onChanged, onSaved }: Props) {
-  const [form, setForm] = useState(draft);
+  // Kept when the app was closed in the background: it opens again as it was.
+  const [kept] = useState(() => {
+    const kept = readUnsaved();
+    return kept?.screen === "new" ? kept : null;
+  });
+  const start = kept?.draft ?? draft;
+  const [form, setForm] = useState(kept?.form ?? draft);
   const [problem, setProblem] = useState<Problem>();
   const [saving, setSaving] = useState(false);
   const heading = useScreen();
@@ -44,9 +52,13 @@ export function NewSong({ songs, draft, onClose, onChanged, onSaved }: Props) {
   const inputs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({});
   const shown = useRef(false);
   const changed = (Object.keys(form) as Field[]).some(
-    (field) => form[field] !== draft[field],
+    (field) => form[field] !== start[field],
   );
   const letGo = useLeaveGuard(changed);
+  useKeepUnsaved(
+    changed ? { screen: "new", draft: start, form } : null,
+    !!kept,
+  );
 
   useEffect(() => {
     shown.current = true;

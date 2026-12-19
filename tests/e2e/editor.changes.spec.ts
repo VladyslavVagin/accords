@@ -32,3 +32,31 @@ test("edits the text and saves it to GitHub", async ({ page }) => {
   await expect(page.getByText("la la la")).toBeVisible();
   await expect.poll(() => songOnGitHub(path)).toBe("G\nla la la\n");
 });
+
+// An iPhone may close the app while it is in the background.
+test("opens again with the text typed when the app was closed in the background", async ({
+  page,
+  context,
+}) => {
+  const name = nameOf("Closed");
+  const path = `E2E - ${name}.txt`;
+  await putSong(path, "G\nla la\n");
+  await logIn(page);
+  await page.getByRole("link", { name }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("textbox", { name: "Song text" }).fill("G\nla la la\n");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.close();
+
+  const again = await context.newPage();
+  await again.goto("/");
+  await expect(again.getByRole("textbox", { name: "Song text" })).toHaveValue(
+    "G\nla la la\n",
+  );
+  await again.getByRole("button", { name: "Save" }).click();
+  await expect(again.getByText("la la la")).toBeVisible();
+  await expect.poll(() => songOnGitHub(path)).toBe("G\nla la la\n");
+});

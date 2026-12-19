@@ -122,6 +122,7 @@ accords/
 │   │   ├── api-client.ts        typed fetch to /api/*
 │   │   ├── search-index.ts      MiniSearch index over the songs on this device
 │   │   ├── prefs.ts             favorites, recent, sort, filters, per-song key/speed, theme (localStorage)
+│   │   ├── unsaved.ts           text typed and not saved, kept while the app is hidden (localStorage)
 │   │   └── platform.ts          wake lock, persistent storage, online/offline events
 │   │
 │   └── ui/                      React
@@ -212,6 +213,11 @@ key, not as steps, so a version pulled or chosen meanwhile is moved to it, not p
 key it cannot be moved from to it (major for minor), or the song is gone, it is let go. Versions before kept steps
 (`transpose`): when the songs open, before the first sync, each becomes the key it played on this device's copy, so two
 devices that kept the same change move a song once, as long as each updates before it pulls the key the other saved.
+
+iOS may close an app in the background without a word, so while the app is hidden `accords.unsaved` keeps the
+editor's text with the song as it was opened (a save still ends in a conflict if GitHub changed it since), or the New
+song form with how it started. The app opens again on that screen with it; it is forgotten once the app shows again or
+the screen is left.
 
 ---
 

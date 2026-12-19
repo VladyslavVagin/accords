@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSong } from "@/client/db";
 import type { Repository } from "@/client/repository";
+import { keepUnsaved, readUnsaved } from "@/client/unsaved";
 import { Toasts } from "../components/Toasts";
 import { back, go, routeHref } from "../router";
 import { Editor } from "./Editor";
@@ -65,6 +66,10 @@ const field = () => screen.findByRole("textbox", { name: "Song text" });
 const button = (name: string) => screen.getByRole("button", { name });
 async function type(text: string) {
   fireEvent.change(await field(), { target: { value: text } });
+}
+function show(state: DocumentVisibilityState) {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+  document.dispatchEvent(new Event("visibilitychange"));
 }
 
 beforeEach(() => {
@@ -238,5 +243,57 @@ describe("leaving with changes not saved", () => {
     expect(unload()).toBe(true);
     await type(TEXT);
     expect(unload()).toBe(false);
+  });
+});
+
+// An iPhone may close the app while it is in the background.
+describe("the text typed while the app is hidden", () => {
+  beforeEach(() => localStorage.clear());
+  const TYPED = "G\nМій ранок\n";
+
+  it("is kept until the app shows again or the editor is left", async () => {
+    const { unmount } = open();
+    await field();
+    show("hidden");
+    expect(readUnsaved()).toBeNull();
+    await type(TYPED);
+    show("hidden");
+    expect(readUnsaved()).toEqual({
+      screen: "edit",
+      seen: stored(TEXT),
+      text: TYPED,
+    });
+    show("visible");
+    expect(readUnsaved()).toBeNull();
+    dispatchEvent(new Event("pagehide"));
+    expect(readUnsaved()).toEqual(expect.objectContaining({ text: TYPED }));
+    unmount();
+    expect(readUnsaved()).toBeNull();
+  });
+
+  it("opens the editor again, saved over the song as it was opened", async () => {
+    keepUnsaved({ screen: "edit", seen: stored(TEXT), text: TYPED });
+    const { songs } = open(repository("C\nЗ GitHub\n"));
+    expect(await field()).toHaveProperty("value", TYPED);
+    expect(songs.get).not.toHaveBeenCalled();
+    expect(readUnsaved()).toBeNull();
+    fireEvent.click(button("Cancel"));
+    expect(confirm).toHaveBeenCalledOnce();
+    fireEvent.click(button("Save"));
+    await waitFor(() =>
+      expect(songs.save).toHaveBeenCalledExactlyOnceWith(
+        PATH,
+        TYPED,
+        stored(TEXT),
+      ),
+    );
+  });
+
+  it("is left for the song it was typed in", async () => {
+    const other = { ...stored(TEXT), path: "Інший гурт - Вечір.txt" };
+    keepUnsaved({ screen: "edit", seen: other, text: TYPED });
+    open();
+    expect(await field()).toHaveProperty("value", TEXT);
+    expect(readUnsaved()).toEqual(expect.objectContaining({ seen: other }));
   });
 });

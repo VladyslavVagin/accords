@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { LocalSong } from "@/client/db";
 import type { Repository } from "@/client/repository";
 import { opened } from "@/client/prefs";
+import { readUnsaved } from "@/client/unsaved";
 import { type Draft, NEW_SONG } from "@/domain/new-song";
 import { parseSongPath } from "@/domain/song-name";
 import styles from "./AccordsApp.module.css";
@@ -48,6 +49,18 @@ function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+
+  // An iPhone may close the app in the background: it opens again where the text was typed.
+  useEffect(() => {
+    const kept = readUnsaved();
+    if (!kept) return;
+    go(
+      kept.screen === "edit"
+        ? { screen: "edit", path: kept.seen.path }
+        : { screen: "new" },
+      { replace: true },
+    );
+  }, []);
 
   // The open song names the page, whatever shows beside it, and goes first in the recent list.
   useEffect(() => {

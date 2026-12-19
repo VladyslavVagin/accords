@@ -15,6 +15,8 @@ import { type Db, type LocalSong, openDb } from "@/client/db";
 import { keepStorage } from "@/client/platform";
 import { readPrefs, writePrefs } from "@/client/prefs";
 import { sync, type SyncResult } from "@/client/sync-engine";
+import { keepUnsaved } from "@/client/unsaved";
+import { NEW_SONG } from "@/domain/new-song";
 import { AccordsApp } from "./AccordsApp";
 import { updatePrefs } from "./hooks/usePrefs";
 import { back, routeHref } from "./router";
@@ -308,6 +310,37 @@ describe("moving between screens", () => {
       expect(await field("Title")).toHaveProperty("value", ""),
     );
   });
+
+  it.each([
+    [
+      "the editor",
+      { screen: "edit", seen: song, text: "G\nМій ранок\n" },
+      "Song text",
+      "G\nМій ранок\n",
+      { screen: "song", path: PATH },
+    ],
+    [
+      "the New song form",
+      { screen: "new", draft: NEW_SONG, form: { ...NEW_SONG, title: "Вечір" } },
+      "Title",
+      "Вечір",
+      { screen: "library" },
+    ],
+  ] as const)(
+    "opens %s again with what was typed when the app was closed in the background",
+    async (_, kept, name, value, closed) => {
+      keepUnsaved(kept);
+      vi.stubGlobal(
+        "confirm",
+        vi.fn(() => true),
+      );
+      render(<AccordsApp />);
+      expect(await field(name)).toHaveProperty("value", value);
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(confirm).toHaveBeenCalledOnce();
+      expect(location.hash).toBe(routeHref(closed));
+    },
+  );
 
   it("goes back to the song from an editor opened by its address", async () => {
     history.replaceState(null, "", routeHref({ screen: "edit", path: PATH }));
