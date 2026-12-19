@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { guardLeaving } from "../router";
 
 // While a screen has changes not saved, leaving it asks first; on a desktop, closing or reloading
@@ -6,7 +6,7 @@ import { guardLeaving } from "../router";
 export function useLeaveGuard(changed: boolean) {
   const letGo = useRef(() => {});
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!changed) return;
     const unload = (event: Event) => event.preventDefault();
     addEventListener("beforeunload", unload);
