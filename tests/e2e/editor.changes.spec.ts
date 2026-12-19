@@ -66,6 +66,8 @@ test("saves with Ctrl+S on a desktop", async ({ page, isMobile }) => {
   await logIn(page);
   await page.getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeFocused();
+  // E is there once the song is read.
+  await expect(page.getByRole("button", { name: /^Key G/ })).toBeVisible();
   await page.keyboard.press("e");
   const text = page.getByRole("textbox", { name: "Song text" });
   await text.fill("G\nla la keys\n");
