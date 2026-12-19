@@ -1,8 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { expectAccessible, logIn, putSong, songOnGitHub } from "./app";
-
-// Each test has a song of its own, so the two projects running side by side never meet.
-const nameOf = (title: string) => `${title} ${test.info().project.name}`;
+import { expectAccessible, logIn, nameOf, putSong, songOnGitHub } from "./app";
 
 async function add(page: Page, item: string) {
   await page.getByRole("button", { name: "Add song" }).click();

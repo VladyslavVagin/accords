@@ -27,6 +27,7 @@ test("filters the favorites, also with a search, and keeps them after a reload",
 
   await page.getByRole("searchbox", { name: "Search songs" }).fill("ранок");
   await expect(page.getByText("No songs found.")).toBeVisible();
+  await expectAccessible(page);
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(found).toHaveText([/^Ранок/]);
 });
@@ -71,9 +72,12 @@ test("chooses tags and a key, with the search, and clears them", async ({
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(found).toHaveText([/^Вечір/]);
 
-  // A tap beside the sheet, which lands on the dialog itself.
+  // An artist, and a tap beside the sheet, which lands on the dialog itself.
+  await box.fill("");
   await page.getByRole("button", { name: "Artist" }).click();
+  await sheet.getByRole("checkbox", { name: "Тестовий гурт, 1 song" }).check();
   if (isMobile) await page.touchscreen.tap(10, 10);
   else await page.mouse.click(10, 10);
   await expect(sheet).toBeHidden();
+  await expect(found).toHaveText([/^Ранок/]);
 });

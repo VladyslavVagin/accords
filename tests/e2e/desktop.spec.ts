@@ -41,9 +41,14 @@ test("finds and opens a song, and plays it, with the keyboard", async ({
   // The list follows the typing a moment later, with links of its own.
   await expect(page.getByText("1 of 3 songs")).toBeVisible();
   await page.keyboard.press("ArrowDown");
+  const grace = page.getByRole("link", { name: /^Amazing Grace/ });
+  await expect(grace).toBeFocused();
+  await page.keyboard.press("ArrowUp");
   await expect(
-    page.getByRole("link", { name: /^Amazing Grace/ }),
+    page.getByRole("searchbox", { name: "Search songs" }),
   ).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(grace).toBeFocused();
   await page.keyboard.press("Enter");
   // A screen takes the keys as its title takes the focus.
   const title = page.getByRole("heading", { level: 1, name: "Amazing Grace" });

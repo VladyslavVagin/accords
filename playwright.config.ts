@@ -21,6 +21,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${appPort}`,
     screenshot: "only-on-failure",
+    trace: "on-first-retry",
   },
   projects: [
     { name: "iphone", use: iphone, testIgnore: changes },

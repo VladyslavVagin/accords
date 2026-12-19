@@ -1,8 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { expectAccessible, logIn, putSong, songOnGitHub } from "./app";
-
-// Each test has a song of its own, so the two projects running side by side never meet.
-const nameOf = (title: string) => `${title} ${test.info().project.name}`;
+import { expectAccessible, logIn, nameOf, putSong, songOnGitHub } from "./app";
 
 async function openNewSong(page: Page, title: string, text: string) {
   const name = nameOf(title);
@@ -72,6 +69,12 @@ test("saves the new key into the song on GitHub", async ({ page }) => {
   await expect(
     page.getByText("Key Bm · No capo", { exact: true }),
   ).toBeVisible();
+
+  await page.getByRole("button", { name: "Key down" }).click();
+  await page.getByRole("button", { name: "Key down" }).click();
+  await expect
+    .poll(() => songOnGitHub(path))
+    .toBe("Key: Am\n\nAm      C\nRows of a song\n");
 });
 
 test("edits the tags on GitHub", async ({ page }) => {
